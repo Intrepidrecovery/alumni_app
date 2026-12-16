@@ -11,6 +11,13 @@ public without sharing class AlumniTokenService {
 
     public static final Integer LINK_HOURS = 72;
     public static final String LINK_INVALID = 'LINK_INVALID';
+    /** Real tokens are 43 chars; anything longer than this is rejected before hashing. */
+    public static final Integer MAX_TOKEN_LENGTH = 200;
+
+    /** True when the value cannot be a token we issued (blank or oversized). */
+    public static Boolean isMalformed(String raw) {
+        return String.isBlank(raw) || raw.trim().length() > MAX_TOKEN_LENGTH;
+    }
 
     private static final Set<String> CHANNELS = new Set<String>{ 'SMS', 'Email', 'Manual' };
 
@@ -40,8 +47,14 @@ public without sharing class AlumniTokenService {
             throw new AlumniAppException('ALUMNI_NOT_FOUND');
         }
         Alumni__c a = rows[0];
+        // An explicit channel chosen by staff wins over Preferred_Contact_Method__c; the
+        // preference is only used when no channel is given. SMS is still refused when
+        // SMS_Opt_Out__c is set, whatever the channel source.
         String ch = resolveChannel(a, channel);
 
+        // 'Manual' is intentional: staff hand the link over in person (or as a QR code) to
+        // alumni with no usable phone or email, so nothing is sent and the opt-out,
+        // no-contact and duplicate-contact checks do not apply. The alumnus must still exist.
         if (ch == 'SMS') {
             if (a.SMS_Opt_Out__c) {
                 refuse(a.Id, 'OPTED_OUT', 'channel=SMS');
@@ -96,8 +109,8 @@ public without sharing class AlumniTokenService {
      * calling controller must catch the exception (not rethrow) for them to commit.
      */
     public static Id redeem(String rawToken) {
-        if (String.isBlank(rawToken)) {
-            AlumniAuditService.log(null, 'REDEEM_FAILED', 'reason=blank');
+        if (isMalformed(rawToken)) {
+            AlumniAuditService.log(null, 'REDEEM_FAILED', 'reason=malformed');
             throw new AlumniAppException(LINK_INVALID);
         }
         List<Alumni_Invite__c> rows = [

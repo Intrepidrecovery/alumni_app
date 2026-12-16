@@ -196,4 +196,62 @@ private class AlumniTokenServiceTest {
         }
         Assert.areEqual('INVALID_CHANNEL', code);
     }
+
+    @IsTest
+    static void createInvite_manualChannel_allowsAlumnusWithNoContactMethod() {
+        Alumni__c a = makeAlumnus(null, null, true);
+        String raw = AlumniTokenService.createInvite(a.Id, 'Manual');
+        Assert.isTrue(String.isNotBlank(raw));
+        Assert.areEqual('Manual', [SELECT Channel__c FROM Alumni_Invite__c WHERE Alumni__c = :a.Id].Channel__c);
+        Assert.areEqual(a.Id, AlumniTokenService.redeem(raw));
+
+        Alumni__c gone = new Alumni__c();
+        insert gone;
+        Id missing = gone.Id;
+        delete gone;
+        String code;
+        try {
+            AlumniTokenService.createInvite(missing, 'Manual');
+        } catch (AlumniAppException e) {
+            code = e.getMessage();
+        } catch (DmlException e) {
+            code = 'DML';
+        }
+        Assert.areEqual('ALUMNI_NOT_FOUND', code, 'manual still needs a real alumnus');
+    }
+
+    @IsTest
+    static void createInvite_explicitEmailChannel_overridesTextPreference() {
+        Alumni__c a = makeAlumnus('(303) 555-0501', 'pref@example.com', false);
+        a.Preferred_Contact_Method__c = 'Text';
+        update a;
+        AlumniTokenService.createInvite(a.Id, 'Email');
+        Assert.areEqual('Email', [SELECT Channel__c FROM Alumni_Invite__c WHERE Alumni__c = :a.Id].Channel__c);
+    }
+
+    @IsTest
+    static void createInvite_explicitSmsStillRefusedWhenOptedOut() {
+        Alumni__c a = makeAlumnus('(303) 555-0502', 'oo2@example.com', true);
+        a.Preferred_Contact_Method__c = 'Text';
+        update a;
+        String code;
+        try {
+            AlumniTokenService.createInvite(a.Id, 'SMS');
+        } catch (AlumniAppException e) {
+            code = e.getMessage();
+        }
+        Assert.areEqual('OPTED_OUT', code);
+    }
+
+    @IsTest
+    static void redeem_rejectsTokenLongerThan200Characters() {
+        String code;
+        try {
+            AlumniTokenService.redeem('a'.repeat(201));
+        } catch (AlumniAppException e) {
+            code = e.getMessage();
+        }
+        Assert.areEqual('LINK_INVALID', code);
+        Assert.areEqual(1, [SELECT COUNT() FROM App_Audit_Event__c WHERE Event_Type__c = 'ALUMNI_APP_REDEEM_FAILED' WITH SYSTEM_MODE]);
+    }
 }

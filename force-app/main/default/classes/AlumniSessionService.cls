@@ -47,6 +47,7 @@ public without sharing class AlumniSessionService {
     public static Id validate(String rawToken) {
         Alumni_App_Session__c s = find(rawToken);
         if (!s.Identity_Verified__c) {
+            AlumniAuditService.log(s.Alumni__c, IDENTITY_REQUIRED, 'session=' + s.Id);
             throw new AlumniAppException(IDENTITY_REQUIRED);
         }
         Datetime now = System.now();
@@ -76,6 +77,10 @@ public without sharing class AlumniSessionService {
      */
     public static Boolean verifyIdentity(String sessionToken, Date dob) {
         Alumni_App_Session__c s = find(sessionToken);
+        if (s.Identity_Verified__c) {
+            // Already confirmed for this session: no attempt counted, no second LOGIN audit.
+            return true;
+        }
         Alumni__c a = [
             SELECT Id, Patient_DOB__c, First_App_Login__c FROM Alumni__c WHERE Id = :s.Alumni__c WITH SYSTEM_MODE LIMIT 1
         ];
@@ -100,6 +105,8 @@ public without sharing class AlumniSessionService {
             return false;
         }
         if (a.Patient_DOB__c == null) {
+            // Not counted as an attempt; flag the record so staff verify by hand.
+            Database.update(new Alumni__c(Id = a.Id, App_Verification_Needed__c = true), AccessLevel.SYSTEM_MODE);
             AlumniAuditService.log(a.Id, 'NEEDS_MANUAL_VERIFICATION', 'reason=noDobOnRecord; session=' + s.Id);
             return false;
         }
@@ -130,7 +137,9 @@ public without sharing class AlumniSessionService {
 
     /** Live (not revoked, not expired) session for the token, or SESSION_INVALID. */
     private static Alumni_App_Session__c find(String rawToken) {
-        if (String.isBlank(rawToken)) {
+        if (AlumniTokenService.isMalformed(rawToken)) {
+            // No alumni is known and no token material is logged.
+            AlumniAuditService.log(null, SESSION_INVALID, 'reason=malformed');
             throw new AlumniAppException(SESSION_INVALID);
         }
         Datetime now = System.now();
@@ -142,6 +151,7 @@ public without sharing class AlumniSessionService {
             WITH SYSTEM_MODE LIMIT 1 FOR UPDATE
         ];
         if (rows.isEmpty()) {
+            AlumniAuditService.log(null, SESSION_INVALID, 'reason=unknownExpiredOrRevoked');
             throw new AlumniAppException(SESSION_INVALID);
         }
         return rows[0];

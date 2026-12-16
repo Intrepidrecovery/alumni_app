@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>App_Verification_Needed__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>Set by the alumni app when an alumnus tried to sign in but the record has no date of birth. Staff must verify identity manually and add Patient_DOB__c.</description>
+    <inlineHelpText>The alumni app could not verify this person because Patient DOB is blank. Verify identity manually, add the date of birth, then clear this box.</inlineHelpText>
+    <label>App Verification Needed</label>
+    <trackHistory>false</trackHistory>
+    <type>Checkbox</type>
+</CustomField>

@@ -172,4 +172,77 @@ private class AlumniSessionServiceTest {
         }
         Assert.areEqual('SESSION_INVALID', code);
     }
+
+    @IsTest
+    static void validate_unknownToken_writesFailureAudit() {
+        try {
+            AlumniSessionService.validate('unknown-token-value');
+            Assert.fail('expected SESSION_INVALID');
+        } catch (AlumniAppException e) {
+            Assert.areEqual('SESSION_INVALID', e.getMessage());
+        }
+        List<App_Audit_Event__c> rows = [
+            SELECT Metadata_JSON__c FROM App_Audit_Event__c
+            WHERE Event_Type__c = 'ALUMNI_APP_SESSION_INVALID' WITH SYSTEM_MODE
+        ];
+        Assert.areEqual(1, rows.size());
+        Assert.isFalse(rows[0].Metadata_JSON__c.contains('unknown-token-value'), 'no token material');
+        Map<String, Object> meta = (Map<String, Object>) JSON.deserializeUntyped(rows[0].Metadata_JSON__c);
+        Assert.isNull(meta.get('alumniId'));
+    }
+
+    @IsTest
+    static void validate_unverifiedSession_writesFailureAudit() {
+        Alumni__c a = makeAlumnus(DOB);
+        String raw = signIn(a);
+        try {
+            AlumniSessionService.validate(raw);
+            Assert.fail('expected IDENTITY_REQUIRED');
+        } catch (AlumniAppException e) {
+            Assert.areEqual('IDENTITY_REQUIRED', e.getMessage());
+        }
+        List<App_Audit_Event__c> rows = [
+            SELECT Metadata_JSON__c FROM App_Audit_Event__c
+            WHERE Event_Type__c = 'ALUMNI_APP_IDENTITY_REQUIRED' WITH SYSTEM_MODE
+        ];
+        Assert.areEqual(1, rows.size());
+        Assert.isFalse(rows[0].Metadata_JSON__c.contains(raw));
+        Map<String, Object> meta = (Map<String, Object>) JSON.deserializeUntyped(rows[0].Metadata_JSON__c);
+        Assert.areEqual(String.valueOf(a.Id), meta.get('alumniId'));
+    }
+
+    @IsTest
+    static void verifyIdentity_noDob_setsFlagWithoutCountingAttempt() {
+        Alumni__c a = makeAlumnus(null);
+        String raw = signIn(a);
+        Test.startTest();
+        Boolean ok = AlumniSessionService.verifyIdentity(raw, Date.newInstance(1990, 1, 1));
+        Test.stopTest();
+        Assert.isFalse(ok);
+        Assert.isTrue([SELECT App_Verification_Needed__c FROM Alumni__c WHERE Id = :a.Id].App_Verification_Needed__c);
+        Assert.areEqual(0, [SELECT Failed_Attempts__c FROM Alumni_Invite__c WHERE Alumni__c = :a.Id].Failed_Attempts__c);
+    }
+
+    @IsTest
+    static void verifyIdentity_alreadyVerified_returnsTrueWithoutNewLogin() {
+        Alumni__c a = makeAlumnus(DOB);
+        String raw = signIn(a);
+        Assert.isTrue(AlumniSessionService.verifyIdentity(raw, DOB));
+        Test.startTest();
+        Boolean again = AlumniSessionService.verifyIdentity(raw, DOB.addDays(3));
+        Test.stopTest();
+        Assert.isTrue(again, 'verified session stays verified');
+        Assert.areEqual(1, [SELECT COUNT() FROM App_Audit_Event__c WHERE Event_Type__c = 'ALUMNI_APP_LOGIN' WITH SYSTEM_MODE]);
+        Assert.areEqual(0, [SELECT Failed_Attempts__c FROM Alumni_Invite__c WHERE Alumni__c = :a.Id].Failed_Attempts__c);
+    }
+
+    @IsTest
+    static void validate_rejectsOverlongTokenWithoutQuery() {
+        try {
+            AlumniSessionService.validate('x'.repeat(201));
+            Assert.fail('expected SESSION_INVALID');
+        } catch (AlumniAppException e) {
+            Assert.areEqual('SESSION_INVALID', e.getMessage());
+        }
+    }
 }
