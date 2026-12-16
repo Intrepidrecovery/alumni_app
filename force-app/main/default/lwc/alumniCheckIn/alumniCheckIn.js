@@ -18,7 +18,10 @@ const MOODS = [
 ];
 const CRAVINGS = ["None", "Mild", "Moderate", "High"];
 const NOTE_MAX = 2000;
-const SAVE_FAILED_MESSAGE = "We couldn't save your check-in. Please try again.";
+// Says plainly that nothing reached the coordinator, and covers an expired session (the server
+// returns the same UNAVAILABLE for both, so the client cannot tell them apart).
+const SAVE_FAILED_MESSAGE =
+  "We couldn't save your check-in, so your coordinator hasn't seen it yet. Please try again. If it keeps failing, your link may have expired; ask your coordinator for a new one. Need help now? Call or text 988.";
 
 /** Daily check-in: mood, cravings, optional note, follow-up request, then confirmation. */
 export default class AlumniCheckIn extends LightningElement {

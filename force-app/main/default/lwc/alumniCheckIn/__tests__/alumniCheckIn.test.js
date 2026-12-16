@@ -1,4 +1,7 @@
 import { createElement } from "lwc";
+
+const SAVE_FAILED =
+  "We couldn't save your check-in, so your coordinator hasn't seen it yet. Please try again. If it keeps failing, your link may have expired; ask your coordinator for a new one. Need help now? Call or text 988.";
 import AlumniCheckIn from "c/alumniCheckIn";
 import submitCheckIn from "@salesforce/apex/AlumniAppController.submitCheckIn";
 import {
@@ -147,9 +150,12 @@ describe("c-alumni-check-in", () => {
     await flush();
     await fillAndSubmit(el, "Struggling", "Mild", "Hard day");
     expect(q(el, '[data-id="support"]').textContent).toContain("988");
-    expect(q(el, '[data-id="error"]').textContent).toContain(
-      "We couldn't save your check-in. Please try again."
-    );
+    expect(q(el, '[data-id="error"]').textContent).toBe(SAVE_FAILED);
+    expect(
+      q(el, '[data-id="error"]')
+        .closest('[role="alert"]')
+        .getAttribute("aria-live")
+    ).toBe("assertive");
     expect(q(el, '[data-id="confirmation"]')).toBeNull();
     expect(q(el, 'input[name="mood"][value="Struggling"]').checked).toBe(true);
     expect(q(el, 'input[name="cravings"][value="Mild"]').checked).toBe(true);
@@ -190,6 +196,7 @@ describe("c-alumni-check-in", () => {
     await flush();
     await fillAndSubmit(el, "Good", "None", "Fine");
     expect(q(el, '[data-id="support"]')).toBeNull();
+    expect(q(el, '[data-id="error"]').textContent).toBe(SAVE_FAILED);
     expect(q(el, '[data-id="confirmation"]')).toBeNull();
     expect(q(el, '[data-id="submit"]').textContent).toContain("Try again");
     q(el, '[data-id="submit"]').click();

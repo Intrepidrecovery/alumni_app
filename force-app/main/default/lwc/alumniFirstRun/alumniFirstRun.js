@@ -30,29 +30,9 @@ export default class AlumniFirstRun extends LightningElement {
   noSession = false;
   expiredMessage = LINK_EXPIRED_MESSAGE;
   maxDate = todayIso();
-  focusDone = false;
 
   connectedCallback() {
     this.noSession = !getToken();
-  }
-
-  renderedCallback() {
-    if (this.focusDone || this.noSession) {
-      return;
-    }
-    this.focusDone = true;
-    let focus = null;
-    try {
-      focus = new URLSearchParams(window.location.search).get("focus");
-    } catch {
-      focus = null;
-    }
-    if (focus === "date") {
-      const input = this.template.querySelector('[data-id="sobriety-date"]');
-      if (input) {
-        input.focus();
-      }
-    }
   }
 
   get reminderOptions() {
