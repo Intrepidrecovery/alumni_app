@@ -99,6 +99,11 @@
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
+        <editable>true</editable>
+        <field>Alumni__c.App_Alert_Unrouted__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
         <editable>false</editable>
         <field>Alumni__c.App_Consent_Date__c</field>
         <readable>true</readable>

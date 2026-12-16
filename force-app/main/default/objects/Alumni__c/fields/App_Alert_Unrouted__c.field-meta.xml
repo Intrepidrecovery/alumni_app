@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>App_Alert_Unrouted__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>Set by the alumni app when a check-in alert or follow-up request could not be assigned as a Task to anyone (no active coordinator, record owner or configured alert owner, or the Task insert failed). Staff should contact the alumnus, then clear this box.</description>
+    <inlineHelpText>The alumni app could not assign a check-in alert or follow-up request to anyone. Contact this alumnus, then clear this box.</inlineHelpText>
+    <label>App Alert Unrouted</label>
+    <trackHistory>false</trackHistory>
+    <type>Checkbox</type>
+</CustomField>

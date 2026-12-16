@@ -354,7 +354,7 @@ private class AlumniAppControllerTest {
         String sb = signIn(b);
 
         AlumniAppController.CheckInResult high = AlumniAppController.submitCheckIn(sa, 'Good', 'High', null, false);
-        AlumniAppController.CheckInResult calm = AlumniAppController.submitCheckIn(sb, 'Good', 'Mild', null, true);
+        AlumniAppController.CheckInResult calm = AlumniAppController.submitCheckIn(sb, 'Good', 'Mild', null, false);
 
         Assert.isTrue(high.showSupport);
         Assert.areEqual(1, [SELECT COUNT() FROM Task WHERE WhatId = :a.Id AND Priority = 'High']);
@@ -426,9 +426,8 @@ private class AlumniAppControllerTest {
         List<User> guests = [
             SELECT Id FROM User WHERE UserType = 'Guest' AND IsActive = true AND Name = 'Intrepid Alumni Hub Site Guest User' LIMIT 1
         ];
-        if (guests.isEmpty()) {
-            return; // site guest user not present in this org
-        }
+        Assert.isFalse(guests.isEmpty(),
+            'Expected active guest user "Intrepid Alumni Hub Site Guest User" in this org; update this test for the Intrepid Connect site guest.');
         Alumni__c a = makeAlumnus('Riley', null);
         String link = AlumniTokenService.createInvite(a.Id, 'Manual');
 
@@ -438,7 +437,7 @@ private class AlumniAppControllerTest {
             AlumniAppController.SessionResult s = AlumniAppController.redeemLink(link);
             Assert.isTrue(s.ok);
             Assert.isTrue(AlumniAppController.confirmIdentity(s.sessionToken, DOB));
-            Assert.isTrue(AlumniAppController.completeFirstRun(s.sessionToken, Date.today().addDays(-100), true, 'Text'));
+            Assert.isTrue(AlumniAppController.completeFirstRun(s.sessionToken, denverToday().addDays(-100), true, 'Text'));
             r = AlumniAppController.submitCheckIn(s.sessionToken, 'Struggling', 'High', 'note', true);
             h = AlumniAppController.getHome(s.sessionToken);
         }
@@ -448,5 +447,197 @@ private class AlumniAppControllerTest {
         Assert.isTrue(h.checkedInToday);
         Assert.areEqual(1, [SELECT COUNT() FROM Alumni_Check_In__c WHERE Alumni__c = :a.Id]);
         Assert.areEqual(1, [SELECT COUNT() FROM Task WHERE WhatId = :a.Id]);
+    }
+
+    // ---------- fix round 1: reliable routing, follow-up tasks, first-run minors ----------
+
+    private static final String FOLLOW_UP_SUBJECT = 'Alumni app follow-up requested';
+
+    /** Creates an active user (setup DML isolated in runAs to avoid mixed DML). */
+    private static User makeUser(String tag) {
+        User u = new User(
+            ProfileId = UserInfo.getProfileId(),
+            LastName = 'Alumni' + tag,
+            Alias = ('al' + tag).left(8),
+            Email = 'alumni.app.' + tag + '@example.invalid',
+            Username = 'alumni.app.' + tag + '.' + System.currentTimeMillis() + '@example.invalid',
+            TimeZoneSidKey = 'America/Denver',
+            LocaleSidKey = 'en_US',
+            EmailEncodingKey = 'UTF-8',
+            LanguageLocaleKey = 'en_US'
+        );
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            insert u;
+        }
+        return u;
+    }
+
+    private static void deactivate(Id userId) {
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            update new User(Id = userId, IsActive = false);
+        }
+    }
+
+    /** Alumnus whose coordinator AND record owner is a user that is then deactivated. */
+    private static Alumni__c alumnusWithInactiveCoordinatorAndOwner() {
+        User gone = makeUser('gone');
+        Alumni__c a = new Alumni__c(Alumni_First_Name__c = 'Riley', Patient_DOB__c = DOB,
+            Alumni_Coordinator__c = gone.Id, OwnerId = gone.Id);
+        insert a;
+        deactivate(gone.Id);
+        return a;
+    }
+
+    @IsTest
+    static void submitCheckIn_noActiveCoordinatorOwnerOrSetting_flagsRecordAndStillShowsSupport() {
+        AlumniAppController.setAlertOwnerForTest(null);
+        Alumni__c a = alumnusWithInactiveCoordinatorAndOwner();
+        String session = signIn(a);
+
+        AlumniAppController.CheckInResult r = AlumniAppController.submitCheckIn(session, 'Struggling', 'High', null, false);
+
+        Assert.isTrue(r.ok, 'check-in saved');
+        Assert.isTrue(r.showSupport);
+        Assert.areEqual(0, [SELECT COUNT() FROM Task WHERE WhatId = :a.Id]);
+        Assert.isTrue([SELECT App_Alert_Unrouted__c FROM Alumni__c WHERE Id = :a.Id].App_Alert_Unrouted__c, 'staff flag set');
+        Assert.areEqual(1, auditCount('ALUMNI_APP_ALERT_UNROUTED'));
+        Assert.areEqual(1, [SELECT COUNT() FROM Alumni_Check_In__c WHERE Alumni__c = :a.Id]);
+    }
+
+    @IsTest
+    static void submitCheckIn_usesConfiguredAlertOwnerWhenCoordinatorAndOwnerInactive() {
+        Id onCall = otherActiveUserId();
+        AlumniAppController.setAlertOwnerForTest(onCall);
+        Alumni__c a = alumnusWithInactiveCoordinatorAndOwner();
+        String session = signIn(a);
+
+        AlumniAppController.CheckInResult r = AlumniAppController.submitCheckIn(session, 'Need support', 'None', null, false);
+
+        Assert.isTrue(r.showSupport);
+        Task t = [SELECT OwnerId, Priority, Subject FROM Task WHERE WhatId = :a.Id];
+        Assert.areEqual(onCall, t.OwnerId);
+        Assert.areEqual('High', t.Priority);
+        Assert.areEqual(TASK_SUBJECT, t.Subject);
+        Assert.isFalse([SELECT App_Alert_Unrouted__c FROM Alumni__c WHERE Id = :a.Id].App_Alert_Unrouted__c);
+    }
+
+    @IsTest
+    static void submitCheckIn_taskInsertFailureRetriesWithConfiguredOwner() {
+        Id onCall = otherActiveUserId();
+        AlumniAppController.setAlertOwnerForTest(onCall);
+        Alumni__c a = makeAlumnus('Riley', null); // owner = running user
+        String session = signIn(a);
+        AlumniAppController.forcedTaskFailures = 1;
+
+        AlumniAppController.CheckInResult r = AlumniAppController.submitCheckIn(session, 'Struggling', 'None', null, false);
+
+        Assert.isTrue(r.ok);
+        Task t = [SELECT OwnerId FROM Task WHERE WhatId = :a.Id];
+        Assert.areEqual(onCall, t.OwnerId, 'retried once with the configured owner');
+        Assert.isFalse([SELECT App_Alert_Unrouted__c FROM Alumni__c WHERE Id = :a.Id].App_Alert_Unrouted__c);
+    }
+
+    @IsTest
+    static void submitCheckIn_taskInsertFailsEverywhere_auditsAlertFailedAndFlags() {
+        AlumniAppController.setAlertOwnerForTest(otherActiveUserId());
+        Alumni__c a = makeAlumnus('Riley', null);
+        String session = signIn(a);
+        AlumniAppController.forcedTaskFailures = 2;
+
+        AlumniAppController.CheckInResult r = AlumniAppController.submitCheckIn(session, 'Struggling', 'None', 'note', false);
+
+        Assert.isTrue(r.ok, 'check-in kept');
+        Assert.isTrue(r.showSupport);
+        Assert.areEqual(0, [SELECT COUNT() FROM Task WHERE WhatId = :a.Id]);
+        Assert.areEqual(1, auditCount('ALUMNI_APP_ALERT_FAILED'));
+        Assert.isTrue([SELECT App_Alert_Unrouted__c FROM Alumni__c WHERE Id = :a.Id].App_Alert_Unrouted__c);
+        Assert.areEqual(1, [SELECT COUNT() FROM Alumni_Check_In__c WHERE Alumni__c = :a.Id]);
+    }
+
+    @IsTest
+    static void submitCheckIn_unexpectedErrorRollsBackAndReturnsNeutralResult() {
+        Alumni__c a = makeAlumnus('Riley', null);
+        String session = signIn(a);
+        AlumniAppController.forceUnexpectedError = true;
+
+        AlumniAppController.CheckInResult r = AlumniAppController.submitCheckIn(session, 'Struggling', 'High', null, false);
+
+        Assert.isFalse(r.ok);
+        Assert.areEqual(AlumniAppController.SESSION_ERROR, r.error);
+        Assert.isTrue(r.showSupport, 'crisis info still shown');
+        Assert.areEqual(0, [SELECT COUNT() FROM Alumni_Check_In__c], 'partial writes rolled back');
+        Assert.areEqual(0, [SELECT COUNT() FROM Task WHERE WhatId = :a.Id]);
+        Assert.areEqual(1, auditCount('ALUMNI_APP_CONTROLLER_ERROR'));
+    }
+
+    @IsTest
+    static void getHome_unexpectedErrorReturnsNeutralResult() {
+        Alumni__c a = makeAlumnus('Riley', null);
+        String session = signIn(a);
+        AlumniAppController.forceUnexpectedError = true;
+
+        AlumniAppController.HomeData h = AlumniAppController.getHome(session);
+
+        Assert.isFalse(h.ok);
+        Assert.areEqual(JSON.serialize(new AlumniAppController.HomeData()), JSON.serialize(h));
+        Assert.areEqual(1, auditCount('ALUMNI_APP_CONTROLLER_ERROR'));
+    }
+
+    @IsTest
+    static void submitCheckIn_calmDayWithFollowUpCreatesNormalTask() {
+        Id coordinator = otherActiveUserId();
+        Alumni__c a = makeAlumnus('Riley', coordinator);
+        String session = signIn(a);
+
+        AlumniAppController.CheckInResult r = AlumniAppController.submitCheckIn(session, 'Good', 'None', 'call me', true);
+        AlumniAppController.submitCheckIn(session, 'Great', 'None', null, true);
+
+        Assert.isTrue(r.ok);
+        Assert.isFalse(r.showSupport);
+        Task t = [SELECT OwnerId, Priority, Subject, Description, ActivityDate FROM Task WHERE WhatId = :a.Id];
+        Assert.areEqual(coordinator, t.OwnerId);
+        Assert.areEqual('Normal', t.Priority);
+        Assert.areEqual(FOLLOW_UP_SUBJECT, t.Subject);
+        Assert.isNull(t.Description);
+        Assert.areEqual(denverToday(), t.ActivityDate);
+    }
+
+    @IsTest
+    static void submitCheckIn_followUpWithNoOwnerFlagsRecord() {
+        AlumniAppController.setAlertOwnerForTest(null);
+        Alumni__c a = alumnusWithInactiveCoordinatorAndOwner();
+        String session = signIn(a);
+
+        AlumniAppController.CheckInResult r = AlumniAppController.submitCheckIn(session, 'Okay', 'None', null, true);
+
+        Assert.isTrue(r.ok);
+        Assert.isTrue([SELECT App_Alert_Unrouted__c FROM Alumni__c WHERE Id = :a.Id].App_Alert_Unrouted__c);
+    }
+
+    @IsTest
+    static void alertTasks_requestAssignmentEmail() {
+        Database.DMLOptions o = AlumniAppController.alertDmlOptions();
+        Assert.isTrue(o.EmailHeader.triggerUserEmail);
+    }
+
+    @IsTest
+    static void completeFirstRun_keepsOriginalConsentDate() {
+        Alumni__c a = makeAlumnus('Riley', null);
+        Datetime original = Datetime.newInstanceGmt(2026, 1, 5, 12, 0, 0);
+        update new Alumni__c(Id = a.Id, App_Consent_Date__c = original);
+        String session = signIn(a);
+
+        Assert.isTrue(AlumniAppController.completeFirstRun(session, null, true, 'Email'));
+        Assert.areEqual(original, [SELECT App_Consent_Date__c FROM Alumni__c WHERE Id = :a.Id].App_Consent_Date__c);
+    }
+
+    @IsTest
+    static void completeFirstRun_textReminderStoredAsNoneWhenSmsOptedOut() {
+        Alumni__c a = makeAlumnus('Riley', null);
+        update new Alumni__c(Id = a.Id, SMS_Opt_Out__c = true);
+        String session = signIn(a);
+
+        Assert.isTrue(AlumniAppController.completeFirstRun(session, null, true, 'Text'));
+        Assert.areEqual('None', [SELECT App_Reminder_Preference__c FROM Alumni__c WHERE Id = :a.Id].App_Reminder_Preference__c);
     }
 }

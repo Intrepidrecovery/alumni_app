@@ -32,6 +32,23 @@ public without sharing class AlumniAppController {
     private static final List<String> REMINDER_VALUES = new List<String>{ 'Text', 'Email', 'None' };
     private static final List<Integer> MILESTONES = new List<Integer>{ 30, 60, 90, 180, 270, 365 };
 
+    public static final String FOLLOW_UP_SUBJECT = 'Alumni app follow-up requested';
+    public static final String SETTING_RECORD = 'Default';
+
+    // Test-only fault injection and configuration override (never set outside tests).
+    @TestVisible private static Integer forcedTaskFailures = 0;
+    @TestVisible private static Boolean forceUnexpectedError = false;
+    private static Boolean alertOwnerOverridden = false;
+    private static String alertOwnerOverride;
+
+    @TestVisible
+    private static void setAlertOwnerForTest(Id ownerId) {
+        alertOwnerOverridden = true;
+        alertOwnerOverride = ownerId;
+    }
+
+    private class InjectedFaultException extends Exception {}
+
     // ---------- result types ----------
 
     public class SessionResult {
@@ -130,9 +147,17 @@ public without sharing class AlumniAppController {
             if (pref == null) {
                 reject(alumniId, 'FIRST_RUN_REJECTED', 'reason=invalidReminderPreference');
             }
+            Alumni__c cur = [
+                SELECT App_Consent_Date__c, SMS_Opt_Out__c FROM Alumni__c WHERE Id = :alumniId WITH SYSTEM_MODE LIMIT 1
+            ];
+            if (pref == 'Text' && cur.SMS_Opt_Out__c) {
+                // Never schedule text reminders for someone who opted out of SMS.
+                pref = 'None';
+            }
             Alumni__c upd = new Alumni__c(
                 Id = alumniId,
-                App_Consent_Date__c = System.now(),
+                // Keep the original consent timestamp on repeat calls.
+                App_Consent_Date__c = cur.App_Consent_Date__c == null ? System.now() : cur.App_Consent_Date__c,
                 App_Reminder_Preference__c = pref
             );
             if (sobrietyDate != null) {
@@ -156,6 +181,7 @@ public without sharing class AlumniAppController {
         Savepoint sp = Database.setSavepoint();
         try {
             Id alumniId = AlumniSessionService.validate(sessionToken);
+            faultPoint();
             Alumni__c a = [
                 SELECT Alumni_First_Name__c, App_Sobriety_Date__c, Sobriety_Date__c, App_Consent_Date__c,
                        Alumni_Coordinator__r.Name
@@ -191,8 +217,10 @@ public without sharing class AlumniAppController {
 
     /**
      * Saves today's check-in (one per alumnus per America/Denver day; a second submit updates
-     * it). Struggling / Need support / High cravings raise one High-priority Task per day for
-     * the coordinator, or the record owner when there is no active coordinator. showSupport is
+     * it). Struggling / Need support / High cravings raise one High-priority Task per day; a
+     * follow-up request on a calm day raises one Normal-priority Task per day. Routing: active
+     * coordinator, then active record owner, then Alumni_App_Setting__mdt.Default.Alert_Owner_Id__c;
+     * if nobody can take it, Alumni__c.App_Alert_Unrouted__c is set for staff. showSupport is
      * computed from the submitted answers, so crisis information is shown even if saving fails.
      */
     @AuraEnabled
@@ -248,7 +276,13 @@ public without sharing class AlumniAppController {
                 Last_App_Login__c = now
             ), AccessLevel.SYSTEM_MODE);
 
-            String alert = concerning ? raiseAlert(a, today) : 'none';
+            faultPoint();
+            String alert = 'none';
+            if (concerning) {
+                alert = raiseAlert(a, today, TASK_SUBJECT, 'High');
+            } else if (wantsFollowUp == true) {
+                alert = raiseAlert(a, today, FOLLOW_UP_SUBJECT, 'Normal');
+            }
             AlumniAuditService.log(alumniId, 'CHECK_IN',
                 'checkIn=' + rec.Id + '; updated=' + !existing.isEmpty() + '; alert=' + alert);
             r.ok = true;
@@ -264,45 +298,83 @@ public without sharing class AlumniAppController {
 
     // ---------- helpers (not exposed to the client) ----------
 
-    /** Creates the follow-up Task unless one is already open for today. Returns the audit outcome. */
-    private static String raiseAlert(Alumni__c a, Date today) {
+    /**
+     * Creates the Task (subject/priority given) unless one with that subject is already open for
+     * today. Routes to the first available owner; if the insert fails, retries once with the
+     * configured alert owner. When nobody can take it, flags the record and audits. Never throws.
+     * Returns the audit outcome.
+     */
+    private static String raiseAlert(Alumni__c a, Date today, String subject, String priority) {
         Integer open = [
             SELECT COUNT() FROM Task
-            WHERE WhatId = :a.Id AND Subject = :TASK_SUBJECT AND ActivityDate = :today AND IsClosed = false
+            WHERE WhatId = :a.Id AND Subject = :subject AND ActivityDate = :today AND IsClosed = false
             WITH SYSTEM_MODE
         ];
         if (open > 0) {
             return 'alreadyOpen';
         }
-        Id ownerId = routeOwner(a);
-        if (ownerId == null) {
-            AlumniAuditService.log(a.Id, 'ALERT_UNROUTED', 'reason=noActiveCoordinatorOrOwner');
+        Id configured = configuredAlertOwner();
+        Id primary = routeOwner(a, configured);
+        if (primary == null) {
+            flagUnrouted(a.Id);
+            AlumniAuditService.log(a.Id, 'ALERT_UNROUTED', 'priority=' + priority + '; reason=noActiveOwner');
             return 'unrouted';
         }
-        Savepoint sp = Database.setSavepoint();
-        try {
-            Task t = new Task(
-                OwnerId = ownerId,
-                WhatId = a.Id,
-                Subject = TASK_SUBJECT,
-                Priority = 'High',
-                ActivityDate = today
-            );
-            Database.insert(t, AccessLevel.SYSTEM_MODE);
-            return 'task=' + t.Id;
-        } catch (Exception e) {
-            // Keep the check-in; record that the alert could not be created.
-            Database.rollback(sp);
-            AlumniAuditService.log(a.Id, 'ALERT_FAILED', 'type=' + e.getTypeName());
-            return 'failed';
+        List<Id> attempts = new List<Id>{ primary };
+        if (configured != null && configured != primary) {
+            attempts.add(configured);
         }
+        String lastError;
+        for (Id ownerId : attempts) {
+            Savepoint sp = Database.setSavepoint();
+            try {
+                Task t = buildTask(a.Id, ownerId, subject, priority, today);
+                if (forcedTaskFailures > 0) {
+                    forcedTaskFailures--;
+                    throw new InjectedFaultException('injected');
+                }
+                Database.insert(t, AccessLevel.SYSTEM_MODE);
+                return 'task=' + t.Id + (ownerId == primary ? '' : '; retried=true');
+            } catch (Exception e) {
+                Database.rollback(sp);
+                lastError = e.getTypeName();
+            }
+        }
+        // Keep the check-in; make the miss visible to staff on the record.
+        flagUnrouted(a.Id);
+        AlumniAuditService.log(a.Id, 'ALERT_FAILED', 'priority=' + priority + '; attempts=' + attempts.size() + '; type=' + lastError);
+        return 'failed';
+    }
+
+    /** Neutral Task (no description) that asks Salesforce to send the assignment email. */
+    private static Task buildTask(Id alumniId, Id ownerId, String subject, String priority, Date today) {
+        Task t = new Task(
+            OwnerId = ownerId,
+            WhatId = alumniId,
+            Subject = subject,
+            Priority = priority,
+            ActivityDate = today
+        );
+        t.setOptions(alertDmlOptions());
+        return t;
+    }
+
+    @TestVisible
+    private static Database.DMLOptions alertDmlOptions() {
+        Database.DMLOptions o = new Database.DMLOptions();
+        o.EmailHeader.triggerUserEmail = true;
+        return o;
+    }
+
+    private static void flagUnrouted(Id alumniId) {
+        Database.update(new Alumni__c(Id = alumniId, App_Alert_Unrouted__c = true), AccessLevel.SYSTEM_MODE);
     }
 
     /**
-     * Alumni_Coordinator__c when set and active; otherwise the Alumni__c record owner (the
-     * on-call fallback) when it is an active user; otherwise null.
+     * First available of: Alumni_Coordinator__c (active user), the Alumni__c record owner (active
+     * user), the configured alert owner (already validated). Null when none.
      */
-    private static Id routeOwner(Alumni__c a) {
+    private static Id routeOwner(Alumni__c a, Id configured) {
         Set<Id> candidates = new Set<Id>();
         if (a.Alumni_Coordinator__c != null) {
             candidates.add(a.Alumni_Coordinator__c);
@@ -310,10 +382,7 @@ public without sharing class AlumniAppController {
         if (a.OwnerId != null && a.OwnerId.getSobjectType() == User.SObjectType) {
             candidates.add(a.OwnerId);
         }
-        if (candidates.isEmpty()) {
-            return null;
-        }
-        Map<Id, User> active = new Map<Id, User>([
+        Map<Id, User> active = candidates.isEmpty() ? new Map<Id, User>() : new Map<Id, User>([
             SELECT Id FROM User WHERE Id IN :candidates AND IsActive = true WITH SYSTEM_MODE
         ]);
         if (a.Alumni_Coordinator__c != null && active.containsKey(a.Alumni_Coordinator__c)) {
@@ -322,7 +391,45 @@ public without sharing class AlumniAppController {
         if (a.OwnerId != null && active.containsKey(a.OwnerId)) {
             return a.OwnerId;
         }
+        return configured;
+    }
+
+    /**
+     * Alumni_App_Setting__mdt 'Default'.Alert_Owner_Id__c when it is an active User or a queue
+     * that accepts Tasks; otherwise null.
+     */
+    private static Id configuredAlertOwner() {
+        String raw;
+        if (alertOwnerOverridden && Test.isRunningTest()) {
+            raw = alertOwnerOverride;
+        } else {
+            Alumni_App_Setting__mdt setting = Alumni_App_Setting__mdt.getInstance(SETTING_RECORD);
+            raw = setting == null ? null : setting.Alert_Owner_Id__c;
+        }
+        if (String.isBlank(raw)) {
+            return null;
+        }
+        Id ownerId;
+        try {
+            ownerId = Id.valueOf(raw.trim());
+        } catch (Exception e) {
+            return null;
+        }
+        if (ownerId.getSobjectType() == User.SObjectType) {
+            return [SELECT COUNT() FROM User WHERE Id = :ownerId AND IsActive = true WITH SYSTEM_MODE] > 0 ? ownerId : null;
+        }
+        if (ownerId.getSobjectType() == Group.SObjectType) {
+            return [
+                SELECT COUNT() FROM QueueSobject WHERE QueueId = :ownerId AND SobjectType = 'Task' WITH SYSTEM_MODE
+            ] > 0 ? ownerId : null;
+        }
         return null;
+    }
+
+    private static void faultPoint() {
+        if (forceUnexpectedError && Test.isRunningTest()) {
+            throw new InjectedFaultException('injected');
+        }
     }
 
     /** Next milestone strictly after the given day count: 30/60/90/180/270/365 days, then every 365. */
