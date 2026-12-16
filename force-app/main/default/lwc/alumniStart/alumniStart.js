@@ -6,6 +6,8 @@ import {
   setToken,
   clearSession,
   setNeedsFirstRun,
+  setVerified,
+  isVerified,
   navigate,
   LINK_EXPIRED_MESSAGE,
   TRY_AGAIN_MESSAGE
@@ -28,8 +30,9 @@ export default class AlumniStart extends LightningElement {
     const token = takeFragmentToken();
     if (!token) {
       if (token === null && getToken()) {
-        // Already signed in within this tab: no link needed.
-        navigate("/home");
+        // Already has a session in this tab (for example Back from /verify): keep it, because
+        // the link is single use. Unverified sessions go back to the identity check.
+        navigate(isVerified() ? "/home" : "/verify");
         return;
       }
       this.fail(LINK_EXPIRED_MESSAGE);
@@ -49,6 +52,7 @@ export default class AlumniStart extends LightningElement {
     }
     setToken(result.sessionToken);
     setNeedsFirstRun(result.needsFirstRun === true);
+    setVerified(result.needsIdentity === false);
     if (result.needsIdentity !== false) {
       navigate("/verify");
     } else if (result.needsFirstRun) {

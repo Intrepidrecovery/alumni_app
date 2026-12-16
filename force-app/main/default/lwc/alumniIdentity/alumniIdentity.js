@@ -3,6 +3,7 @@ import confirmIdentity from "@salesforce/apex/AlumniAppController.confirmIdentit
 import {
   getToken,
   needsFirstRun,
+  setVerified,
   navigate,
   LINK_EXPIRED_MESSAGE,
   TRY_AGAIN_MESSAGE
@@ -76,6 +77,14 @@ export default class AlumniIdentity extends LightningElement {
     return this.submitting || this.locked || !this.isoDate;
   }
 
+  get ariaInvalid() {
+    return this.error ? "true" : null;
+  }
+
+  get describedBy() {
+    return this.error ? "dob-error" : null;
+  }
+
   get submitLabel() {
     return this.submitting ? "Checking…" : "Continue";
   }
@@ -105,6 +114,7 @@ export default class AlumniIdentity extends LightningElement {
     }
     this.submitting = false;
     if (ok === true) {
+      setVerified(true);
       navigate(needsFirstRun() ? "/welcome" : "/home");
       return;
     }

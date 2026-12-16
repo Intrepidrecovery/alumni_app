@@ -100,7 +100,7 @@
 
           <div aria-live="assertive" role="alert">
             <template lwc:if={error}>
-              <p class="ir-error" data-id="error">{error}</p>
+              <p class="ir-error" id="checkin-error" data-id="error">{error}</p>
             </template>
           </div>
 
@@ -127,46 +127,43 @@
           role="status"
         >
           <h1 class="ir-card__title" data-id="result-title" tabindex="-1">
-            {resultTitle}
+            Thanks for checking in
           </h1>
-          <template lwc:if={savedOk}>
-            <p class="ir-card__body">
-              Your check-in is saved. Your coordinator will see it.
-            </p>
-          </template>
-          <template lwc:else>
-            <p class="ir-error">{error}</p>
-          </template>
+          <p class="ir-card__body">
+            Your check-in is saved. Your coordinator will see it.
+          </p>
         </section>
+      </template>
 
-        <template lwc:if={showSupport}>
-          <section
-            class="support"
-            data-id="support"
-            aria-labelledby="support-title"
-          >
-            <h2 id="support-title" class="support__title">
-              Support is available right now
-            </h2>
-            <p class="support__body">
-              You don't have to wait. Call or text 988, the Suicide &amp; Crisis
-              Lifeline, any time, day or night.
-            </p>
-            <div class="support__actions">
-              <a class="ir-btn support__btn" href="tel:988">Call 988</a>
-              <a class="ir-btn support__btn" href="sms:988">Text 988</a>
-            </div>
-            <p class="support__body">
-              If you're in immediate danger, call
-              <a class="support__link" href="tel:911">911</a>.
-            </p>
-            <p class="support__notice">
-              This app is not monitored 24/7. Your coordinator reads check-ins
-              during business hours, Mon–Fri 8:00 AM–5:00 PM MT.
-            </p>
-          </section>
-        </template>
+      <template lwc:if={showSupport}>
+        <section
+          class="support"
+          data-id="support"
+          aria-labelledby="support-title"
+        >
+          <h2 id="support-title" class="support__title">
+            Support is available right now
+          </h2>
+          <p class="support__body">
+            You don't have to wait. Call or text 988, the Suicide &amp; Crisis
+            Lifeline, any time, day or night.
+          </p>
+          <div class="support__actions">
+            <a class="ir-btn support__btn" href="tel:988">Call 988</a>
+            <a class="ir-btn support__btn" href="sms:988">Text 988</a>
+          </div>
+          <p class="support__body">
+            If you're in immediate danger, call
+            <a class="support__link" href="tel:911">911</a>.
+          </p>
+          <p class="support__notice">
+            This app is not monitored 24/7. Your coordinator reads check-ins
+            during business hours, Mon–Fri 8:00 AM–5:00 PM MT.
+          </p>
+        </section>
+      </template>
 
+      <template lwc:if={submitted}>
         <a class="ir-btn ir-btn--outline back" href={homeHref}>Back to home</a>
       </template>
     </div>

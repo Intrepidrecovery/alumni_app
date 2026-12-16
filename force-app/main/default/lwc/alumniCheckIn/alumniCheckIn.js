@@ -2,10 +2,10 @@ import { LightningElement } from "lwc";
 import submitCheckIn from "@salesforce/apex/AlumniAppController.submitCheckIn";
 import {
   getToken,
-  clearSession,
+  isVerified,
+  navigate,
   sitePath,
-  LINK_EXPIRED_MESSAGE,
-  TRY_AGAIN_MESSAGE
+  LINK_EXPIRED_MESSAGE
 } from "c/alumniSession";
 
 // value = what Apex stores; label = what the alumnus reads.
@@ -18,6 +18,7 @@ const MOODS = [
 ];
 const CRAVINGS = ["None", "Mild", "Moderate", "High"];
 const NOTE_MAX = 2000;
+const SAVE_FAILED_MESSAGE = "We couldn't save your check-in. Please try again.";
 
 /** Daily check-in: mood, cravings, optional note, follow-up request, then confirmation. */
 export default class AlumniCheckIn extends LightningElement {
@@ -27,6 +28,7 @@ export default class AlumniCheckIn extends LightningElement {
   wantsFollowUp = false;
   submitting = false;
   submitted = false;
+  failed = false;
   showSupport = false;
   error = "";
   noSession = false;
@@ -36,6 +38,10 @@ export default class AlumniCheckIn extends LightningElement {
 
   connectedCallback() {
     this.noSession = !getToken();
+    if (!this.noSession && !isVerified()) {
+      // Unverified session (for example Back from /verify): finish the identity check first.
+      navigate("/verify");
+    }
   }
 
   renderedCallback() {
@@ -86,21 +92,14 @@ export default class AlumniCheckIn extends LightningElement {
   }
 
   get submitLabel() {
-    return this.submitting ? "Submitting…" : "Submit check-in";
+    if (this.submitting) {
+      return "Submitting…";
+    }
+    return this.failed ? "Try again" : "Submit check-in";
   }
 
   get homeHref() {
     return sitePath("/home");
-  }
-
-  get resultTitle() {
-    return this.error
-      ? "We couldn't save your check-in"
-      : "Thanks for checking in";
-  }
-
-  get savedOk() {
-    return !this.error;
   }
 
   handleMood(event) {
@@ -120,6 +119,15 @@ export default class AlumniCheckIn extends LightningElement {
     this.wantsFollowUp = event.target.checked;
   }
 
+  /** Client-side copy of the server rule, so crisis information never depends on the server. */
+  get answersNeedSupport() {
+    return (
+      this.mood === "Struggling" ||
+      this.mood === "Need support" ||
+      this.cravings === "High"
+    );
+  }
+
   async handleSubmit(event) {
     if (event) {
       event.preventDefault();
@@ -129,7 +137,7 @@ export default class AlumniCheckIn extends LightningElement {
     }
     this.submitting = true;
     this.error = "";
-    let result;
+    let result = null;
     try {
       result = await submitCheckIn({
         sessionToken: getToken(),
@@ -139,31 +147,18 @@ export default class AlumniCheckIn extends LightningElement {
         wantsFollowUp: this.wantsFollowUp
       });
     } catch {
-      this.submitting = false;
-      this.error = TRY_AGAIN_MESSAGE;
-      // Crisis information must not depend on the server answering.
-      this.showSupport =
-        this.mood === "Struggling" ||
-        this.mood === "Need support" ||
-        this.cravings === "High";
-      if (this.showSupport) {
-        this.finish();
-      }
-      return;
+      result = null;
     }
     this.submitting = false;
-    this.showSupport = !!(result && result.showSupport);
+    this.showSupport =
+      !!(result && result.showSupport) || this.answersNeedSupport;
     if (!result || result.ok !== true) {
-      if (result && result.error === "UNAVAILABLE") {
-        clearSession();
-        this.error = LINK_EXPIRED_MESSAGE;
-      } else {
-        this.error = TRY_AGAIN_MESSAGE;
-      }
-      if (!this.showSupport) {
-        return;
-      }
+      // Keep the form and every answer so the same check-in can be sent again.
+      this.failed = true;
+      this.error = SAVE_FAILED_MESSAGE;
+      return;
     }
+    this.failed = false;
     this.finish();
   }
 

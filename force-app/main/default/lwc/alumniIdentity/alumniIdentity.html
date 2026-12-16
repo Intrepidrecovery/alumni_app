@@ -22,6 +22,8 @@
                   class="ir-input"
                   data-id="month"
                   autocomplete="bday-month"
+                  aria-invalid={ariaInvalid}
+                  aria-describedby={describedBy}
                   onchange={handleField}
                   oninput={handleField}
                 >
@@ -42,6 +44,8 @@
                   type="text"
                   inputmode="numeric"
                   autocomplete="bday-day"
+                  aria-invalid={ariaInvalid}
+                  aria-describedby={describedBy}
                   maxlength="2"
                   placeholder="DD"
                   oninput={handleField}
@@ -57,6 +61,8 @@
                   type="text"
                   inputmode="numeric"
                   autocomplete="bday-year"
+                  aria-invalid={ariaInvalid}
+                  aria-describedby={describedBy}
                   maxlength="4"
                   placeholder="YYYY"
                   oninput={handleField}
@@ -67,7 +73,7 @@
           </fieldset>
           <div class="error-slot" aria-live="assertive" role="alert">
             <template lwc:if={error}>
-              <p class="ir-error" data-id="error">{error}</p>
+              <p class="ir-error" id="dob-error" data-id="error">{error}</p>
             </template>
           </div>
           <button

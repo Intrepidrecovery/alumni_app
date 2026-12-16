@@ -54,4 +54,19 @@ describe("c-alumni-first-run", () => {
     });
     expect(navigate).toHaveBeenCalledWith("/home");
   });
+
+  it("links the save error to the date input", async () => {
+    completeFirstRun.mockResolvedValue(false);
+    const el = createElement("c-alumni-first-run", { is: AlumniFirstRun });
+    document.body.appendChild(el);
+    await flush();
+    el.shadowRoot.querySelector('[data-id="consent"]').click();
+    await flush();
+    el.shadowRoot.querySelector('[data-id="submit"]').click();
+    await flush();
+    const err = el.shadowRoot.querySelector('[data-id="error"]');
+    const date = el.shadowRoot.querySelector('[data-id="sobriety-date"]');
+    expect(date.getAttribute("aria-invalid")).toBe("true");
+    expect(date.getAttribute("aria-describedby")).toContain(err.id);
+  });
 });

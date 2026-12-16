@@ -1,10 +1,22 @@
 import { createElement } from "lwc";
 import AlumniHome from "c/alumniHome";
 import getHome from "@salesforce/apex/AlumniAppController.getHome";
-import { navigate, setToken, getToken, clearSession } from "c/alumniSession";
+import updateSobrietyDate from "@salesforce/apex/AlumniAppController.updateSobrietyDate";
+import {
+  navigate,
+  setToken,
+  getToken,
+  setVerified,
+  clearSession
+} from "c/alumniSession";
 
 jest.mock(
   "@salesforce/apex/AlumniAppController.getHome",
+  () => ({ default: jest.fn() }),
+  { virtual: true }
+);
+jest.mock(
+  "@salesforce/apex/AlumniAppController.updateSobrietyDate",
   () => ({ default: jest.fn() }),
   { virtual: true }
 );
@@ -39,6 +51,7 @@ describe("c-alumni-home", () => {
     window.sessionStorage.clear();
     clearSession();
     setToken("sess-1");
+    setVerified(true);
   });
   afterEach(() => {
     while (document.body.firstChild) {
@@ -88,12 +101,18 @@ describe("c-alumni-home", () => {
     });
     const el = build();
     await flush();
-    const link = el.shadowRoot.querySelector('[data-id="add-date"]');
-    expect(link.getAttribute("href")).toBe("/connect/welcome?focus=date");
     expect(el.shadowRoot.querySelector('[data-id="days"]')).toBeNull();
+    // Opens a small date form on Home, never the first-run screen.
+    el.shadowRoot.querySelector('[data-id="add-date"]').click();
+    await flush();
+    expect(navigate).not.toHaveBeenCalled();
+    expect(el.shadowRoot.querySelector('[data-id="date-form"]')).not.toBeNull();
+    expect(
+      el.shadowRoot.querySelector('[data-id="date-cancel"]').textContent
+    ).toContain("Back to home");
   });
 
-  it("shows the expired message and clears the session when getHome is not ok", async () => {
+  it("alumniHome clears the session when getHome returns UNAVAILABLE", async () => {
     getHome.mockResolvedValue({ ok: false, error: "UNAVAILABLE" });
     const el = build();
     await flush();
@@ -130,5 +149,70 @@ describe("c-alumni-home", () => {
     expect(getToken()).toBeNull();
     expect(window.sessionStorage.getItem("intrepidConnect.session")).toBeNull();
     expect(el.shadowRoot.textContent).toContain("You're signed out");
+  });
+
+  it("back to /home with an unverified session goes to /verify without calling getHome", async () => {
+    clearSession();
+    setToken("sess-1");
+    build();
+    await flush();
+    expect(getHome).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith("/verify");
+    expect(getToken()).toBe("sess-1");
+  });
+
+  it("saves only the sobriety date with updateSobrietyDate and reloads Home", async () => {
+    getHome
+      .mockResolvedValueOnce({
+        ...HOME,
+        daysSober: null,
+        daysToNextMilestone: null,
+        nextMilestoneLabel: null
+      })
+      .mockResolvedValueOnce({ ...HOME });
+    updateSobrietyDate.mockResolvedValue(true);
+    const el = build();
+    await flush();
+    el.shadowRoot.querySelector('[data-id="add-date"]').click();
+    await flush();
+    const input = el.shadowRoot.querySelector('[data-id="sobriety-date"]');
+    input.value = "2024-10-05";
+    input.dispatchEvent(new CustomEvent("change"));
+    await flush();
+    el.shadowRoot.querySelector('[data-id="date-save"]').click();
+    await flush();
+    expect(updateSobrietyDate).toHaveBeenCalledWith({
+      sessionToken: "sess-1",
+      sobrietyDate: "2024-10-05"
+    });
+    expect(getHome).toHaveBeenCalledTimes(2);
+    expect(el.shadowRoot.querySelector('[data-id="days"]').textContent).toBe(
+      "87"
+    );
+  });
+
+  it("shows a linked error when the sobriety date is refused", async () => {
+    getHome.mockResolvedValue({
+      ...HOME,
+      daysSober: null,
+      daysToNextMilestone: null,
+      nextMilestoneLabel: null
+    });
+    updateSobrietyDate.mockResolvedValue(false);
+    const el = build();
+    await flush();
+    el.shadowRoot.querySelector('[data-id="add-date"]').click();
+    await flush();
+    const input = el.shadowRoot.querySelector('[data-id="sobriety-date"]');
+    input.value = "2024-10-05";
+    input.dispatchEvent(new CustomEvent("change"));
+    await flush();
+    el.shadowRoot.querySelector('[data-id="date-save"]').click();
+    await flush();
+    const err = el.shadowRoot.querySelector('[data-id="date-error"]');
+    expect(err.textContent).toContain("We couldn't save that date.");
+    const after = el.shadowRoot.querySelector('[data-id="sobriety-date"]');
+    expect(after.getAttribute("aria-invalid")).toBe("true");
+    expect(after.getAttribute("aria-describedby")).toContain(err.id);
   });
 });

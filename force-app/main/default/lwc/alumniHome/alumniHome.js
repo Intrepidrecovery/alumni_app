@@ -1,8 +1,10 @@
 import { LightningElement } from "lwc";
 import getHome from "@salesforce/apex/AlumniAppController.getHome";
+import updateSobrietyDate from "@salesforce/apex/AlumniAppController.updateSobrietyDate";
 import {
   getToken,
   clearSession,
+  isVerified,
   navigate,
   sitePath,
   LINK_EXPIRED_MESSAGE,
@@ -20,6 +22,12 @@ const TILES = [
   { key: "support", label: "My support", enabled: false }
 ];
 
+function todayIso() {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 function plural(n, word) {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
 }
@@ -32,6 +40,11 @@ export default class AlumniHome extends LightningElement {
   state = "loading"; // loading | ready | expired | error | signedOut
   data = {};
   message = "";
+  editingDate = false;
+  dateValue = "";
+  dateError = "";
+  savingDate = false;
+  maxDate = todayIso();
 
   connectedCallback() {
     this.load();
@@ -41,6 +54,12 @@ export default class AlumniHome extends LightningElement {
     const sessionToken = getToken();
     if (!sessionToken) {
       this.expire();
+      return;
+    }
+    if (!isVerified()) {
+      // Unverified session (for example Back from /verify): finish the identity check rather
+      // than call getHome, which would fail and lose the single-use link's session.
+      navigate("/verify");
       return;
     }
     this.state = "loading";
@@ -140,8 +159,17 @@ export default class AlumniHome extends LightningElement {
   get checkInHref() {
     return sitePath("/check-in");
   }
-  get addDateHref() {
-    return sitePath("/welcome?focus=date");
+  get dateInvalid() {
+    return this.dateError ? "true" : null;
+  }
+  get dateDescribedBy() {
+    return this.dateError ? "date-hint date-error" : "date-hint";
+  }
+  get dateSaveDisabled() {
+    return this.savingDate || !this.dateValue;
+  }
+  get dateSaveLabel() {
+    return this.savingDate ? "Saving…" : "Save date";
   }
 
   get tiles() {
@@ -151,6 +179,57 @@ export default class AlumniHome extends LightningElement {
       className: "tile" + (t.enabled ? "" : " tile--disabled"),
       note: t.enabled ? "" : "Coming soon"
     }));
+  }
+
+  handleAddDate() {
+    this.editingDate = true;
+    this.dateError = "";
+  }
+
+  handleDateCancel(event) {
+    if (event) {
+      event.preventDefault();
+    }
+    this.editingDate = false;
+    this.dateValue = "";
+    this.dateError = "";
+  }
+
+  handleDateChange(event) {
+    this.dateValue = event.target.value || "";
+  }
+
+  async handleDateSave(event) {
+    if (event) {
+      event.preventDefault();
+    }
+    if (this.dateSaveDisabled) {
+      return;
+    }
+    if (this.dateValue > this.maxDate) {
+      this.dateError = "Please choose a date that isn't in the future.";
+      return;
+    }
+    this.savingDate = true;
+    this.dateError = "";
+    let ok = false;
+    try {
+      ok = await updateSobrietyDate({
+        sessionToken: getToken(),
+        sobrietyDate: this.dateValue
+      });
+    } catch {
+      ok = false;
+    }
+    this.savingDate = false;
+    if (ok !== true) {
+      this.dateError =
+        "We couldn't save that date. Please check it and try again.";
+      return;
+    }
+    this.editingDate = false;
+    this.dateValue = "";
+    await this.load();
   }
 
   handleRetry() {

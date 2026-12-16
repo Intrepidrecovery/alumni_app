@@ -1,13 +1,24 @@
 import { createElement } from "lwc";
 import AlumniCheckIn from "c/alumniCheckIn";
 import submitCheckIn from "@salesforce/apex/AlumniAppController.submitCheckIn";
-import { setToken, clearSession } from "c/alumniSession";
+import {
+  navigate,
+  setToken,
+  getToken,
+  setVerified,
+  clearSession
+} from "c/alumniSession";
 
 jest.mock(
   "@salesforce/apex/AlumniAppController.submitCheckIn",
   () => ({ default: jest.fn() }),
   { virtual: true }
 );
+
+jest.mock("c/alumniSession", () => ({
+  ...jest.requireActual("c/alumniSession"),
+  navigate: jest.fn()
+}));
 
 // eslint-disable-next-line @lwc/lwc/no-async-operation
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -26,6 +37,7 @@ describe("c-alumni-check-in", () => {
     window.sessionStorage.clear();
     clearSession();
     setToken("sess-1");
+    setVerified(true);
   });
   afterEach(() => {
     while (document.body.firstChild) {
@@ -114,5 +126,89 @@ describe("c-alumni-check-in", () => {
     note.dispatchEvent(new CustomEvent("input"));
     await flush();
     expect(q(el, '[data-id="counter"]').textContent).toContain("3 of 2,000");
+  });
+
+  async function fillAndSubmit(el, mood, cravings, note) {
+    choose(el, "mood", mood);
+    choose(el, "cravings", cravings);
+    if (note) {
+      const n = q(el, '[data-id="note"]');
+      n.value = note;
+      n.dispatchEvent(new CustomEvent("input"));
+    }
+    await flush();
+    q(el, '[data-id="submit"]').click();
+    await flush();
+  }
+
+  it("alumniCheckIn shows 988 and keeps the answers when submit throws", async () => {
+    submitCheckIn.mockRejectedValue(new Error("network"));
+    const el = build();
+    await flush();
+    await fillAndSubmit(el, "Struggling", "Mild", "Hard day");
+    expect(q(el, '[data-id="support"]').textContent).toContain("988");
+    expect(q(el, '[data-id="error"]').textContent).toContain(
+      "We couldn't save your check-in. Please try again."
+    );
+    expect(q(el, '[data-id="confirmation"]')).toBeNull();
+    expect(q(el, 'input[name="mood"][value="Struggling"]').checked).toBe(true);
+    expect(q(el, 'input[name="cravings"][value="Mild"]').checked).toBe(true);
+    expect(q(el, '[data-id="note"]').value).toBe("Hard day");
+    expect(q(el, '[data-id="submit"]').disabled).toBe(false);
+  });
+
+  it("alumniCheckIn shows the support panel when ok:false and showSupport is true", async () => {
+    submitCheckIn.mockResolvedValue({
+      ok: false,
+      showSupport: true,
+      error: "UNAVAILABLE"
+    });
+    const el = build();
+    await flush();
+    await fillAndSubmit(el, "Okay", "High");
+    expect(q(el, '[data-id="support"]')).not.toBeNull();
+    expect(el.shadowRoot.textContent).not.toContain("Your check-in is saved");
+  });
+
+  it("alumniCheckIn shows the support panel for Struggling even when showSupport is false", async () => {
+    submitCheckIn.mockResolvedValue({ ok: true, showSupport: false });
+    const el = build();
+    await flush();
+    await fillAndSubmit(el, "Struggling", "None");
+    expect(q(el, '[data-id="support"]')).not.toBeNull();
+  });
+
+  it("alumniCheckIn retry re-sends the same answers after a failed save", async () => {
+    submitCheckIn
+      .mockResolvedValueOnce({
+        ok: false,
+        showSupport: false,
+        error: "UNAVAILABLE"
+      })
+      .mockResolvedValueOnce({ ok: true, showSupport: false });
+    const el = build();
+    await flush();
+    await fillAndSubmit(el, "Good", "None", "Fine");
+    expect(q(el, '[data-id="support"]')).toBeNull();
+    expect(q(el, '[data-id="confirmation"]')).toBeNull();
+    expect(q(el, '[data-id="submit"]').textContent).toContain("Try again");
+    q(el, '[data-id="submit"]').click();
+    await flush();
+    expect(submitCheckIn).toHaveBeenCalledTimes(2);
+    expect(submitCheckIn.mock.calls[1][0]).toEqual(
+      submitCheckIn.mock.calls[0][0]
+    );
+    expect(q(el, '[data-id="confirmation"]').textContent).toContain(
+      "Thanks for checking in"
+    );
+  });
+
+  it("alumniCheckIn sends an unverified session to /verify", async () => {
+    clearSession();
+    setToken("sess-1");
+    build();
+    await flush();
+    expect(navigate).toHaveBeenCalledWith("/verify");
+    expect(getToken()).toBe("sess-1");
   });
 });

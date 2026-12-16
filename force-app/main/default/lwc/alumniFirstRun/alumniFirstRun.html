@@ -47,7 +47,8 @@
               type="date"
               data-id="sobriety-date"
               max={maxDate}
-              aria-describedby="sobriety-hint"
+              aria-describedby={dateDescribedBy}
+              aria-invalid={dateInvalid}
               value={sobrietyDate}
               onchange={handleDate}
             />
@@ -74,7 +75,9 @@
 
           <div aria-live="assertive" role="alert">
             <template lwc:if={error}>
-              <p class="ir-error" data-id="error">{error}</p>
+              <p class="ir-error" id="first-run-error" data-id="error">
+                {error}
+              </p>
             </template>
           </div>
           <button

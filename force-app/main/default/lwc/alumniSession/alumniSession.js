@@ -10,8 +10,10 @@ import basePath from "@salesforce/community/basePath";
 
 const TOKEN_KEY = "intrepidConnect.session";
 const FIRST_RUN_KEY = "intrepidConnect.needsFirstRun";
+const VERIFIED_KEY = "intrepidConnect.verified";
 
 let memoryToken = null;
+let memoryVerified = false;
 
 function storageGet(key) {
   try {
@@ -53,8 +55,29 @@ export function setToken(token) {
 
 export function clearSession() {
   memoryToken = null;
+  memoryVerified = false;
   storageRemove(TOKEN_KEY);
   storageRemove(FIRST_RUN_KEY);
+  storageRemove(VERIFIED_KEY);
+}
+
+/**
+ * Identity-verified flag for the current session (memory + sessionStorage, cleared with it).
+ * Set when redeemLink says no identity check is needed or confirmIdentity succeeds. Screens use
+ * it to send an unverified session back to /verify instead of calling Apex and losing the
+ * session (the link itself is single use, so it cannot be redeemed again).
+ */
+export function setVerified(value) {
+  memoryVerified = value === true;
+  if (memoryVerified) {
+    storageSet(VERIFIED_KEY, "1");
+  } else {
+    storageRemove(VERIFIED_KEY);
+  }
+}
+
+export function isVerified() {
+  return memoryVerified || storageGet(VERIFIED_KEY) === "1";
 }
 
 export function setNeedsFirstRun(value) {

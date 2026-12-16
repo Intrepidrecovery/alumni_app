@@ -72,6 +72,34 @@
   color: var(--ir-gold-dark);
   text-align: center;
 }
+.date-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.date-form__label {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ir-ink);
+}
+.date-form__hint {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ir-ink-muted);
+}
+.date-form .ir-input {
+  max-width: 260px;
+}
+.date-form .ir-error {
+  margin: 0;
+  font-weight: 500;
+}
+.date-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
 .done {
   display: flex;
   align-items: center;

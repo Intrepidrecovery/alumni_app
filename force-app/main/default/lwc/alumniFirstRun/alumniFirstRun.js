@@ -67,6 +67,14 @@ export default class AlumniFirstRun extends LightningElement {
     return this.submitting || !this.consent;
   }
 
+  get dateInvalid() {
+    return this.error ? "true" : null;
+  }
+
+  get dateDescribedBy() {
+    return this.error ? "sobriety-hint first-run-error" : "sobriety-hint";
+  }
+
   get submitLabel() {
     return this.submitting ? "Saving…" : "Continue";
   }

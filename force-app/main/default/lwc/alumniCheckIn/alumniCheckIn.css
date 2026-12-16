@@ -141,9 +141,13 @@
   color: var(--ir-on-navy);
   font-weight: 700;
 }
+/* Unselected segment: navy ring on white (9.4:1). Selected (navy fill): light gold ring. */
 .choice__input:focus-visible + .segment {
-  outline-offset: -4px;
-  outline-color: var(--ir-gold);
+  outline: 3px solid var(--ir-navy);
+  outline-offset: -5px;
+}
+.choice__input:focus-visible + .segment--selected {
+  outline-color: var(--ir-gold-light);
 }
 
 .note {

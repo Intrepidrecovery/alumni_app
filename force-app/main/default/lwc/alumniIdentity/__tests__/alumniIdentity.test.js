@@ -1,7 +1,7 @@
 import { createElement } from "lwc";
 import AlumniIdentity from "c/alumniIdentity";
 import confirmIdentity from "@salesforce/apex/AlumniAppController.confirmIdentity";
-import { navigate, setToken, clearSession } from "c/alumniSession";
+import { navigate, setToken, isVerified, clearSession } from "c/alumniSession";
 
 jest.mock(
   "@salesforce/apex/AlumniAppController.confirmIdentity",
@@ -81,6 +81,11 @@ describe("c-alumni-identity", () => {
     });
     const err = el.shadowRoot.querySelector('[data-id="error"]');
     expect(err.textContent).toContain("We couldn't confirm that.");
+    ["month", "day", "year"].forEach((id) => {
+      const input = el.shadowRoot.querySelector(`[data-id="${id}"]`);
+      expect(input.getAttribute("aria-invalid")).toBe("true");
+      expect(input.getAttribute("aria-describedby")).toContain(err.id);
+    });
     expect(navigate).not.toHaveBeenCalled();
   });
 
@@ -117,5 +122,6 @@ describe("c-alumni-identity", () => {
     el.shadowRoot.querySelector('[data-id="submit"]').click();
     await flush();
     expect(navigate).toHaveBeenCalledWith("/welcome");
+    expect(isVerified()).toBe(true);
   });
 });

@@ -1,7 +1,14 @@
 import { createElement } from "lwc";
 import AlumniStart from "c/alumniStart";
 import redeemLink from "@salesforce/apex/AlumniAppController.redeemLink";
-import { navigate, getToken, clearSession } from "c/alumniSession";
+import {
+  navigate,
+  getToken,
+  setToken,
+  setVerified,
+  isVerified,
+  clearSession
+} from "c/alumniSession";
 
 jest.mock(
   "@salesforce/apex/AlumniAppController.redeemLink",
@@ -75,5 +82,47 @@ describe("c-alumni-start", () => {
     expect(
       el.shadowRoot.querySelector('[data-id="message"]').textContent
     ).toContain("This link has expired or isn't valid.");
+  });
+
+  it("alumniStart shows the neutral try-again message when redeemLink throws", async () => {
+    redeemLink.mockRejectedValue(new Error("network"));
+    const el = build();
+    await flush();
+    expect(window.location.href).not.toContain("abc123");
+    const msg = el.shadowRoot.querySelector('[data-id="message"]').textContent;
+    expect(msg).toContain("Something went wrong on our side. Please try again");
+    expect(msg).not.toContain("expired");
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("back to /start with an unverified session goes to /verify and keeps the session", async () => {
+    window.history.replaceState(null, "", "/connect/start");
+    setToken("sess-1");
+    build();
+    await flush();
+    expect(redeemLink).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith("/verify");
+    expect(getToken()).toBe("sess-1");
+  });
+
+  it("back to /start with a verified session goes to home", async () => {
+    window.history.replaceState(null, "", "/connect/start");
+    setToken("sess-1");
+    setVerified(true);
+    build();
+    await flush();
+    expect(navigate).toHaveBeenCalledWith("/home");
+  });
+
+  it("a redeemed link starts unverified", async () => {
+    redeemLink.mockResolvedValue({
+      ok: true,
+      sessionToken: "sess-2",
+      needsIdentity: true,
+      needsFirstRun: false
+    });
+    build();
+    await flush();
+    expect(isVerified()).toBe(false);
   });
 });
