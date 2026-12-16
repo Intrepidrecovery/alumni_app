@@ -7,7 +7,7 @@
 }
 .brand {
   background: linear-gradient(135deg, var(--ir-navy-deep), var(--ir-navy));
-  color: #ffffff;
+  color: var(--ir-on-navy);
   padding: 16px 16px 12px;
 }
 .brand__wordmark {
@@ -16,7 +16,7 @@
   line-height: 28px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: #ffffff;
+  color: var(--ir-on-navy);
 }
 .brand__sub {
   margin-top: 2px;
@@ -91,16 +91,16 @@
     min-height: 44px;
     padding: 0 16px;
     font-size: 15px;
-    color: #ffffff;
+    color: var(--ir-on-navy);
     border-top: 0;
     border-bottom: 3px solid transparent;
   }
   .nav--top .tab--active {
-    color: #ffffff;
+    color: var(--ir-on-navy);
     border-bottom-color: var(--ir-gold-light);
   }
   .nav--top .tab--disabled {
-    color: #9fb4c4;
+    color: var(--ir-on-navy-disabled);
   }
   .content {
     padding-bottom: 32px;

@@ -91,7 +91,7 @@
 }
 .ir-btn--primary {
   background: var(--ir-navy);
-  color: #ffffff;
+  color: var(--ir-on-navy);
 }
 .ir-btn--primary:hover {
   background: var(--ir-navy-dark);

@@ -20,9 +20,6 @@ export default class AlumniShell extends LightningElement {
         ...t,
         disabled: !t.enabled,
         ariaCurrent: isActive ? "page" : null,
-        ariaDisabled: t.enabled ? null : "true",
-        title: t.enabled ? null : "Coming soon",
-        tabindex: t.enabled ? null : "-1",
         href: t.enabled ? t.href : null,
         className:
           "tab" +

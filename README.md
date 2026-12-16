@@ -1,6 +1,15 @@
 # Intrepid Connect (alumni app)
+
 Salesforce DX project for the Intrepid Connect alumni app. Design: docs in /home/user/docs/superpowers.
 Target org: developer sandbox alias `sbx` (never deploy to production without explicit approval).
+
+## Setup
+
+```
+npm ci          # .npmrc sets legacy-peer-deps=true (the Salesforce lint plugins pin older eslint peers)
+npx sfdx-lwc-jest
+npx eslint force-app/main/default/lwc
+```
 
 ## Field-ownership audit (Task 2, step 1, 2026-12-16)
 
