@@ -4,11 +4,13 @@
  */
 public with sharing class AlumniCtmSmsJob implements Queueable, Database.AllowsCallouts {
     private Id alumniId;
+    private Id inviteId;
     private String phone;
     private String text;
 
-    public AlumniCtmSmsJob(Id alumniId, String phone, String text) {
+    public AlumniCtmSmsJob(Id alumniId, Id inviteId, String phone, String text) {
         this.alumniId = alumniId;
+        this.inviteId = inviteId;
         this.phone = phone;
         this.text = text;
     }
@@ -38,16 +40,19 @@ public with sharing class AlumniCtmSmsJob implements Queueable, Database.AllowsC
         }
     }
 
-    /** An unsent link must not sit Pending. Only the newest invite can be Pending (createInvite revokes earlier ones). */
+    /** Revokes ONLY the invite this job was queued for, and only if it is still Pending. Never touches other invites. */
     private void revokePending() {
-        List<Alumni_Invite__c> pending = [
-            SELECT Id FROM Alumni_Invite__c WHERE Alumni__c = :alumniId AND Status__c = 'Pending' WITH SYSTEM_MODE
+        if (inviteId == null) {
+            return;
+        }
+        List<Alumni_Invite__c> own = [
+            SELECT Id FROM Alumni_Invite__c WHERE Id = :inviteId AND Status__c = 'Pending' WITH SYSTEM_MODE
         ];
-        for (Alumni_Invite__c i : pending) {
+        for (Alumni_Invite__c i : own) {
             i.Status__c = 'Revoked';
         }
-        if (!pending.isEmpty()) {
-            Database.update(pending, AccessLevel.SYSTEM_MODE);
+        if (!own.isEmpty()) {
+            Database.update(own, AccessLevel.SYSTEM_MODE);
         }
     }
 }

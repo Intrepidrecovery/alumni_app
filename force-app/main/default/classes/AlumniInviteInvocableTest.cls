@@ -237,6 +237,11 @@ private class AlumniInviteInvocableTest {
         }
     }
 
+    private static Id inviteIdFor(Id alumniId) {
+        List<Alumni_Invite__c> l = [SELECT Id FROM Alumni_Invite__c WHERE Alumni__c = :alumniId ORDER BY CreatedDate DESC, Id DESC LIMIT 1];
+        return l.isEmpty() ? null : l[0].Id;
+    }
+
     private static Integer auditCount(String type) {
         return [SELECT COUNT() FROM App_Audit_Event__c WHERE Event_Type__c = :type WITH SYSTEM_MODE];
     }
@@ -290,7 +295,7 @@ private class AlumniInviteInvocableTest {
         Test.setMock(HttpCalloutMock.class, new CtmMock());
         Alumni__c a = makeAlumnus('(303) 555-0404', null, false, 'Text');
         Test.startTest();
-        new AlumniCtmSmsJob(a.Id, a.Phone_Number__c, 'Your Intrepid Connect link: https://x/start#t=abc').execute(null);
+        new AlumniCtmSmsJob(a.Id, inviteIdFor(a.Id), a.Phone_Number__c, 'Your Intrepid Connect link: https://x/start#t=abc').execute(null);
         Test.stopTest();
         Assert.areEqual(1, auditCount('ALUMNI_APP_INVITE_SMS_SENT'));
         Assert.areEqual(0, auditCount('ALUMNI_APP_INVITE_SMS_FAILED'));
@@ -303,7 +308,7 @@ private class AlumniInviteInvocableTest {
         AlumniTokenService.createInvite(a.Id, 'SMS');
         Test.setMock(HttpCalloutMock.class, new FailingCtmMock());
         Test.startTest();
-        new AlumniCtmSmsJob(a.Id, a.Phone_Number__c, 'Your Intrepid Connect link: https://x/start#t=abc').execute(null);
+        new AlumniCtmSmsJob(a.Id, inviteIdFor(a.Id), a.Phone_Number__c, 'Your Intrepid Connect link: https://x/start#t=abc').execute(null);
         Test.stopTest();
         Assert.areEqual('Revoked', [SELECT Status__c FROM Alumni_Invite__c WHERE Alumni__c = :a.Id].Status__c);
         Assert.areEqual(1, auditCount('ALUMNI_APP_INVITE_SMS_FAILED'));
@@ -319,7 +324,7 @@ private class AlumniInviteInvocableTest {
         Test.setMock(HttpCalloutMock.class, new CtmMock());
         ctmCalls = 0;
         Test.startTest();
-        new AlumniCtmSmsJob(a.Id, a.Phone_Number__c, 'Your Intrepid Connect link: https://x/start#t=abc').execute(null);
+        new AlumniCtmSmsJob(a.Id, inviteIdFor(a.Id), a.Phone_Number__c, 'Your Intrepid Connect link: https://x/start#t=abc').execute(null);
         Test.stopTest();
         Assert.areEqual(0, ctmCalls, 'no CTM call');
         Assert.areEqual(1, auditCount('ALUMNI_APP_INVITE_SMS_SKIPPED'));
@@ -377,6 +382,63 @@ private class AlumniInviteInvocableTest {
         Alumni__c a = makeAlumnus('(303) 555-0410', 'u2@example.com', false, 'Email');
         AlumniInviteInvocable.sendInvite(new List<AlumniInviteInvocable.Request>{ req(a.Id, 'Email') });
         Assert.isTrue(s.urls[0].startsWith('https://example.test/connect/start#t='), s.urls[0]);
+    }
+
+    @IsTest
+    static void job_failureAfterNewerInviteExists_revokesOnlyItsOwnInvite() {
+        Alumni__c a = makeAlumnus('(303) 555-0601', 'j1@example.com', false, 'Text');
+        AlumniTokenService.createInvite(a.Id, 'SMS');
+        Id smsInvite = inviteIdFor(a.Id);
+        AlumniTokenService.createInvite(a.Id, 'Email'); // supersedes (revokes) the SMS invite
+        Id newer = inviteIdFor(a.Id);
+        Assert.areNotEqual(smsInvite, newer);
+        Test.setMock(HttpCalloutMock.class, new FailingCtmMock());
+        Test.startTest();
+        new AlumniCtmSmsJob(a.Id, smsInvite, a.Phone_Number__c, 'Your Intrepid Connect link: https://x/start#t=abc').execute(null);
+        Test.stopTest();
+        Assert.areEqual('Pending', [SELECT Status__c FROM Alumni_Invite__c WHERE Id = :newer].Status__c, 'newer link untouched');
+        Assert.areEqual('Revoked', [SELECT Status__c FROM Alumni_Invite__c WHERE Id = :smsInvite].Status__c);
+        Assert.areEqual(1, auditCount('ALUMNI_APP_INVITE_SMS_FAILED'));
+    }
+
+    @IsTest
+    static void job_optOutSkipAfterNewerInviteExists_leavesNewerInvitePending() {
+        Alumni__c a = makeAlumnus('(303) 555-0602', 'j2@example.com', false, 'Text');
+        AlumniTokenService.createInvite(a.Id, 'SMS');
+        Id smsInvite = inviteIdFor(a.Id);
+        AlumniTokenService.createInvite(a.Id, 'Manual');
+        Id newer = inviteIdFor(a.Id);
+        a.SMS_Opt_Out__c = true;
+        update a;
+        Test.setMock(HttpCalloutMock.class, new CtmMock());
+        Test.startTest();
+        new AlumniCtmSmsJob(a.Id, smsInvite, a.Phone_Number__c, 'Your Intrepid Connect link: https://x/start#t=abc').execute(null);
+        Test.stopTest();
+        Assert.areEqual('Pending', [SELECT Status__c FROM Alumni_Invite__c WHERE Id = :newer].Status__c);
+        Assert.areEqual(1, auditCount('ALUMNI_APP_INVITE_SMS_SKIPPED'));
+    }
+
+    @IsTest
+    static void sendInvite_staffPermissionSetUserWithRecordAccessPassesVisibilityCheck() {
+        useSenders();
+        User u = new User(
+            Alias = 'stf', Email = 'stf@example.com', Username = 'stf' + System.currentTimeMillis() + '@example.com.test',
+            LastName = 'Staff', EmailEncodingKey = 'UTF-8', LanguageLocaleKey = 'en_US', LocaleSidKey = 'en_US',
+            TimeZoneSidKey = 'America/Denver', ProfileId = [SELECT Id FROM Profile WHERE Name = 'Standard User' LIMIT 1].Id
+        );
+        insert u;
+        System.runAs(new User(Id = UserInfo.getUserId())) { // avoids MIXED_DML with setup objects
+            insert new PermissionSetAssignment(AssigneeId = u.Id, PermissionSetId = [SELECT Id FROM PermissionSet WHERE Name = 'Alumni_App_Staff'].Id);
+        }
+        Alumni__c a = makeAlumnus('(303) 555-0603', 'j3@example.com', false, 'Email');
+        a.OwnerId = u.Id; // access through ownership; the permission set supplies object Read
+        update a;
+        List<AlumniInviteInvocable.Result> out;
+        System.runAs(u) {
+            out = AlumniInviteInvocable.sendInvite(new List<AlumniInviteInvocable.Request>{ req(a.Id, 'Email') });
+        }
+        Assert.isTrue(out[0].success, out[0].message);
+        Assert.areEqual(1, [SELECT COUNT() FROM Alumni_Invite__c WHERE Alumni__c = :a.Id], 'visibility passed, invite created');
     }
 
     @IsTest

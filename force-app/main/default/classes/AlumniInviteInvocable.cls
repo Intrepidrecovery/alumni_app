@@ -92,7 +92,15 @@ public without sharing class AlumniInviteInvocable {
                     if (used == 'Manual') {
                         res.manualLink = url;
                     } else {
-                        sender(used).send(a, used, url);
+                        AlumniMessageSender snd = sender(used);
+                        if (snd instanceof AlumniCtmSmsSender) {
+                            Id inviteId = [
+                                SELECT Id FROM Alumni_Invite__c WHERE Token_Hash__c = :AlumniTokenService.hash(raw) WITH SYSTEM_MODE LIMIT 1
+                            ].Id;
+                            ((AlumniCtmSmsSender) snd).sendForInvite(a, url, inviteId);
+                        } else {
+                            snd.send(a, used, url);
+                        }
                     }
                     res.success = true;
                     res.channelUsed = used;
