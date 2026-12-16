@@ -1,0 +1,154 @@
+<template>
+  <c-alumni-shell active="home">
+    <div class="page">
+      <template lwc:if={isLoading}>
+        <p class="status" role="status">Loading…</p>
+      </template>
+
+      <template lwc:if={showMessage}>
+        <section class="ir-card" aria-labelledby="msg-title">
+          <h1 id="msg-title" class="ir-card__title">Intrepid Connect</h1>
+          <p class="ir-card__body" data-id="message" role="status">{message}</p>
+          <template lwc:if={canRetry}>
+            <button
+              type="button"
+              class="ir-btn ir-btn--outline"
+              onclick={handleRetry}
+            >
+              Try again
+            </button>
+          </template>
+        </section>
+      </template>
+
+      <template lwc:if={isSignedOut}>
+        <section class="ir-card" aria-labelledby="out-title">
+          <h1 id="out-title" class="ir-card__title">You're signed out</h1>
+          <p class="ir-card__body" role="status">
+            To come back, open the personal link your coordinator sends you.
+          </p>
+        </section>
+      </template>
+
+      <template lwc:if={isReady}>
+        <header class="greeting">
+          <h1 class="greeting__title">{greeting}</h1>
+          <p class="greeting__sub">Your recovery. Your community.</p>
+        </header>
+
+        <section class="ir-card journey" aria-labelledby="journey-title">
+          <h2 id="journey-title" class="ir-eyebrow">Your recovery journey</h2>
+          <template lwc:if={hasDays}>
+            <div class="journey__body">
+              <div class="ring" role="img" aria-label={ringLabel}>
+                <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+                  <circle class="ring__track" cx="60" cy="60" r="52"></circle>
+                  <circle
+                    class="ring__fill"
+                    cx="60"
+                    cy="60"
+                    r="52"
+                    stroke-dasharray={ringCircumference}
+                    stroke-dashoffset={ringOffset}
+                  ></circle>
+                </svg>
+                <div class="ring__center" aria-hidden="true">
+                  <span class="ring__days" data-id="days">{daysSober}</span>
+                  <span class="ring__unit">{daysWord}</span>
+                </div>
+              </div>
+              <template lwc:if={hasMilestone}>
+                <p class="milestone" data-id="milestone">{milestoneText}</p>
+              </template>
+            </div>
+          </template>
+          <template lwc:else>
+            <p class="ir-card__body">
+              Add your sobriety date to see your days in recovery and upcoming
+              milestones.
+            </p>
+            <a
+              class="ir-btn ir-btn--outline"
+              data-id="add-date"
+              href={addDateHref}
+              >Add your sobriety date</a
+            >
+          </template>
+        </section>
+
+        <section
+          class="ir-card checkin"
+          data-id="checkin-card"
+          aria-labelledby="checkin-title"
+        >
+          <h2 id="checkin-title" class="ir-card__title">Daily check-in</h2>
+          <template lwc:if={checkedInToday}>
+            <p class="done">
+              <span class="done__icon" aria-hidden="true">✓</span>
+              Checked in today
+            </p>
+            <p class="ir-card__body">
+              Thanks for checking in. You can update today's check-in any time.
+            </p>
+            <a class="ir-btn ir-btn--outline" href={checkInHref}
+              >Update today's check-in</a
+            >
+          </template>
+          <template lwc:else>
+            <p class="ir-card__body">How are you doing today?</p>
+            <a
+              class="ir-btn ir-btn--primary"
+              data-id="checkin-link"
+              href={checkInHref}
+              >Start check-in</a
+            >
+          </template>
+        </section>
+
+        <section class="quick" aria-labelledby="quick-title">
+          <h2 id="quick-title" class="section-title">Quick access</h2>
+          <ul class="tiles">
+            <template for:each={tiles} for:item="t">
+              <li key={t.key}>
+                <template lwc:if={t.enabled}>
+                  <a class={t.className} data-id="tile" href={t.href}>
+                    <span class="tile__label">{t.label}</span>
+                  </a>
+                </template>
+                <template lwc:else>
+                  <a
+                    class={t.className}
+                    data-id="tile"
+                    role="link"
+                    aria-disabled="true"
+                  >
+                    <span class="tile__label">{t.label}</span>
+                    <span class="tile__note">{t.note}</span>
+                  </a>
+                </template>
+              </li>
+            </template>
+          </ul>
+        </section>
+
+        <template lwc:if={coordinatorName}>
+          <section class="ir-card coordinator" aria-labelledby="coord-title">
+            <h2 id="coord-title" class="ir-eyebrow">Your coordinator</h2>
+            <p class="coordinator__name">{coordinatorName}</p>
+          </section>
+        </template>
+
+        <div class="signout">
+          <button
+            type="button"
+            class="ir-btn ir-btn--outline"
+            data-id="sign-out"
+            onclick={handleSignOut}
+          >
+            Sign out
+          </button>
+        </div>
+      </template>
+    </div>
+  </c-alumni-shell>
+</template>

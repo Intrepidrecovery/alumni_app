@@ -1,0 +1,12 @@
+{
+  "type": "sfdc_cms__route",
+  "title": "Check In",
+  "contentBody": {
+    "activeViewId": "Check_In",
+    "configurationTags": [],
+    "pageAccess": "UseParent",
+    "routeType": "custom-check-in",
+    "urlPrefix": "check-in"
+  },
+  "urlName": "check-in"
+}

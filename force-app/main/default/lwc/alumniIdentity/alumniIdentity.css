@@ -1,0 +1,53 @@
+@import "c/alumniTheme";
+
+.panel {
+  max-width: 480px;
+  margin: 24px auto 0;
+}
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 8px;
+}
+.dob {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.field-label {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ir-ink);
+}
+.dob__row {
+  display: flex;
+  gap: 12px;
+}
+.dob__part {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.dob__part--month {
+  flex: 2 1 0;
+}
+.sub-label {
+  font-size: 14px;
+  color: var(--ir-ink-muted);
+}
+.ir-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+.ir-error {
+  margin: 0;
+  font-weight: 500;
+}
+.submit {
+  width: 100%;
+}

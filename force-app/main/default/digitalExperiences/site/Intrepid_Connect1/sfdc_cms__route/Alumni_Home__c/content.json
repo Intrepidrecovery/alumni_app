@@ -1,0 +1,12 @@
+{
+  "type": "sfdc_cms__route",
+  "title": "Alumni Home",
+  "contentBody": {
+    "activeViewId": "Alumni_Home",
+    "configurationTags": [],
+    "pageAccess": "UseParent",
+    "routeType": "custom-home",
+    "urlPrefix": "home"
+  },
+  "urlName": "home"
+}

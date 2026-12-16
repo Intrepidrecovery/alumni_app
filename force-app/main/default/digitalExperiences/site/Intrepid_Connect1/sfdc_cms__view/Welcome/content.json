@@ -1,0 +1,78 @@
+{
+  "type": "sfdc_cms__view",
+  "title": "Welcome",
+  "contentBody": {
+    "component": {
+      "children": [
+        {
+          "children": [
+            {
+              "attributes": {
+                "backgroundImageConfig": "",
+                "backgroundImageOverlay": "rgba(0,0,0,0)",
+                "componentSpacerSize": "",
+                "layoutDirectionDesktop": "row",
+                "layoutDirectionMobile": "column",
+                "layoutDirectionTablet": "column",
+                "maxContentWidth": "",
+                "sectionColumnGutterWidth": "",
+                "sectionConfig": "{\"UUID\":\"0e65755a-c7a0-4dd7-a92f-71b1fc8b2b5d\",\"columns\":[{\"UUID\":\"d6388cf7-ab32-4ba3-9b6a-67430c8c3a20\",\"columnName\":\"Column 1\",\"columnKey\":\"col1\",\"columnWidth\":\"12\",\"seedComponents\":[]}]}",
+                "sectionMinHeight": "",
+                "sectionVerticalAlign": "flex-start"
+              },
+              "children": [
+                {
+                  "children": [
+                    {
+                      "attributes": {},
+                      "definition": "c:alumniFirstRun",
+                      "id": "3d28fb30-33f2-4571-83bf-9df0e2665c69",
+                      "type": "component"
+                    }
+                  ],
+                  "id": "d6388cf7-ab32-4ba3-9b6a-67430c8c3a20",
+                  "name": "col1",
+                  "title": "Column 1",
+                  "type": "region"
+                }
+              ],
+              "definition": "community_layout:section",
+              "id": "0e65755a-c7a0-4dd7-a92f-71b1fc8b2b5d",
+              "type": "component"
+            }
+          ],
+          "id": "76c07e84-e475-4c33-9fd8-ccbca99d46a3",
+          "name": "content",
+          "title": "Content",
+          "type": "region"
+        },
+        {
+          "children": [
+            {
+              "attributes": {
+                "customHeadTags": "",
+                "description": "",
+                "pageTitle": "Intrepid Connect",
+                "recordId": "{!recordId}"
+              },
+              "definition": "community_builder:seoAssistant",
+              "id": "6ff92f5f-9cb6-4897-a9d4-304e2c82742f",
+              "type": "component"
+            }
+          ],
+          "id": "41f5ba75-c99d-4f5e-8f78-53ac30e19600",
+          "name": "sfdcHiddenRegion",
+          "title": "sfdcHiddenRegion",
+          "type": "region"
+        }
+      ],
+      "definition": "community_layout:sldsFlexibleLayout",
+      "id": "f843fc79-e2d5-43e4-b7d0-97585e7f7795",
+      "type": "component"
+    },
+    "dataProviders": [],
+    "themeLayoutType": "Inner",
+    "viewType": "custom-welcome"
+  },
+  "urlName": "welcome"
+}

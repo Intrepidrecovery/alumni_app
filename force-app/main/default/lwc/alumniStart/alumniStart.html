@@ -1,0 +1,17 @@
+<template>
+  <c-alumni-shell variant="auth">
+    <section class="ir-card panel" aria-labelledby="start-title">
+      <h1 id="start-title" class="ir-card__title">
+        Welcome to Intrepid Connect
+      </h1>
+      <div aria-live="polite" role="status">
+        <template lwc:if={loading}>
+          <p class="ir-card__body">Opening your link…</p>
+        </template>
+        <template lwc:else>
+          <p class="ir-card__body" data-id="message">{message}</p>
+        </template>
+      </div>
+    </section>
+  </c-alumni-shell>
+</template>

@@ -1,0 +1,12 @@
+{
+  "type": "sfdc_cms__route",
+  "title": "Start",
+  "contentBody": {
+    "activeViewId": "Start",
+    "configurationTags": [],
+    "pageAccess": "UseParent",
+    "routeType": "custom-start",
+    "urlPrefix": "start"
+  },
+  "urlName": "start"
+}

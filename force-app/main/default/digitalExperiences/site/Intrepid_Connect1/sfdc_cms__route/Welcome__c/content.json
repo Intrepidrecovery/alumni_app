@@ -1,0 +1,12 @@
+{
+  "type": "sfdc_cms__route",
+  "title": "Welcome",
+  "contentBody": {
+    "activeViewId": "Welcome",
+    "configurationTags": [],
+    "pageAccess": "UseParent",
+    "routeType": "custom-welcome",
+    "urlPrefix": "welcome"
+  },
+  "urlName": "welcome"
+}

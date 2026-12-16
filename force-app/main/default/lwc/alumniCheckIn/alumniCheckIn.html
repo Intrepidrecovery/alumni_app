@@ -1,0 +1,174 @@
+<template>
+  <c-alumni-shell active="checkin">
+    <div class="page">
+      <template lwc:if={noSession}>
+        <section class="ir-card" aria-labelledby="ci-msg-title">
+          <h1 id="ci-msg-title" class="ir-card__title">Daily check-in</h1>
+          <p class="ir-card__body" data-id="message" role="status">
+            {expiredMessage}
+          </p>
+        </section>
+      </template>
+
+      <template lwc:if={showForm}>
+        <header class="intro">
+          <h1 class="intro__title">Daily check-in</h1>
+          <p class="intro__sub">A quick, private check-in for your recovery.</p>
+        </header>
+
+        <form class="ir-card form" onsubmit={handleSubmit} novalidate>
+          <fieldset class="group">
+            <legend class="group__title">How are you feeling today?</legend>
+            <div class="moods">
+              <template for:each={moodOptions} for:item="m">
+                <div key={m.value} class="choice">
+                  <input
+                    class="choice__input"
+                    type="radio"
+                    id={m.id}
+                    name="mood"
+                    value={m.value}
+                    checked={m.checked}
+                    onchange={handleMood}
+                  />
+                  <label class={m.className} for={m.id} data-mood={m.value}>
+                    <span class="mood__face" aria-hidden="true">{m.face}</span>
+                    <span class="mood__label">{m.label}</span>
+                    <span class="tick" aria-hidden="true">✓</span>
+                  </label>
+                </div>
+              </template>
+            </div>
+          </fieldset>
+
+          <fieldset class="group">
+            <legend class="group__title">Cravings today</legend>
+            <div class="segments">
+              <template for:each={cravingOptions} for:item="c">
+                <div key={c.value} class="choice">
+                  <input
+                    class="choice__input"
+                    type="radio"
+                    id={c.id}
+                    name="cravings"
+                    value={c.value}
+                    checked={c.checked}
+                    onchange={handleCravings}
+                  />
+                  <label class={c.className} for={c.id}>
+                    <span class="tick" aria-hidden="true">✓</span>
+                    {c.label}
+                  </label>
+                </div>
+              </template>
+            </div>
+          </fieldset>
+
+          <div class="group">
+            <label class="group__title" for="note"
+              >Anything else to share?</label
+            >
+            <p class="hint" id="note-hint">
+              Optional. Wins, challenges or something on your mind.
+            </p>
+            <textarea
+              id="note"
+              class="ir-input note"
+              data-id="note"
+              rows="4"
+              maxlength="2000"
+              aria-describedby="note-hint note-counter"
+              oninput={handleNote}
+            ></textarea>
+            <p class="hint counter" id="note-counter" data-id="counter">
+              {counterText}
+            </p>
+          </div>
+
+          <div class="check">
+            <input
+              id="follow-up"
+              type="checkbox"
+              data-id="follow-up"
+              checked={wantsFollowUp}
+              onchange={handleFollowUp}
+            />
+            <label for="follow-up"
+              >I'd like a follow-up from my coordinator</label
+            >
+          </div>
+
+          <div aria-live="assertive" role="alert">
+            <template lwc:if={error}>
+              <p class="ir-error" data-id="error">{error}</p>
+            </template>
+          </div>
+
+          <button
+            type="submit"
+            class="ir-btn ir-btn--primary submit"
+            data-id="submit"
+            disabled={submitDisabled}
+          >
+            {submitLabel}
+          </button>
+          <p class="hint footnote">
+            Your coordinator sees your check-ins. Need help now? Call or text
+            988.
+          </p>
+        </form>
+      </template>
+
+      <template lwc:if={submitted}>
+        <section
+          class="ir-card result"
+          data-id="confirmation"
+          aria-live="polite"
+          role="status"
+        >
+          <h1 class="ir-card__title" data-id="result-title" tabindex="-1">
+            {resultTitle}
+          </h1>
+          <template lwc:if={savedOk}>
+            <p class="ir-card__body">
+              Your check-in is saved. Your coordinator will see it.
+            </p>
+          </template>
+          <template lwc:else>
+            <p class="ir-error">{error}</p>
+          </template>
+        </section>
+
+        <template lwc:if={showSupport}>
+          <section
+            class="support"
+            data-id="support"
+            aria-labelledby="support-title"
+          >
+            <h2 id="support-title" class="support__title">
+              Support is available right now
+            </h2>
+            <p class="support__body">
+              You don't have to wait. Call or text 988, the Suicide &amp; Crisis
+              Lifeline, any time, day or night.
+            </p>
+            <div class="support__actions">
+              <a class="ir-btn support__btn" href="tel:988">Call 988</a>
+              <a class="ir-btn support__btn" href="sms:988">Text 988</a>
+            </div>
+            <p class="support__body">
+              If you're in immediate danger, call
+              <a class="support__link" href="tel:911">911</a>.
+            </p>
+            <p class="support__notice">
+              This app is not monitored 24/7. Your coordinator reads check-ins
+              during business hours, Mon–Fri 8:00 AM–5:00 PM MT.
+            </p>
+          </section>
+        </template>
+
+        <a class="ir-btn ir-btn--outline back" href={homeHref}>Back to home</a>
+      </template>
+    </div>
+  </c-alumni-shell>
+</template>

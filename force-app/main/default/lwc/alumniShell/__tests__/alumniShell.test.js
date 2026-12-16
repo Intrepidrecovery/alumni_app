@@ -67,4 +67,25 @@ describe("c-alumni-shell", () => {
     expect(slot).not.toBeNull();
     expect(slot.hasAttribute("name")).toBe(false);
   });
+
+  it("alumniShell tab links are absolute site paths", async () => {
+    const el = build({ active: "home" });
+    await Promise.resolve();
+    ["Primary", "Primary mobile"].forEach((nav) => {
+      const home = el.shadowRoot.querySelector(
+        `nav[aria-label="${nav}"] [data-tab="home"]`
+      );
+      const checkin = el.shadowRoot.querySelector(
+        `nav[aria-label="${nav}"] [data-tab="checkin"]`
+      );
+      expect(home.getAttribute("href")).toBe("/connect/home");
+      expect(checkin.getAttribute("href")).toBe("/connect/check-in");
+    });
+  });
+
+  it("alumniShell hides the tabs for the sign-in screens", async () => {
+    const el = build({ variant: "auth" });
+    await Promise.resolve();
+    expect(el.shadowRoot.querySelectorAll("nav")).toHaveLength(0);
+  });
 });

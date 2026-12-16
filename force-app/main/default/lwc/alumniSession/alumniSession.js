@@ -1,0 +1,109 @@
+/**
+ * Session helpers for the Intrepid Connect alumni screens.
+ *
+ * The session token lives in JS memory and in sessionStorage (so it survives a page load inside
+ * one browser tab) and is cleared on sign-out. It is never put in a URL and never logged.
+ * sessionStorage access is wrapped in try/catch because private browsing modes can throw.
+ * Later hardening: move the token to an HttpOnly, SameSite cookie set by the server.
+ */
+import basePath from "@salesforce/community/basePath";
+
+const TOKEN_KEY = "intrepidConnect.session";
+const FIRST_RUN_KEY = "intrepidConnect.needsFirstRun";
+
+let memoryToken = null;
+
+function storageGet(key) {
+  try {
+    return window.sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function storageSet(key, value) {
+  try {
+    window.sessionStorage.setItem(key, value);
+  } catch {
+    // Storage unavailable: the in-memory copy still works for this page.
+  }
+}
+function storageRemove(key) {
+  try {
+    window.sessionStorage.removeItem(key);
+  } catch {
+    // Nothing to clear.
+  }
+}
+
+export function getToken() {
+  if (!memoryToken) {
+    memoryToken = storageGet(TOKEN_KEY);
+  }
+  return memoryToken || null;
+}
+
+export function setToken(token) {
+  memoryToken = token || null;
+  if (memoryToken) {
+    storageSet(TOKEN_KEY, memoryToken);
+  } else {
+    storageRemove(TOKEN_KEY);
+  }
+}
+
+export function clearSession() {
+  memoryToken = null;
+  storageRemove(TOKEN_KEY);
+  storageRemove(FIRST_RUN_KEY);
+}
+
+export function setNeedsFirstRun(value) {
+  if (value) {
+    storageSet(FIRST_RUN_KEY, "1");
+  } else {
+    storageRemove(FIRST_RUN_KEY);
+  }
+}
+
+export function needsFirstRun() {
+  return storageGet(FIRST_RUN_KEY) === "1";
+}
+
+/** Absolute site path, for example sitePath("/home") is "/connect/home". */
+export function sitePath(path) {
+  const base = (basePath || "").replace(/\/+$/, "");
+  return base + path;
+}
+
+/** Full page navigation inside the site (the token travels in sessionStorage, not the URL). */
+export function navigate(path) {
+  window.location.assign(sitePath(path));
+}
+
+/**
+ * Reads the link token from a "#t=..." fragment and removes the fragment from the address bar
+ * (history.replaceState) before anything else uses it. Returns null when there is no fragment.
+ */
+export function takeFragmentToken() {
+  const hash = window.location.hash || "";
+  if (!hash) {
+    return null;
+  }
+  try {
+    window.history.replaceState(
+      window.history.state,
+      "",
+      window.location.pathname + window.location.search
+    );
+  } catch {
+    // Fall through: the token is still handled, only the address bar keeps the fragment.
+  }
+  const params = new URLSearchParams(hash.replace(/^#/, ""));
+  const token = params.get("t");
+  return token ? token.trim() : "";
+}
+
+export const LINK_EXPIRED_MESSAGE =
+  "This link has expired or isn't valid. Please ask your coordinator for a new one.";
+export const TRY_AGAIN_MESSAGE =
+  "Something went wrong on our side. Please try again in a moment.";

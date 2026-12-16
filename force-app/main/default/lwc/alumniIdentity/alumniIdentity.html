@@ -1,0 +1,85 @@
+<template>
+  <c-alumni-shell variant="auth">
+    <section class="ir-card panel" aria-labelledby="identity-title">
+      <h1 id="identity-title" class="ir-card__title">Confirm it's you</h1>
+      <template lwc:if={noSession}>
+        <p class="ir-card__body" data-id="message" role="status">
+          {expiredMessage}
+        </p>
+      </template>
+      <template lwc:else>
+        <p class="ir-card__body">
+          To keep your information private, please enter your date of birth.
+        </p>
+        <form onsubmit={handleSubmit} novalidate>
+          <fieldset class="dob">
+            <legend class="field-label">Date of birth</legend>
+            <div class="dob__row">
+              <div class="dob__part dob__part--month">
+                <label class="sub-label" for="dob-month">Month</label>
+                <select
+                  id="dob-month"
+                  class="ir-input"
+                  data-id="month"
+                  autocomplete="bday-month"
+                  onchange={handleField}
+                  oninput={handleField}
+                >
+                  <option value="">Select</option>
+                  <template for:each={monthOptions} for:item="m">
+                    <option key={m.value} value={m.value} selected={m.selected}>
+                      {m.label}
+                    </option>
+                  </template>
+                </select>
+              </div>
+              <div class="dob__part">
+                <label class="sub-label" for="dob-day">Day</label>
+                <input
+                  id="dob-day"
+                  class="ir-input"
+                  data-id="day"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="bday-day"
+                  maxlength="2"
+                  placeholder="DD"
+                  oninput={handleField}
+                  onchange={handleField}
+                />
+              </div>
+              <div class="dob__part">
+                <label class="sub-label" for="dob-year">Year</label>
+                <input
+                  id="dob-year"
+                  class="ir-input"
+                  data-id="year"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="bday-year"
+                  maxlength="4"
+                  placeholder="YYYY"
+                  oninput={handleField}
+                  onchange={handleField}
+                />
+              </div>
+            </div>
+          </fieldset>
+          <div class="error-slot" aria-live="assertive" role="alert">
+            <template lwc:if={error}>
+              <p class="ir-error" data-id="error">{error}</p>
+            </template>
+          </div>
+          <button
+            type="submit"
+            class="ir-btn ir-btn--primary submit"
+            data-id="submit"
+            disabled={submitDisabled}
+          >
+            {submitLabel}
+          </button>
+        </form>
+      </template>
+    </section>
+  </c-alumni-shell>
+</template>

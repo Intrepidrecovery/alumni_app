@@ -1,0 +1,6 @@
+@import "c/alumniTheme";
+
+.panel {
+  max-width: 480px;
+  margin: 24px auto 0;
+}

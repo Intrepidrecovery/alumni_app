@@ -24,11 +24,8 @@
                 {
                   "children": [
                     {
-                      "attributes": {
-                        "imageInfos": "",
-                        "richTextValue": "<div style=\"display: flex; justify-content: center; align-items: center; margin: 50px 0; flex-direction: column; text-align: center;\"><div style=\"background-image: url(assets/img/desert.svg) !important; background-size: cover; background-position: center; height: 300px; width: 100%; max-width: 600px; min-width: 300px;\"></div><h1 class=\"slds-text-heading_medium slds-p-bottom_x-small\">Start Building Your Page</h1> <div>Drag and drop a component into the content slots.</div></div>"
-                      },
-                      "definition": "community_builder:htmlEditor",
+                      "attributes": {},
+                      "definition": "c:alumniStart",
                       "id": "6b47f789-8bf6-435b-969d-02c9e9a11605",
                       "type": "component"
                     }
@@ -55,7 +52,7 @@
               "attributes": {
                 "customHeadTags": "",
                 "description": "",
-                "pageTitle": "Home",
+                "pageTitle": "Intrepid Connect",
                 "recordId": "{!recordId}"
               },
               "definition": "community_builder:seoAssistant",

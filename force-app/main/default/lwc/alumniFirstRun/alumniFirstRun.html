@@ -1,0 +1,92 @@
+<template>
+  <c-alumni-shell variant="auth">
+    <section class="ir-card panel" aria-labelledby="welcome-title">
+      <p class="ir-eyebrow">Getting started</p>
+      <h1 id="welcome-title" class="ir-card__title">
+        Welcome to Intrepid Connect
+      </h1>
+      <template lwc:if={noSession}>
+        <p class="ir-card__body" data-id="message" role="status">
+          {expiredMessage}
+        </p>
+      </template>
+      <template lwc:else>
+        <form onsubmit={handleSubmit} novalidate>
+          <div class="block">
+            <h2 class="block__title">Your privacy</h2>
+            <p class="ir-card__body">
+              Intrepid Connect keeps your check-ins private. Only your alumni
+              coordinator and the Intrepid Recovery alumni team can see them, so
+              they can support you. You can stop using the app at any time.
+            </p>
+            <div class="check">
+              <input
+                id="consent"
+                type="checkbox"
+                data-id="consent"
+                checked={consent}
+                onchange={handleConsent}
+              />
+              <label for="consent">
+                I understand and agree to share my check-ins with the alumni
+                team.
+              </label>
+            </div>
+          </div>
+
+          <div class="block">
+            <label class="block__title" for="sobriety-date">
+              Your sobriety date (optional)
+            </label>
+            <p class="hint" id="sobriety-hint">
+              We use this to count your days and celebrate milestones.
+            </p>
+            <input
+              id="sobriety-date"
+              class="ir-input"
+              type="date"
+              data-id="sobriety-date"
+              max={maxDate}
+              aria-describedby="sobriety-hint"
+              value={sobrietyDate}
+              onchange={handleDate}
+            />
+          </div>
+
+          <fieldset class="block">
+            <legend class="block__title">Check-in reminders</legend>
+            <div class="options">
+              <template for:each={reminderOptions} for:item="r">
+                <div key={r.value} class="option">
+                  <input
+                    type="radio"
+                    id={r.id}
+                    name="reminder"
+                    value={r.value}
+                    checked={r.checked}
+                    onchange={handleReminder}
+                  />
+                  <label for={r.id}>{r.label}</label>
+                </div>
+              </template>
+            </div>
+          </fieldset>
+
+          <div aria-live="assertive" role="alert">
+            <template lwc:if={error}>
+              <p class="ir-error" data-id="error">{error}</p>
+            </template>
+          </div>
+          <button
+            type="submit"
+            class="ir-btn ir-btn--primary submit"
+            data-id="submit"
+            disabled={submitDisabled}
+          >
+            {submitLabel}
+          </button>
+        </form>
+      </template>
+    </section>
+  </c-alumni-shell>
+</template>
