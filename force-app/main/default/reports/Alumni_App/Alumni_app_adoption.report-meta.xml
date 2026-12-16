@@ -16,8 +16,8 @@
             <column>Alumni__c.App_Status__c</column>
             <columnToColumn>false</columnToColumn>
             <isUnlocked>true</isUnlocked>
-            <operator>notEqual</operator>
-            <value>Not invited</value>
+            <operator>equals</operator>
+            <value>Invited,Active,Lapsing,Inactive,Revoked</value>
         </criteriaItems>
     </filter>
     <format>Summary</format>

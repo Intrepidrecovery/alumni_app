@@ -1,12 +1,21 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
     <hasActivationRequired>false</hasActivationRequired>
     <label>Alumni App Staff</label>
-    <description>Staff access to Intrepid Connect alumni app data (invites, sessions, check-ins).</description>
+    <description
+  >Staff access to Intrepid Connect alumni app data (invites, sessions, check-ins). Check-ins and invite status, expiry and lockout counter are read-only.</description>
     <classAccesses>
         <apexClass>AlumniInviteInvocable</apexClass>
         <enabled>true</enabled>
     </classAccesses>
+    <classAccesses>
+        <apexClass>AlumniRevokeAccessInvocable</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <flowAccesses>
+        <enabled>true</enabled>
+        <flow>Revoke_Alumni_App_Access</flow>
+    </flowAccesses>
     <flowAccesses>
         <enabled>true</enabled>
         <flow>Send_Alumni_App_Link</flow>
@@ -47,27 +56,27 @@
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
-        <editable>true</editable>
+        <editable>false</editable>
         <field>Alumni_Check_In__c.Check_In_Date__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
-        <editable>true</editable>
+        <editable>false</editable>
         <field>Alumni_Check_In__c.Cravings__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
-        <editable>true</editable>
+        <editable>false</editable>
         <field>Alumni_Check_In__c.Mood__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
-        <editable>true</editable>
+        <editable>false</editable>
         <field>Alumni_Check_In__c.Note__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
-        <editable>true</editable>
+        <editable>false</editable>
         <field>Alumni_Check_In__c.Wants_Follow_Up__c</field>
         <readable>true</readable>
     </fieldPermissions>
@@ -82,12 +91,12 @@
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
-        <editable>true</editable>
+        <editable>false</editable>
         <field>Alumni_Invite__c.Expires_At__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
-        <editable>true</editable>
+        <editable>false</editable>
         <field>Alumni_Invite__c.Failed_Attempts__c</field>
         <readable>true</readable>
     </fieldPermissions>
@@ -97,7 +106,7 @@
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
-        <editable>true</editable>
+        <editable>false</editable>
         <field>Alumni_Invite__c.Status__c</field>
         <readable>true</readable>
     </fieldPermissions>
@@ -184,9 +193,9 @@
         <viewAllRecords>true</viewAllRecords>
     </objectPermissions>
     <objectPermissions>
-        <allowCreate>true</allowCreate>
+        <allowCreate>false</allowCreate>
         <allowDelete>false</allowDelete>
-        <allowEdit>true</allowEdit>
+        <allowEdit>false</allowEdit>
         <allowRead>true</allowRead>
         <modifyAllRecords>false</modifyAllRecords>
         <object>Alumni_Check_In__c</object>
