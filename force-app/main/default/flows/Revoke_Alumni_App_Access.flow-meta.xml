@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>68.0</apiVersion>
+    <actionCalls>
+        <name>Revoke_Access</name>
+        <label>Revoke access</label>
+        <locationX>176</locationX>
+        <locationY>278</locationY>
+        <actionName>AlumniRevokeAccessInvocable</actionName>
+        <actionType>apex</actionType>
+        <connector>
+            <targetReference>Done_Screen</targetReference>
+        </connector>
+        <faultConnector>
+            <targetReference>Error_Screen</targetReference>
+        </faultConnector>
+        <flowTransactionModel>CurrentTransaction</flowTransactionModel>
+        <inputParameters>
+            <name>alumniId</name>
+            <value>
+                <elementReference>recordId</elementReference>
+            </value>
+        </inputParameters>
+        <storeOutputAutomatically>false</storeOutputAutomatically>
+        <outputParameters>
+            <assignToReference>resultMessage</assignToReference>
+            <name>message</name>
+        </outputParameters>
+    </actionCalls>
+    <description
+  >Staff action: signs the alumnus out of the Intrepid Connect app on every device, cancels unused links and sets App Status to Revoked (audited). To invite them again, staff first change App Status from Revoked by hand.</description>
+    <environments>Default</environments>
+    <interviewLabel
+  >Revoke Alumni App Access {!$Flow.CurrentDateTime}</interviewLabel>
+    <label>Revoke Alumni App Access</label>
+    <processMetadataValues>
+        <name>BuilderType</name>
+        <value>
+            <stringValue>LightningFlowBuilder</stringValue>
+        </value>
+    </processMetadataValues>
+    <processType>Flow</processType>
+    <screens>
+        <name>Confirm_Screen</name>
+        <label>Revoke app access</label>
+        <locationX>176</locationX>
+        <locationY>158</locationY>
+        <allowBack>false</allowBack>
+        <allowFinish>true</allowFinish>
+        <allowPause>false</allowPause>
+        <connector>
+            <targetReference>Revoke_Access</targetReference>
+        </connector>
+        <fields>
+            <name>Confirm_Msg</name>
+            <fieldText
+      >&lt;p&gt;This signs the person out of Intrepid Connect on every device, cancels any unused link, and sets App Status to Revoked. They cannot use the app again until you change App Status from Revoked and send a new link.&lt;/p&gt;&lt;p&gt;Select Next to revoke access, or close this window to cancel.&lt;/p&gt;</fieldText>
+            <fieldType>DisplayText</fieldType>
+        </fields>
+        <showFooter>true</showFooter>
+        <showHeader>true</showHeader>
+    </screens>
+    <screens>
+        <name>Done_Screen</name>
+        <label>Revoke app access</label>
+        <locationX>176</locationX>
+        <locationY>398</locationY>
+        <allowBack>false</allowBack>
+        <allowFinish>true</allowFinish>
+        <allowPause>false</allowPause>
+        <fields>
+            <name>Done_Msg</name>
+            <fieldText>&lt;p&gt;{!resultMessage}&lt;/p&gt;</fieldText>
+            <fieldType>DisplayText</fieldType>
+        </fields>
+        <showFooter>true</showFooter>
+        <showHeader>true</showHeader>
+    </screens>
+    <screens>
+        <name>Error_Screen</name>
+        <label>Revoke app access</label>
+        <locationX>440</locationX>
+        <locationY>398</locationY>
+        <allowBack>false</allowBack>
+        <allowFinish>true</allowFinish>
+        <allowPause>false</allowPause>
+        <fields>
+            <name>Error_Msg</name>
+            <fieldText
+      >&lt;p&gt;App access could not be revoked. Try again.&lt;/p&gt;</fieldText>
+            <fieldType>DisplayText</fieldType>
+        </fields>
+        <showFooter>true</showFooter>
+        <showHeader>true</showHeader>
+    </screens>
+    <start>
+        <locationX>50</locationX>
+        <locationY>0</locationY>
+        <connector>
+            <targetReference>Confirm_Screen</targetReference>
+        </connector>
+    </start>
+    <status>Active</status>
+    <variables>
+        <name>recordId</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>true</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+    <variables>
+        <name>resultMessage</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+</Flow>
