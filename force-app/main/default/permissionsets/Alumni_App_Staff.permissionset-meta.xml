@@ -4,22 +4,22 @@
     <label>Alumni App Staff</label>
     <description>Staff access to Intrepid Connect alumni app data (invites, sessions, check-ins).</description>
     <fieldPermissions>
-        <editable>true</editable>
+        <editable>false</editable>
         <field>Alumni_App_Session__c.Alumni__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
-        <editable>true</editable>
+        <editable>false</editable>
         <field>Alumni_App_Session__c.Expires_At__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
-        <editable>true</editable>
+        <editable>false</editable>
         <field>Alumni_App_Session__c.Identity_Verified__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
-        <editable>true</editable>
+        <editable>false</editable>
         <field>Alumni_App_Session__c.Last_Seen__c</field>
         <readable>true</readable>
     </fieldPermissions>
@@ -29,12 +29,12 @@
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
-        <editable>true</editable>
+        <editable>false</editable>
         <field>Alumni_App_Session__c.Token_Hash__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
-        <editable>true</editable>
+        <editable>false</editable>
         <field>Alumni_Check_In__c.Alumni_Day_Key__c</field>
         <readable>true</readable>
     </fieldPermissions>
@@ -94,7 +94,7 @@
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
-        <editable>true</editable>
+        <editable>false</editable>
         <field>Alumni_Invite__c.Token_Hash__c</field>
         <readable>true</readable>
     </fieldPermissions>
@@ -144,16 +144,16 @@
         <allowRead>true</allowRead>
         <modifyAllRecords>false</modifyAllRecords>
         <object>Alumni_Invite__c</object>
-        <viewAllRecords>false</viewAllRecords>
+        <viewAllRecords>true</viewAllRecords>
     </objectPermissions>
     <objectPermissions>
-        <allowCreate>true</allowCreate>
+        <allowCreate>false</allowCreate>
         <allowDelete>false</allowDelete>
         <allowEdit>true</allowEdit>
         <allowRead>true</allowRead>
         <modifyAllRecords>false</modifyAllRecords>
         <object>Alumni_App_Session__c</object>
-        <viewAllRecords>false</viewAllRecords>
+        <viewAllRecords>true</viewAllRecords>
     </objectPermissions>
     <objectPermissions>
         <allowCreate>true</allowCreate>
