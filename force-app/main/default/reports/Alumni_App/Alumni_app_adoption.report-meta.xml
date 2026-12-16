@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Report xmlns="http://soap.sforce.com/2006/04/metadata">
+    <columns>
+        <field>Alumni__c.Alumni_Full_Name__c</field>
+    </columns>
+    <columns>
+        <field>Alumni__c.App_Last_Check_In__c</field>
+    </columns>
+    <columns>
+        <field>Alumni__c.Last_App_Login__c</field>
+    </columns>
+    <description
+  >Alumni app adoption: count by App Status with last check-in and login dates. Counts and dates only.</description>
+    <filter>
+        <criteriaItems>
+            <column>Alumni__c.App_Status__c</column>
+            <columnToColumn>false</columnToColumn>
+            <isUnlocked>true</isUnlocked>
+            <operator>notEqual</operator>
+            <value>Not invited</value>
+        </criteriaItems>
+    </filter>
+    <format>Summary</format>
+    <groupingsDown>
+        <dateGranularity>Day</dateGranularity>
+        <field>Alumni__c.App_Status__c</field>
+        <sortOrder>Asc</sortOrder>
+    </groupingsDown>
+    <name>Alumni app adoption</name>
+    <params>
+        <name>co</name>
+        <value>1</value>
+    </params>
+    <reportType>CustomEntity$Alumni__c</reportType>
+    <scope>organization</scope>
+    <showDetails>true</showDetails>
+    <showGrandTotal>true</showGrandTotal>
+    <showSubTotals>true</showSubTotals>
+</Report>

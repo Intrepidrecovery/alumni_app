@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Flow xmlns="http://soap.sforce.com/2006/04/metadata">
+    <apiVersion>68.0</apiVersion>
+    <description
+  >Pure calculation used by Alumni_App_Status_Refresh (kept separate so it can be tested from Apex; a scheduled flow cannot be started from Apex). From the most recent of last app login and last check-in: Active (7 days or less), Lapsing (8 to 21), Inactive (22 or more). With no activity, or when the current status is Revoked, the current status is returned unchanged. No DML.</description>
+    <environments>Default</environments>
+    <formulas>
+        <name>ActivityDate</name>
+        <dataType>Date</dataType>
+        <expression
+    >IF(ISBLANK({!inLastLogin}), {!inLastCheckIn}, IF(ISBLANK({!inLastCheckIn}), DATEVALUE({!inLastLogin}), IF(DATEVALUE({!inLastLogin}) &gt;= {!inLastCheckIn}, DATEVALUE({!inLastLogin}), {!inLastCheckIn})))</expression>
+    </formulas>
+    <formulas>
+        <name>DaysSinceActivity</name>
+        <dataType>Number</dataType>
+        <expression>TODAY() - {!ActivityDate}</expression>
+        <scale>0</scale>
+    </formulas>
+    <formulas>
+        <name>NewStatus</name>
+        <dataType>String</dataType>
+        <expression
+    >IF(OR({!inCurrentStatus} = &apos;Revoked&apos;, AND(ISBLANK({!inLastLogin}), ISBLANK({!inLastCheckIn}))), {!inCurrentStatus}, IF({!DaysSinceActivity} &lt;= 7, &apos;Active&apos;, IF({!DaysSinceActivity} &lt;= 21, &apos;Lapsing&apos;, &apos;Inactive&apos;)))</expression>
+    </formulas>
+    <interviewLabel
+  >Alumni App Status Compute {!$Flow.CurrentDateTime}</interviewLabel>
+    <label>Alumni App Status Compute</label>
+    <processMetadataValues>
+        <name>BuilderType</name>
+        <value>
+            <stringValue>LightningFlowBuilder</stringValue>
+        </value>
+    </processMetadataValues>
+    <processType>AutoLaunchedFlow</processType>
+    <start>
+        <locationX>50</locationX>
+        <locationY>0</locationY>
+        <connector>
+            <targetReference>Set_Output</targetReference>
+        </connector>
+    </start>
+    <assignments>
+        <name>Set_Output</name>
+        <label>Set output</label>
+        <locationX>176</locationX>
+        <locationY>134</locationY>
+        <assignmentItems>
+            <assignToReference>outStatus</assignToReference>
+            <operator>Assign</operator>
+            <value>
+                <elementReference>NewStatus</elementReference>
+            </value>
+        </assignmentItems>
+    </assignments>
+    <status>Active</status>
+    <variables>
+        <name>inCurrentStatus</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>true</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+    <variables>
+        <name>inLastCheckIn</name>
+        <dataType>Date</dataType>
+        <isCollection>false</isCollection>
+        <isInput>true</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+    <variables>
+        <name>inLastLogin</name>
+        <dataType>DateTime</dataType>
+        <isCollection>false</isCollection>
+        <isInput>true</isInput>
+        <isOutput>false</isOutput>
+    </variables>
+    <variables>
+        <name>outStatus</name>
+        <dataType>String</dataType>
+        <isCollection>false</isCollection>
+        <isInput>false</isInput>
+        <isOutput>true</isOutput>
+    </variables>
+</Flow>

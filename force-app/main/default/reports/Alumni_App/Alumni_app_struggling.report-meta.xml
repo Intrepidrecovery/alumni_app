@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Report xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description
+  >Count of alumni whose latest app check-in mood is Struggling or Need support.</description>
+    <filter>
+        <criteriaItems>
+            <column>Alumni__c.Last_Check_In_Mood__c</column>
+            <columnToColumn>false</columnToColumn>
+            <isUnlocked>true</isUnlocked>
+            <operator>equals</operator>
+            <value>Struggling,Need support</value>
+        </criteriaItems>
+    </filter>
+    <format>Summary</format>
+    <groupingsDown>
+        <dateGranularity>Day</dateGranularity>
+        <field>Alumni__c.Last_Check_In_Mood__c</field>
+        <sortOrder>Asc</sortOrder>
+    </groupingsDown>
+    <name>Alumni app struggling</name>
+    <params>
+        <name>co</name>
+        <value>1</value>
+    </params>
+    <reportType>CustomEntity$Alumni__c</reportType>
+    <scope>organization</scope>
+    <showDetails>false</showDetails>
+    <showGrandTotal>true</showGrandTotal>
+    <showSubTotals>true</showSubTotals>
+</Report>

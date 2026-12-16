@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ListView xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Alumni_App_Needs_manual_verification</fullName>
+    <columns>Alumni_Full_Name__c</columns>
+    <columns>App_Status__c</columns>
+    <columns>Alumni_Coordinator__c</columns>
+    <columns>Last_App_Login__c</columns>
+    <filterScope>Everything</filterScope>
+    <filters>
+        <field>App_Verification_Needed__c</field>
+        <operation>equals</operation>
+        <value>1</value>
+    </filters>
+    <label>Alumni App – Needs manual verification</label>
+</ListView>
