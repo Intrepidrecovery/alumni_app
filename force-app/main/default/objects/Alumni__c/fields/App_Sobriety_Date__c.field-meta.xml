@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>App_Sobriety_Date__c</fullName>
+    <description>Sobriety date the alumnus entered in the alumni app (first-run). Kept separate from the staff-owned Sobriety_Date__c, which the app never writes. The app counts days from this date, or from Sobriety_Date__c when this is blank.</description>
+    <inlineHelpText>Sobriety date entered by the alumnus in the app. Staff-owned Sobriety Date is not changed by the app.</inlineHelpText>
+    <label>App Sobriety Date</label>
+    <required>false</required>
+    <trackHistory>false</trackHistory>
+    <type>Date</type>
+</CustomField>
