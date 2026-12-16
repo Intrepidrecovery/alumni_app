@@ -24,27 +24,9 @@
                 {
                   "children": [
                     {
-                      "attributes": {
-                        "alignment": "left",
-                        "imageInfo": "",
-                        "imageInfoMobile": "",
-                        "logoWidth": 250
-                      },
-                      "definition": "dxp_content_layout:siteLogo",
-                      "id": "78a8c176-4ad4-474f-8a39-0a4b1c73ff67",
-                      "type": "component"
-                    },
-                    {
-                      "attributes": {
-                        "cancelButtonLabel": "Cancel",
-                        "checkEmailUrl": "./CheckPasswordResetEmail",
-                        "instructionsLabel": "To reset your password, enter your username. We'll send a reset-password link to the email address associated with your account.",
-                        "submitButtonLabel": "Reset",
-                        "titleLabel": "Forgot your password?",
-                        "usernameLabel": "Username"
-                      },
-                      "definition": "community_login:forgotPassword",
-                      "id": "7e5bef43-9e77-402f-963d-496ee45cf4d7",
+                      "attributes": {},
+                      "definition": "c:alumniStart",
+                      "id": "10e4a4e2-1e2b-45b3-93aa-46f82dba2ea6",
                       "type": "component"
                     }
                   ],
@@ -70,7 +52,7 @@
               "attributes": {
                 "customHeadTags": "",
                 "description": "",
-                "pageTitle": "Forgot Password",
+                "pageTitle": "Intrepid Connect",
                 "recordId": "{!recordId}"
               },
               "definition": "community_builder:seoAssistant",

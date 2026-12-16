@@ -24,30 +24,9 @@
                 {
                   "children": [
                     {
-                      "attributes": {
-                        "alignment": "left",
-                        "imageInfo": "",
-                        "imageInfoMobile": "",
-                        "logoWidth": 250
-                      },
-                      "definition": "dxp_content_layout:siteLogo",
-                      "id": "7c3db85a-5645-43d0-8b60-5c893d24f450",
-                      "type": "component"
-                    },
-                    {
-                      "attributes": {
-                        "cancelLinkLabel": "Already have an account?",
-                        "confirmPasswordLabel": "Confirm Password",
-                        "emailLabel": "Email",
-                        "firstnameLabel": "First Name",
-                        "includePasswordField": true,
-                        "lastnameLabel": "Last Name",
-                        "passwordLabel": "Create Password",
-                        "regConfirmUrl": "./CheckPasswordResetEmail",
-                        "submitButtonLabel": "Sign Up"
-                      },
-                      "definition": "community_login:selfRegister",
-                      "id": "f41ab67e-b4f2-4a1c-8f57-c185c5a6b75f",
+                      "attributes": {},
+                      "definition": "c:alumniStart",
+                      "id": "442199f1-eb9f-42d0-980a-99c283f60672",
                       "type": "component"
                     }
                   ],
@@ -73,7 +52,7 @@
               "attributes": {
                 "customHeadTags": "",
                 "description": "",
-                "pageTitle": "Register",
+                "pageTitle": "Intrepid Connect",
                 "recordId": "{!recordId}"
               },
               "definition": "community_builder:seoAssistant",

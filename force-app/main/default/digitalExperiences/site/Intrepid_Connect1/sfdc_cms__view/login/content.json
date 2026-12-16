@@ -24,37 +24,9 @@
                 {
                   "children": [
                     {
-                      "attributes": {
-                        "alignment": "left",
-                        "imageInfo": "",
-                        "imageInfoMobile": "",
-                        "logoWidth": 250
-                      },
-                      "definition": "dxp_content_layout:siteLogo",
-                      "id": "d50b3e4d-e5b7-47ec-8963-516e5261a1bf",
-                      "type": "component"
-                    },
-                    {
-                      "attributes": {
-                        "forgotPasswordLabel": "Forgot your password?",
-                        "forgotPasswordUrl": "/ForgotPassword",
-                        "loginButtonLabel": "Log In",
-                        "passwordLabel": "Password",
-                        "selfRegisterLabel": "Not a member?",
-                        "selfRegisterUrl": "/SelfRegister",
-                        "startUrl": "",
-                        "usernameLabel": "Username"
-                      },
-                      "definition": "community_login:loginForm",
-                      "id": "7f4b072a-5188-4ce8-8fc3-2651b025c929",
-                      "type": "component"
-                    },
-                    {
-                      "attributes": {
-                        "employeeLoginLinkLabel": "Are you an employee? Log in"
-                      },
-                      "definition": "community_login:employeeLoginLink",
-                      "id": "916dd7b7-601c-41f4-b2cd-1d048a02e96e",
+                      "attributes": {},
+                      "definition": "c:alumniStart",
+                      "id": "3e0a69bc-1668-4868-8847-253be6661be6",
                       "type": "component"
                     }
                   ],
@@ -80,7 +52,7 @@
               "attributes": {
                 "customHeadTags": "",
                 "description": "",
-                "pageTitle": "Login",
+                "pageTitle": "Intrepid Connect",
                 "recordId": "{!recordId}"
               },
               "definition": "community_builder:seoAssistant",

@@ -800,19 +800,26 @@ private class AlumniAppControllerTest {
 
   @IsTest
   static void submitCheckIn_worksAsAlumniSiteGuestUser() {
+    // The real guest user of the Intrepid Connect LWR site (Site Intrepid_Connect1).
+    List<Site> sites = [
+      SELECT GuestUserId
+      FROM Site
+      WHERE Name = 'Intrepid_Connect1'
+      LIMIT 1
+    ];
+    Assert.isFalse(
+      sites.isEmpty() || sites[0].GuestUserId == null,
+      'Expected the Intrepid Connect site (Intrepid_Connect1) with a guest user in this org.'
+    );
     List<User> guests = [
       SELECT Id
       FROM User
       WHERE
-        UserType = 'Guest'
+        Id = :sites[0].GuestUserId
+        AND UserType = 'Guest'
         AND IsActive = TRUE
-        AND Name = 'Intrepid Alumni Hub Site Guest User'
-      LIMIT 1
     ];
-    Assert.isFalse(
-      guests.isEmpty(),
-      'Expected active guest user "Intrepid Alumni Hub Site Guest User" in this org; update this test for the Intrepid Connect site guest.'
-    );
+    Assert.isFalse(guests.isEmpty(), 'Intrepid Connect guest user is active');
     Alumni__c a = makeAlumnus('Riley', null);
     String link = AlumniTokenService.createInvite(a.Id, 'Manual');
 

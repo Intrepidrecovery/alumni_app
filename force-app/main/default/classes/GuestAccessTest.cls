@@ -1,0 +1,275 @@
+/**
+ * Guest security for the Intrepid Connect site (Task 7).
+ *
+ * Runs against the REAL guest user of the "Intrepid Connect" Experience Cloud
+ * site (Site.Name = 'Intrepid_Connect1'), so the org must contain that site.
+ * The guest profile may run AlumniAppController and nothing else: no object
+ * access, no field access, no other Apex class, no login/registration pages.
+ */
+@IsTest
+private class GuestAccessTest {
+  private static final String SITE_NAME = 'Intrepid_Connect1';
+  private static final String GUEST_CLASS = 'AlumniAppController';
+  private static final List<String> APP_OBJECTS = new List<String>{
+    'Alumni__c',
+    'Alumni_Check_In__c',
+    'Alumni_Invite__c',
+    'Alumni_App_Session__c',
+    'App_Audit_Event__c'
+  };
+  // Visualforce error pages the companion VF site needs; nothing else.
+  private static final Set<String> ALLOWED_PAGES = new Set<String>{
+    'BandwidthExceeded',
+    'Exception',
+    'FileNotFound',
+    'InMaintenance',
+    'UnderConstruction'
+  };
+
+  private static User guestUser() {
+    List<Site> sites = [
+      SELECT GuestUserId
+      FROM Site
+      WHERE Name = :SITE_NAME
+      LIMIT 1
+    ];
+    Assert.isFalse(
+      sites.isEmpty() || sites[0].GuestUserId == null,
+      'Expected the Intrepid Connect site (' + SITE_NAME + ') with a guest user'
+    );
+    return [
+      SELECT Id, ProfileId, UserType, IsActive
+      FROM User
+      WHERE Id = :sites[0].GuestUserId
+    ];
+  }
+
+  /** Permission sets that grant the guest anything: its profile's own set plus assignments. */
+  private static Set<Id> guestPermissionSetIds(User guest) {
+    Set<Id> ids = new Set<Id>();
+    for (PermissionSetAssignment psa : [
+      SELECT PermissionSetId
+      FROM PermissionSetAssignment
+      WHERE AssigneeId = :guest.Id
+    ]) {
+      ids.add(psa.PermissionSetId);
+    }
+    for (PermissionSet ps : [
+      SELECT Id
+      FROM PermissionSet
+      WHERE ProfileId = :guest.ProfileId
+    ]) {
+      ids.add(ps.Id);
+    }
+    return ids;
+  }
+
+  private static Alumni__c makeAlumnus() {
+    Alumni__c a = new Alumni__c(
+      Alumni_First_Name__c = 'Guesttest',
+      Patient_DOB__c = Date.newInstance(1990, 4, 12)
+    );
+    insert a;
+    return a;
+  }
+
+  /** True when the guest cannot read the object in user mode. */
+  private static Boolean queryDenied(String soql, Id recordId) {
+    try {
+      List<SObject> rows = Database.queryWithBinds(
+        soql,
+        new Map<String, Object>{ 'recordId' => recordId },
+        AccessLevel.USER_MODE
+      );
+      return rows.isEmpty();
+    } catch (QueryException e) {
+      return true;
+    }
+  }
+
+  @IsTest
+  static void guestUser_isTheRealIntrepidConnectSiteGuest() {
+    User guest = guestUser();
+    Assert.areEqual('Guest', guest.UserType);
+    Assert.isTrue(guest.IsActive);
+    Assert.areEqual(
+      'Intrepid Connect Profile',
+      [SELECT Name FROM Profile WHERE Id = :guest.ProfileId].Name
+    );
+  }
+
+  @IsTest
+  static void guestUser_cannotQueryAlumniObject() {
+    User guest = guestUser();
+    Alumni__c a = makeAlumnus();
+
+    Boolean describeReadable;
+    Boolean dobReadable;
+    Boolean listDenied;
+    Boolean byIdDenied;
+    System.runAs(guest) {
+      describeReadable = Schema.SObjectType.Alumni__c.isAccessible();
+      dobReadable = Schema.SObjectType.Alumni__c.fields.Patient_DOB__c.isAccessible();
+      listDenied = queryDenied(
+        'SELECT Id, Patient_DOB__c FROM Alumni__c',
+        null
+      );
+      byIdDenied = queryDenied(
+        'SELECT Id, Patient_DOB__c FROM Alumni__c WHERE Id = :recordId',
+        a.Id
+      );
+    }
+    Assert.isFalse(describeReadable, 'guest must not read Alumni__c');
+    Assert.isFalse(dobReadable, 'guest must not read Patient_DOB__c');
+    Assert.isTrue(listDenied, 'guest query of Alumni__c must be denied');
+    Assert.isTrue(
+      byIdDenied,
+      'guest query of a known alumni id must be denied'
+    );
+  }
+
+  @IsTest
+  static void guestUser_cannotQueryCheckInsOrInvites() {
+    User guest = guestUser();
+    Alumni__c a = makeAlumnus();
+    String link = AlumniTokenService.createInvite(a.Id, 'Manual');
+    AlumniAppController.SessionResult s = AlumniAppController.redeemLink(link);
+    Assert.isTrue(s.ok);
+    Assert.isTrue(
+      AlumniAppController.confirmIdentity(s.sessionToken, a.Patient_DOB__c)
+    );
+    Assert.isTrue(
+      AlumniAppController.submitCheckIn(
+          s.sessionToken,
+          'Good',
+          'None',
+          null,
+          false
+        )
+        .ok
+    );
+    Id checkInId = [SELECT Id FROM Alumni_Check_In__c LIMIT 1].Id;
+
+    Map<String, Boolean> denied = new Map<String, Boolean>();
+    Map<String, Boolean> readable = new Map<String, Boolean>();
+    System.runAs(guest) {
+      denied.put(
+        'Alumni_Check_In__c',
+        queryDenied('SELECT Id, Mood__c FROM Alumni_Check_In__c', null)
+      );
+      denied.put(
+        'Alumni_Check_In__c by id',
+        queryDenied(
+          'SELECT Id FROM Alumni_Check_In__c WHERE Id = :recordId',
+          checkInId
+        )
+      );
+      denied.put(
+        'Alumni_Invite__c',
+        queryDenied('SELECT Id, Token_Hash__c FROM Alumni_Invite__c', null)
+      );
+      denied.put(
+        'Alumni_App_Session__c',
+        queryDenied('SELECT Id FROM Alumni_App_Session__c', null)
+      );
+      denied.put(
+        'App_Audit_Event__c',
+        queryDenied('SELECT Id FROM App_Audit_Event__c', null)
+      );
+      for (String objectName : APP_OBJECTS) {
+        readable.put(
+          objectName,
+          Schema.getGlobalDescribe()
+            .get(objectName)
+            .getDescribe()
+            .isAccessible()
+        );
+      }
+    }
+    for (String key : denied.keySet()) {
+      Assert.isTrue(denied.get(key), 'guest query must be denied: ' + key);
+    }
+    for (String objectName : readable.keySet()) {
+      Assert.isFalse(
+        readable.get(objectName),
+        'guest must not read ' + objectName
+      );
+    }
+  }
+
+  @IsTest
+  static void guestProfile_hasNoObjectOrFieldPermissions() {
+    Set<Id> permSetIds = guestPermissionSetIds(guestUser());
+    List<ObjectPermissions> objectPerms = [
+      SELECT SobjectType
+      FROM ObjectPermissions
+      WHERE ParentId IN :permSetIds
+    ];
+    Integer fieldPerms = [
+      SELECT COUNT()
+      FROM FieldPermissions
+      WHERE ParentId IN :permSetIds
+    ];
+    Integer appFieldPerms = [
+      SELECT COUNT()
+      FROM FieldPermissions
+      WHERE ParentId IN :permSetIds AND SobjectType IN :APP_OBJECTS
+    ];
+    Assert.areEqual(
+      0,
+      appFieldPerms,
+      'guest must have no field access on alumni app objects'
+    );
+    Assert.areEqual(
+      0,
+      objectPerms.size(),
+      'guest must have no object access: ' + objectPerms
+    );
+    Assert.areEqual(0, fieldPerms, 'guest must have no field access at all');
+  }
+
+  @IsTest
+  static void guestUser_canCallOnlyAlumniAppController() {
+    Set<Id> permSetIds = guestPermissionSetIds(guestUser());
+    Set<Id> classIds = new Set<Id>();
+    for (SetupEntityAccess sea : [
+      SELECT SetupEntityId
+      FROM SetupEntityAccess
+      WHERE ParentId IN :permSetIds AND SetupEntityType = 'ApexClass'
+    ]) {
+      classIds.add(sea.SetupEntityId);
+    }
+    Set<String> classNames = new Set<String>();
+    for (ApexClass c : [SELECT Name FROM ApexClass WHERE Id IN :classIds]) {
+      classNames.add(c.Name);
+    }
+    Assert.areEqual(
+      new Set<String>{ GUEST_CLASS },
+      classNames,
+      'guest Apex class access must be exactly AlumniAppController'
+    );
+  }
+
+  @IsTest
+  static void guestProfile_hasNoLoginOrRegistrationPages() {
+    Set<Id> permSetIds = guestPermissionSetIds(guestUser());
+    Set<Id> pageIds = new Set<Id>();
+    for (SetupEntityAccess sea : [
+      SELECT SetupEntityId
+      FROM SetupEntityAccess
+      WHERE ParentId IN :permSetIds AND SetupEntityType = 'ApexPage'
+    ]) {
+      pageIds.add(sea.SetupEntityId);
+    }
+    Set<String> extra = new Set<String>();
+    for (ApexPage p : [SELECT Name FROM ApexPage WHERE Id IN :pageIds]) {
+      if (!ALLOWED_PAGES.contains(p.Name)) {
+        extra.add(p.Name);
+      }
+    }
+    Assert.isTrue(
+      extra.isEmpty(),
+      'guest must only reach Visualforce error pages; also has: ' + extra
+    );
+  }
+}

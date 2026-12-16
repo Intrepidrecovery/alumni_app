@@ -24,24 +24,9 @@
                 {
                   "children": [
                     {
-                      "attributes": {
-                        "alignment": "left",
-                        "imageInfo": "",
-                        "imageInfoMobile": "",
-                        "logoWidth": 250
-                      },
-                      "definition": "dxp_content_layout:siteLogo",
-                      "id": "e88e52d6-5da3-470a-a8ef-27160ea8ed0d",
-                      "type": "component"
-                    },
-                    {
-                      "attributes": {
-                        "checkEmailMessage": "Check the email account associated with your username for the link to reset your password. If you didn't get an email, check your Spam folder. Or contact your administrator.",
-                        "returnButtonLabel": "Back to login",
-                        "titleLabel": "Now check your email"
-                      },
-                      "definition": "community_login:checkEmail",
-                      "id": "a9e29409-5557-4619-93e6-efc883749450",
+                      "attributes": {},
+                      "definition": "c:alumniStart",
+                      "id": "dd259dfd-d654-4e0c-8ce0-5de6f09e9d2b",
                       "type": "component"
                     }
                   ],
@@ -67,7 +52,7 @@
               "attributes": {
                 "customHeadTags": "",
                 "description": "",
-                "pageTitle": "Check Password",
+                "pageTitle": "Intrepid Connect",
                 "recordId": "{!recordId}"
               },
               "definition": "community_builder:seoAssistant",
