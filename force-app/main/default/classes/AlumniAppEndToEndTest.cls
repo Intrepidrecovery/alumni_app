@@ -5,7 +5,13 @@
  * step calls the real @AuraEnabled methods of AlumniAppController AS THE REAL GUEST USER of
  * the Intrepid Connect site (Site Intrepid_Connect1), exactly as the LWCs would. Staff steps
  * (creating the invite) run as the test's own user. Invites use the Manual channel, so no SMS
- * or email is ever sent; Apex tests also never deliver email.
+ * or email is ever sent; Apex tests also never deliver email. Each journey also asserts that
+ * no Messaging email call was made and no AlumniCtmSmsJob was queued. (Alumni_App_Setting__mdt
+ * Default.Sms_Enabled__c is false in sbx; the test does not depend on it because Manual never sends.)
+ *
+ * Org requirements: the Intrepid Connect site (Site.Name Intrepid_Connect1) with an active guest
+ * user, and one free Salesforce licence seat (setup creates two standard users with the running
+ * user's profile, one of which is deactivated).
  *
  * Three synthetic alumni (fake names, fake DOBs, non-routable contact data):
  *   1. coordinator set (active user)       -> sign-in journey, Struggling/High alert to coordinator
@@ -161,6 +167,71 @@ private class AlumniAppEndToEndTest {
     return (String) f.getVariableValue('outStatus');
   }
 
+  /**
+   * No audit row (any text field) contains any of the given secrets: raw link tokens, session
+   * tokens, or dates of birth / submitted dates in ISO (yyyy-MM-dd) and locale (Date.format()) form.
+   */
+  private static void assertNoSecretsInAudit(
+    List<String> tokens,
+    List<Date> dates
+  ) {
+    List<String> secrets = new List<String>();
+    for (String t : tokens) {
+      Assert.isFalse(String.isBlank(t), 'secret to check is blank');
+      secrets.add(t);
+    }
+    for (Date d : dates) {
+      secrets.add(String.valueOf(d));
+      secrets.add(d.format());
+    }
+    List<App_Audit_Event__c> rows = [
+      SELECT Name, Event_Type__c, Summary__c, Metadata_JSON__c, Actor_Name__c
+      FROM App_Audit_Event__c
+      WITH SYSTEM_MODE
+    ];
+    Assert.isFalse(rows.isEmpty(), 'audit rows exist to check');
+    for (App_Audit_Event__c e : rows) {
+      String all = String.join(
+        new List<String>{
+          e.Name,
+          e.Event_Type__c,
+          e.Summary__c,
+          e.Metadata_JSON__c,
+          e.Actor_Name__c
+        },
+        '|'
+      );
+      for (String secret : secrets) {
+        Assert.isFalse(
+          all.contains(secret),
+          'audit row ' + e.Event_Type__c + ' leaks a token or date'
+        );
+      }
+    }
+  }
+
+  /** Call just before Test.stopTest(): no email was sent in this test context. */
+  private static void assertNoEmailSent() {
+    Assert.areEqual(
+      0,
+      Limits.getEmailInvocations(),
+      'no Messaging email call made'
+    );
+  }
+
+  /** Call after Test.stopTest(): no SMS job was queued. */
+  private static void assertNoSmsQueued() {
+    Assert.areEqual(
+      0,
+      [
+        SELECT COUNT()
+        FROM AsyncApexJob
+        WHERE ApexClass.Name = 'AlumniCtmSmsJob'
+      ],
+      'no SMS job queued'
+    );
+  }
+
   // ---------- alumnus 1: full journey ----------
 
   @IsTest
@@ -234,6 +305,7 @@ private class AlumniAppEndToEndTest {
         false
       );
     }
+    assertNoEmailSent();
     Test.stopTest();
 
     // (a) redeem -> wrong DOB twice -> right
@@ -360,18 +432,12 @@ private class AlumniAppEndToEndTest {
       types.indexOf('ALUMNI_APP_IDENTITY_FAILED'),
       'redeem before DOB attempts'
     );
-    // Audit rows never carry the raw token or the DOB.
-    for (App_Audit_Event__c e : [
-      SELECT Metadata_JSON__c, Summary__c
-      FROM App_Audit_Event__c
-      WITH SYSTEM_MODE
-    ]) {
-      Assert.isFalse(e.Metadata_JSON__c.contains(link), 'no raw token');
-      Assert.isFalse(
-        e.Metadata_JSON__c.contains(String.valueOf(DOB_1)),
-        'no DOB'
-      );
-    }
+    // Audit rows never carry the raw link, the session token or any DOB tried.
+    assertNoSecretsInAudit(
+      new List<String>{ link, redeemed.sessionToken },
+      new List<Date>{ DOB_1, DOB_1.addDays(1), DOB_1.addYears(-1) }
+    );
+    assertNoSmsQueued();
 
     // (h) status refresh subflow keeps a fresh login Active
     Assert.areEqual('Active', computeStatus(a.Id));
@@ -407,6 +473,7 @@ private class AlumniAppEndToEndTest {
         false
       );
     }
+    assertNoEmailSent();
     Test.stopTest();
 
     Assert.areEqual(45, home.daysSober, 'falls back to staff Sobriety_Date__c');
@@ -427,6 +494,7 @@ private class AlumniAppEndToEndTest {
     Assert.isNull(after.App_Sobriety_Date__c);
     Assert.areEqual('Active', after.App_Status__c);
     Assert.areEqual('Active', computeStatus(a.Id));
+    assertNoSmsQueued();
   }
 
   // ---------- alumnus 3: lockout, re-invite, configured owner / unrouted ----------
@@ -471,11 +539,13 @@ private class AlumniAppEndToEndTest {
     String link2 = AlumniTokenService.createInvite(a.Id, 'Manual');
     Boolean afterReinvite;
     AlumniAppController.CheckInResult checkIn;
+    String session2;
     System.runAs(g) {
       AlumniAppController.SessionResult s2 = AlumniAppController.redeemLink(
         link2
       );
       Assert.isTrue(s2.ok);
+      session2 = s2.sessionToken;
       afterReinvite = AlumniAppController.confirmIdentity(
         s2.sessionToken,
         DOB_3
@@ -489,6 +559,7 @@ private class AlumniAppEndToEndTest {
         false
       );
     }
+    assertNoEmailSent();
     Test.stopTest();
 
     for (Boolean w : wrong) {
@@ -528,6 +599,15 @@ private class AlumniAppEndToEndTest {
       [SELECT App_Alert_Unrouted__c FROM Alumni__c WHERE Id = :a.Id]
       .App_Alert_Unrouted__c
     );
+    List<Date> tried = new List<Date>{ DOB_3 };
+    for (Integer i = 1; i <= 5; i++) {
+      tried.add(DOB_3.addDays(i));
+    }
+    assertNoSecretsInAudit(
+      new List<String>{ link, link2, lockedSession, session2 },
+      tried
+    );
+    assertNoSmsQueued();
   }
 
   @IsTest
@@ -552,6 +632,7 @@ private class AlumniAppEndToEndTest {
         false
       );
     }
+    assertNoEmailSent();
     Test.stopTest();
 
     Assert.isTrue(checkIn.ok, 'check-in still saved');
@@ -566,5 +647,6 @@ private class AlumniAppEndToEndTest {
     Assert.areEqual(denverToday(), after.App_Last_Check_In__c);
     Assert.areEqual('Active', after.App_Status__c);
     Assert.areEqual(1, countOf(auditTypes(a.Id), 'ALUMNI_APP_ALERT_UNROUTED'));
+    assertNoSmsQueued();
   }
 }

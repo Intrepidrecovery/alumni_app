@@ -110,7 +110,12 @@ Alumni_App_Status_Refresh-2  6  WAITING  2026-12-17T11:00:00Z  null  0 0 6 ? * *
 - Site: `Intrepid_Connect1` (LWR, prefix `connect`) and `Intrepid_Connect` (VF companion), both
   `Active` as Site records; Network `Intrepid Connect` is `UnderConstruction` (not published).
 - Guest user `005kI000000ZOWLQA4`: `UserType = Guest`, active, profile `Intrepid Connect Profile`,
-  licence `Guest User License`. Only assignment is the profile's own permission set.
+  licence `Guest User License`. Permission set assignments (`SELECT PermissionSetId,
+PermissionSet.Name, PermissionSet.IsOwnedByProfile, PermissionSet.Profile.Name FROM
+PermissionSetAssignment WHERE AssigneeId = '005kI000000ZOWLQA4'`): exactly 1 row,
+  `0PSkI0000002CJdWAM` / `X00ekI0000009N73QAE`, `IsOwnedByProfile = true`, profile
+  `Intrepid Connect Profile`, i.e. only the profile's own permission set. Permission set licence
+  assignments: 0.
 - Guest setup access: ApexClass `01pkI0000002TcDQAU` (= `AlumniAppController`, the only class),
   one TabSet, five VF error pages. Object permissions: 0 rows. Field permissions granting read
   or edit: 0. System perms: `ApiEnabled=false`, `RunFlow=false`, `ViewAllData=false`,
@@ -123,8 +128,14 @@ Alumni_App_Status_Refresh-2  6  WAITING  2026-12-17T11:00:00Z  null  0 0 6 ? * *
 
 ## Full suites
 
-- Apex, all app test classes on sbx (run `707kI000000xUnh`): **109 methods passed, 0 failed**
-  (CLI "Tests Ran 110" counts the `@TestSetup` row): the earlier 105 plus 4 new.
+- Apex, all app test classes on sbx (run `707kI000000xUnh`; after fix round 1, run
+  `707kI000000xVgY`): **109 methods passed, 0 failed** (CLI "Tests Ran 110" counts the
+  `@TestSetup` row): the earlier 105 plus 4 new.
+- The E2E class also asserts that no audit row (Name, type, summary, metadata, actor) contains any
+  raw link, session token, the DOB or any wrong DOB tried (ISO and `Date.format()` forms,
+  including alumnus 3's five lockout attempts); that no Messaging email call was made
+  (`Limits.getEmailInvocations() = 0`); and that no `AlumniCtmSmsJob` was queued.
+  `Sms_Enabled__c` is false in sbx.
 - Jest: **7 suites, 40 tests passed**.
 
 ## Findings
@@ -139,6 +150,20 @@ Alumni_App_Status_Refresh-2  6  WAITING  2026-12-17T11:00:00Z  null  0 0 6 ? * *
 3. Status refresh runs at 04:00 Mountain (org time zone is Eastern). Harmless for a daily
    status, but not what "06:00" in the metadata suggests.
 4. The scheduled flow itself has not fired yet; only its subflow is tested.
+5. **Pre-launch decision: staff cannot read the audit trail.** Audit rows are written (verified
+   above), but nothing in this repo grants access to `App_Audit_Event__c`: no permission set,
+   profile, layout or tab references it, and `Alumni_App_Staff` has no object or field access
+   to it. In sbx (read-only queries on `ObjectPermissions` / `FieldPermissions` for
+   `App_Audit_Event__c`): object Read exists only on the System Administrator, `BD Rep(kyle)`
+   and `DirectorBusiness` profiles and the `sfdc_slack` permission set; field read on its custom
+   fields exists only in `sfdc_slack`. Even the sbx System Administrator got
+   `No such column 'Event_Type__c'` when querying without system mode. Today the trail is
+   readable only in system mode (Apex) or by a user given explicit field access. Rows carry
+   alumni record Ids in `Metadata_JSON__c`, so who may read them is the owner's call. Options:
+   grant read on `App_Audit_Event__c` and its fields through `Alumni_App_Staff`, or through a
+   separate admin-only permission set. Not changed in this task.
+6. The sandbox's **email deliverability setting was not checked** in this task. No email could
+   be sent by these runs either way (Apex tests never deliver; anonymous runs rolled back).
 
 ## NOT VERIFIED (needs a published site, a real device or real delivery)
 
