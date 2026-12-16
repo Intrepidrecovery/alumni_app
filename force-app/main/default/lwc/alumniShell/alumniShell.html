@@ -1,0 +1,67 @@
+<template>
+  <header class="brand ir-on-navy">
+    <div class="brand__inner">
+      <p class="brand__wordmark">INTREPID CONNECT</p>
+      <p class="brand__sub ir-eyebrow">Alumni community</p>
+    </div>
+    <nav class="nav nav--top" aria-label="Primary">
+      <ul class="nav__list">
+        <template for:each={tabs} for:item="tab">
+          <li key={tab.key}>
+            <template lwc:if={tab.disabled}>
+              <a
+                class={tab.className}
+                data-tab={tab.key}
+                role="link"
+                aria-disabled="true"
+                tabindex="-1"
+                title="Coming soon"
+                ><span>{tab.label}</span></a
+              >
+            </template>
+            <template lwc:else>
+              <a
+                class={tab.className}
+                data-tab={tab.key}
+                href={tab.href}
+                aria-current={tab.ariaCurrent}
+                ><span>{tab.label}</span></a
+              >
+            </template>
+          </li>
+        </template>
+      </ul>
+    </nav>
+  </header>
+  <main class="content">
+    <slot></slot>
+  </main>
+  <nav class="nav nav--bottom" aria-label="Primary mobile">
+    <ul class="nav__list">
+      <template for:each={tabs} for:item="tab">
+        <li key={tab.key}>
+          <template lwc:if={tab.disabled}>
+            <a
+              class={tab.className}
+              data-tab={tab.key}
+              role="link"
+              aria-disabled="true"
+              tabindex="-1"
+              title="Coming soon"
+              ><span>{tab.label}</span></a
+            >
+          </template>
+          <template lwc:else>
+            <a
+              class={tab.className}
+              data-tab={tab.key}
+              href={tab.href}
+              aria-current={tab.ariaCurrent}
+              ><span>{tab.label}</span></a
+            >
+          </template>
+        </li>
+      </template>
+    </ul>
+  </nav>
+</template>

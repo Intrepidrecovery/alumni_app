@@ -1,0 +1,165 @@
+@font-face {
+  font-family: "Poppins";
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url("@salesforce/resourceUrl/PoppinsFont/Poppins-Regular.ttf")
+    format("truetype");
+}
+@font-face {
+  font-family: "Poppins";
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  src: url("@salesforce/resourceUrl/PoppinsFont/Poppins-Medium.ttf")
+    format("truetype");
+}
+@font-face {
+  font-family: "Poppins";
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  src: url("@salesforce/resourceUrl/PoppinsFont/Poppins-SemiBold.ttf")
+    format("truetype");
+}
+@font-face {
+  font-family: "Poppins";
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url("@salesforce/resourceUrl/PoppinsFont/Poppins-Bold.ttf")
+    format("truetype");
+}
+
+:host {
+  --ir-navy: #194a6d;
+  --ir-navy-dark: #123a57;
+  --ir-navy-deep: #0f2e45;
+  --ir-navy-tint: #eef3f7;
+  --ir-gold: #cd945a; /* fill / rule only, never text on light */
+  --ir-gold-dark: #8f5c28; /* text on light */
+  --ir-gold-light: #e2b585; /* small text on navy */
+  --ir-gold-tint: #faf6f0;
+  --ir-surface: #ffffff;
+  --ir-ink: #1c2a36;
+  --ir-ink-muted: #4f5f6d;
+  --ir-border: #d5dde4;
+  --ir-border-strong: #7a8b99;
+  --ir-danger: #b3261e;
+  --ir-success: #2e6b3f;
+  --ir-radius-sm: 4px;
+  --ir-radius-md: 8px;
+  --ir-radius-lg: 16px;
+  --ir-shadow-card:
+    0 2px 8px rgba(25, 74, 109, 0.08), 0 12px 32px rgba(25, 74, 109, 0.08);
+  --ir-font: "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --ir-touch: 44px;
+
+  font-family: var(--ir-font);
+  font-weight: 400;
+  color: var(--ir-ink);
+}
+
+.ir-eyebrow {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--ir-gold-dark);
+}
+.ir-on-navy .ir-eyebrow {
+  color: var(--ir-gold-light);
+}
+
+.ir-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--ir-touch);
+  min-width: var(--ir-touch);
+  padding: 10px 24px;
+  border-radius: var(--ir-radius-md);
+  border: 2px solid transparent;
+  font-family: var(--ir-font);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ir-btn--primary {
+  background: var(--ir-navy);
+  color: #ffffff;
+}
+.ir-btn--primary:hover {
+  background: var(--ir-navy-dark);
+}
+.ir-btn--outline {
+  background: transparent;
+  color: var(--ir-navy);
+  border-color: var(--ir-navy);
+}
+.ir-btn--outline:hover {
+  background: var(--ir-navy-tint);
+}
+.ir-btn:disabled,
+.ir-btn[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ir-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 24px;
+  background: var(--ir-surface);
+  border: 1px solid var(--ir-border);
+  border-radius: var(--ir-radius-md);
+  box-shadow: var(--ir-shadow-card);
+  color: var(--ir-ink);
+}
+.ir-card__title {
+  margin: 0;
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 600;
+  color: var(--ir-navy);
+}
+.ir-card__body {
+  margin: 0;
+  font-size: 16px;
+  line-height: 26px;
+  color: var(--ir-ink-muted);
+}
+
+.ir-input {
+  min-height: var(--ir-touch);
+  padding: 8px 12px;
+  border: 1px solid var(--ir-border-strong);
+  border-radius: var(--ir-radius-md);
+  font-family: var(--ir-font);
+  font-size: 16px;
+  color: var(--ir-ink);
+  background: var(--ir-surface);
+}
+.ir-error {
+  color: var(--ir-danger);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+.ir-btn:focus-visible {
+  outline: 2px solid var(--ir-navy);
+  outline-offset: 2px;
+}
+.ir-on-navy a:focus-visible,
+.ir-on-navy button:focus-visible,
+.ir-on-navy .ir-btn:focus-visible {
+  outline-color: var(--ir-gold-light);
+}

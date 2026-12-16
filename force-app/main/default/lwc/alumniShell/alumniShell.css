@@ -1,0 +1,108 @@
+@import "c/alumniTheme";
+
+:host {
+  display: block;
+  min-height: 100vh;
+  background: var(--ir-navy-tint);
+}
+.brand {
+  background: linear-gradient(135deg, var(--ir-navy-deep), var(--ir-navy));
+  color: #ffffff;
+  padding: 16px 16px 12px;
+}
+.brand__wordmark {
+  margin: 0;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #ffffff;
+}
+.brand__sub {
+  margin-top: 2px;
+}
+.content {
+  display: block;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 16px 16px 96px;
+}
+.nav__list {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nav__list li {
+  flex: 1 1 0;
+  display: flex;
+}
+.tab {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  min-width: 44px;
+  padding: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+  color: var(--ir-ink-muted);
+  border-top: 3px solid transparent;
+  cursor: pointer;
+}
+.tab--active {
+  color: var(--ir-navy);
+  font-weight: 600;
+  border-top-color: var(--ir-gold);
+}
+.tab--disabled {
+  color: var(--ir-border-strong);
+  cursor: not-allowed;
+}
+.nav--bottom {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--ir-surface);
+  border-top: 1px solid var(--ir-border);
+  z-index: 10;
+}
+.nav--top {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .brand {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 32px;
+  }
+  .nav--bottom {
+    display: none;
+  }
+  .nav--top {
+    display: block;
+  }
+  .nav--top .tab {
+    min-height: 44px;
+    padding: 0 16px;
+    font-size: 15px;
+    color: #ffffff;
+    border-top: 0;
+    border-bottom: 3px solid transparent;
+  }
+  .nav--top .tab--active {
+    color: #ffffff;
+    border-bottom-color: var(--ir-gold-light);
+  }
+  .nav--top .tab--disabled {
+    color: #9fb4c4;
+  }
+  .content {
+    padding-bottom: 32px;
+  }
+}
