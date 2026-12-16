@@ -43,7 +43,7 @@ The project requires the existing org class `CTMService` (present in sandbox and
 The site guest user's profile is `Intrepid Connect Profile` (the guest of Site `Intrepid_Connect1`, path `/connect`). It may run `AlumniAppController` only. It has no object or field access, and the only Visualforce pages it can open are the five error pages. `GuestAccessTest` enforces all of this. Before deploying to any org, especially production:
 
 1. **The site must exist first.** `GuestAccessTest` and `AlumniAppControllerTest.submitCheckIn_worksAsAlumniSiteGuestUser` look up the guest through `Site.Name = 'Intrepid_Connect1'`, and they expect the profile name `Intrepid Connect Profile`. In an org without that site (scratch org, CI validation) these tests fail by design. Create the Experience Cloud site before deploying with tests.
-2. **Always dry-run against production before a real deploy.** For example: `sf project deploy start --target-org main --dry-run --test-level RunSpecifiedTests --tests GuestAccessTest ...`. The profile file lists about 1,069 fields as `readable=false, editable=false`, and that list was taken from the sandbox. A deploy fails if any of those fields does not exist in the target org, so remove those entries before the real deploy. The real deploy also needs the owner's approval.
+2. **Always dry-run against production before a real deploy, and only with the owner's approval.** For example: `sf project deploy start --target-org <prod-alias> --manifest manifest/package-app.xml --dry-run --test-level RunSpecifiedTests --tests GuestAccessTest ...` (`<prod-alias>` is whatever alias the owner uses for production; nothing in this repo assumes one). The profile file lists about 1,069 fields as `readable=false, editable=false`, and that list was taken from the sandbox. A deploy fails if any of those fields does not exist in the target org, so remove only the entries the dry run reports missing in the target org before the real deploy. The real deploy also needs the owner's approval.
 3. **Clean up leftover field permissions by hand.** The Metadata API cannot remove every guest field permission. In the sandbox, 5 rows survived the profile deploy and were deleted through the API: `ApprovalWorkItem.AssignedTo`, `Case.Source`, `ContactPointConsent.ContactPointTypeConsent`, `Event.LocationId` and `LiveChatTranscript.LocationId`. After deploying the profile, find any leftovers with:
 
    ```
@@ -55,3 +55,55 @@ The site guest user's profile is `Intrepid Connect Profile` (the guest of Site `
 4. **New fields are not covered automatically.** The explicit-false list only covers fields that existed when it was generated. A custom field created later can default to guest-visible. `GuestAccessTest` is the guard: run it after adding fields, and add an explicit-false entry, or remove the access, for any field it reports.
 5. **Set `Site_Base_Url__c` in each org.** `Alumni_App_Setting__mdt.Default.Site_Base_Url__c` is blank in the repo on purpose, so that a sandbox URL never reaches production. Set it in each org to that org's site URL, which you can find from `SELECT Domain.Domain, PathPrefix FROM DomainSite WHERE Site.Name = 'Intrepid_Connect1'` (the sandbox value is `https://apxwellnessgrp--alumniapp.sandbox.my.site.com/connect`). Invites are refused while the field is blank. Redeploying `customMetadata` from the repo blanks it again.
 6. **Login, registration and password routes stay.** LWR will not delete the login, self-register, forgot-password or check-password routes, or make them private. Their views show the neutral start screen (`c:alumniStart`) instead of any form.
+
+## Deploying to production
+
+Owner approval is required for every production step. Never deploy the whole `force-app` tree:
+it also holds retrieved reference copies of existing production metadata (the `Alumni__c` object
+with its other fields, list views, web links and compact layouts, `App_Audit_Event__c`, and the
+Intrepid Alumni Hub network and site). Deploying those copies would overwrite production.
+
+1. **Use only `manifest/package-app.xml`.** It lists just the components this project created or
+   changed. Dry-run first (`<prod-alias>` is the owner's production alias):
+
+   ```
+   sf project deploy start --target-org <prod-alias> --manifest manifest/package-app.xml --dry-run --test-level RunSpecifiedTests --tests GuestAccessTest --tests AlumniAppControllerTest --tests AlumniAppEndToEndTest --tests AlumniSessionServiceTest --tests AlumniTokenServiceTest --tests AlumniInviteInvocableTest --tests AlumniRevokeAccessInvocableTest --tests AlumniAuditServiceTest --tests AlumniAppStatusRefreshTest
+   ```
+
+   Fix only what the dry run reports (see the guest-profile prerequisites above), then run the
+   same command without `--dry-run`.
+
+2. **Alumni Layout: merge by hand.** `Alumni__c-Alumni Layout` is an existing production layout
+   that this project edited, so it is not in the manifest. In production add, by hand: the
+   **Send App Link** and **Revoke app access** actions, and the **Alumni Check-Ins** related list
+   (Check-In Number, Check-In Date, Mood, Cravings, Wants Follow-Up, Note; sorted by date, newest
+   first; no New button). Alternatively retrieve the production layout, apply those three changes
+   and deploy that copy.
+3. **Custom metadata `Alumni_App_Setting.Default` is not in the manifest.** The repo copy has
+   `Site_Base_Url__c` and `Alert_Owner_Id__c` blank on purpose, so deploying it would blank the
+   live values (links stop being sent, alerts lose the configured owner). Create or edit the
+   record in Setup > Custom Metadata Types > Alumni App Setting > Manage Records: `Default`,
+   `Site_Base_Url__c` = that org's site URL, `Alert_Owner_Id__c` = the owner-chosen user or queue
+   Id, `Sms_Enabled__c` unchecked. Do not deploy `force-app/main/default/customMetadata` to an org
+   where the record is already set up.
+4. **Share the report and dashboard folders with staff.** The `Alumni App` report and dashboard
+   folders deploy as Public, read-only, shared with the whole organization (folder shares cannot
+   target a permission set in metadata). After the deploy, in Reports and Dashboards, change each
+   `Alumni App` folder's sharing to View for the alumni staff public group or role (and remove
+   the organization-wide share) so only staff with `Alumni_App_Staff` see check-in data. The
+   `Alumni app adoption` dashboard is dynamic (runs as the logged-in user), so each viewer only
+   sees records they can access; production orgs have a limit on dynamic dashboards.
+5. **Assign `Alumni_App_Staff`** to the alumni staff. It gives read access to check-ins
+   (read-only: staff cannot create or edit alumni-reported data), read-only invite status, expiry
+   and failed-attempt counter (staff cannot re-arm a link or reset a lockout), and the Send App
+   Link and Revoke app access actions.
+
+## Revoking app access
+
+Staff use the **Revoke app access** action on the alumni record (flow `Revoke_Alumni_App_Access`,
+class `AlumniRevokeAccessInvocable`). It revokes every app session and every unused (Pending)
+link of that alumnus, sets `App_Status__c` to `Revoked` and writes an `APP_ACCESS_REVOKED` audit
+event. While the status is `Revoked`, the app refuses that alumnus everywhere (session check,
+date-of-birth check and link redeem all return the same neutral "link expired" result), no Apex
+overwrites the status, and **Send App Link refuses** to create a new link. Re-inviting is a
+deliberate staff decision: change App Status from `Revoked` by hand first, then send a new link.

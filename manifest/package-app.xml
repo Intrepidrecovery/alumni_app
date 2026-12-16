@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!--
+  Intrepid Connect alumni app: ONLY the components this project created or changed.
+  Use this manifest (never the whole force-app tree) for any deploy to production; see README
+  "Deploying to production". The repo also holds retrieved reference copies of existing
+  production metadata (Alumni__c object and its other fields/list views/web links/compact layouts,
+  App_Audit_Event__c, the Intrepid Alumni Hub network and site); they are deliberately NOT listed.
+
+  Deliberately left out:
+  - Layout "Alumni__c-Alumni Layout": a production layout edited by this project (Send App Link
+    and Revoke app access actions, Alumni Check-Ins related list). Merge those three changes by
+    hand in production (or retrieve the production layout, apply them, then deploy that copy).
+  - CustomMetadata Alumni_App_Setting.Default: deploying the repo copy blanks Site_Base_Url__c and
+    Alert_Owner_Id__c. Create/maintain the record in Setup in each org (README).
+-->
+<Package xmlns="http://soap.sforce.com/2006/04/metadata">
+    <types>
+        <members>AlumniAppController</members>
+        <members>AlumniAppControllerTest</members>
+        <members>AlumniAppEndToEndTest</members>
+        <members>AlumniAppException</members>
+        <members>AlumniAppStatusRefreshTest</members>
+        <members>AlumniAuditService</members>
+        <members>AlumniAuditServiceTest</members>
+        <members>AlumniCtmSmsJob</members>
+        <members>AlumniCtmSmsSender</members>
+        <members>AlumniEmailSender</members>
+        <members>AlumniInviteInvocable</members>
+        <members>AlumniInviteInvocableTest</members>
+        <members>AlumniMessageSender</members>
+        <members>AlumniRevokeAccessInvocable</members>
+        <members>AlumniRevokeAccessInvocableTest</members>
+        <members>AlumniSessionService</members>
+        <members>AlumniSessionServiceTest</members>
+        <members>AlumniTokenService</members>
+        <members>AlumniTokenServiceTest</members>
+        <members>GuestAccessTest</members>
+        <name>ApexClass</name>
+    </types>
+    <types>
+        <members>Alumni_App_Session__c.Alumni__c</members>
+        <members>Alumni_App_Session__c.Expires_At__c</members>
+        <members>Alumni_App_Session__c.Identity_Verified__c</members>
+        <members>Alumni_App_Session__c.Last_Seen__c</members>
+        <members>Alumni_App_Session__c.Revoked__c</members>
+        <members>Alumni_App_Session__c.Token_Hash__c</members>
+        <members>Alumni_App_Setting__mdt.Alert_Owner_Id__c</members>
+        <members>Alumni_App_Setting__mdt.Site_Base_Url__c</members>
+        <members>Alumni_App_Setting__mdt.Sms_Enabled__c</members>
+        <members>Alumni_Check_In__c.Alumni_Day_Key__c</members>
+        <members>Alumni_Check_In__c.Alumni__c</members>
+        <members>Alumni_Check_In__c.Check_In_Date__c</members>
+        <members>Alumni_Check_In__c.Cravings__c</members>
+        <members>Alumni_Check_In__c.Mood__c</members>
+        <members>Alumni_Check_In__c.Note__c</members>
+        <members>Alumni_Check_In__c.Wants_Follow_Up__c</members>
+        <members>Alumni_Invite__c.Alumni__c</members>
+        <members>Alumni_Invite__c.Channel__c</members>
+        <members>Alumni_Invite__c.Expires_At__c</members>
+        <members>Alumni_Invite__c.Failed_Attempts__c</members>
+        <members>Alumni_Invite__c.Redeemed_At__c</members>
+        <members>Alumni_Invite__c.Status__c</members>
+        <members>Alumni_Invite__c.Token_Hash__c</members>
+        <members>Alumni__c.App_Alert_Unrouted__c</members>
+        <members>Alumni__c.App_Consent_Date__c</members>
+        <members>Alumni__c.App_Last_Check_In__c</members>
+        <members>Alumni__c.App_Reminder_Preference__c</members>
+        <members>Alumni__c.App_Sobriety_Date__c</members>
+        <members>Alumni__c.App_Status__c</members>
+        <members>Alumni__c.App_Verification_Needed__c</members>
+        <members>Alumni__c.First_App_Login__c</members>
+        <members>Alumni__c.Last_App_Login__c</members>
+        <members>Alumni__c.Last_Check_In_Mood__c</members>
+        <name>CustomField</name>
+    </types>
+    <types>
+        <members>Alumni_App_Session__c</members>
+        <members>Alumni_App_Setting__mdt</members>
+        <members>Alumni_Check_In__c</members>
+        <members>Alumni_Invite__c</members>
+        <name>CustomObject</name>
+    </types>
+    <types>
+        <members>Alumni_App</members>
+        <members>Alumni_App/Alumni_app_adoption</members>
+        <name>Dashboard</name>
+    </types>
+    <!-- New LWR site created by this project (Intrepid Connect, path /connect). Stays unpublished until the owner decides. -->
+    <types>
+        <members>site/Intrepid_Connect1</members>
+        <name>DigitalExperienceBundle</name>
+    </types>
+    <types>
+        <members>Intrepid_Connect1</members>
+        <name>DigitalExperienceConfig</name>
+    </types>
+    <types>
+        <members>Alumni_App_Status_Compute</members>
+        <members>Alumni_App_Status_Refresh</members>
+        <members>Revoke_Alumni_App_Access</members>
+        <members>Send_Alumni_App_Link</members>
+        <name>Flow</name>
+    </types>
+    <types>
+        <members>alumniCheckIn</members>
+        <members>alumniFirstRun</members>
+        <members>alumniHome</members>
+        <members>alumniIdentity</members>
+        <members>alumniSession</members>
+        <members>alumniShell</members>
+        <members>alumniStart</members>
+        <members>alumniTheme</members>
+        <name>LightningComponentBundle</name>
+    </types>
+    <types>
+        <members>Alumni__c.Alumni_App_Alert_not_routed</members>
+        <members>Alumni__c.Alumni_App_Invited_not_opened</members>
+        <members>Alumni__c.Alumni_App_Lapsing</members>
+        <members>Alumni__c.Alumni_App_Needs_manual_verification</members>
+        <members>Alumni__c.Alumni_App_Struggling</members>
+        <name>ListView</name>
+    </types>
+    <types>
+        <members>Intrepid Connect</members>
+        <name>Network</name>
+    </types>
+    <types>
+        <members>Alumni_App_Staff</members>
+        <name>PermissionSet</name>
+    </types>
+    <!-- Guest profile of the Intrepid Connect site. See README guest-profile prerequisites before deploying. -->
+    <types>
+        <members>Intrepid Connect Profile</members>
+        <name>Profile</name>
+    </types>
+    <types>
+        <members>Alumni__c.Revoke_App_Access</members>
+        <members>Alumni__c.Send_App_Link</members>
+        <name>QuickAction</name>
+    </types>
+    <types>
+        <members>Alumni_App</members>
+        <members>Alumni_App/Alumni_app_adoption</members>
+        <members>Alumni_App/Alumni_app_check_ins</members>
+        <members>Alumni_App/Alumni_app_struggling</members>
+        <name>Report</name>
+    </types>
+    <types>
+        <members>Intrepid_Connect</members>
+        <name>CustomSite</name>
+    </types>
+    <types>
+        <members>PoppinsFont</members>
+        <name>StaticResource</name>
+    </types>
+    <version>68.0</version>
+</Package>

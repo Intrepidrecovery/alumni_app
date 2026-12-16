@@ -185,3 +185,45 @@ PermissionSetAssignment WHERE AssigneeId = '005kI000000ZOWLQA4'`): exactly 1 row
 - That the LWCs call these Apex methods with the same arguments the tests use (covered only by
   Jest with mocked Apex).
 - **Screenshots**: none exist; none could be taken.
+
+## Final review fix wave (2026-12-16)
+
+Changed: staff "Revoke app access" action (flow `Revoke_Alumni_App_Access`, class
+`AlumniRevokeAccessInvocable`, quick action on the Alumni Layout); `App_Status__c = Revoked` is
+now refused by session validation, the date-of-birth check, link redeem and Send App Link, and no
+Apex overwrites it. New error code `SESSION_INVALID` (session failed validation, any cause, one
+identical result) vs `UNAVAILABLE` (temporary): `confirmIdentity`, `completeFirstRun` and
+`updateSobrietyDate` now return `{ ok, error }` instead of a Boolean (same six guest methods).
+Home keeps the session and offers a retry on `UNAVAILABLE`; check-in, first-run, verify and Home
+show the expired-link message on `SESSION_INVALID`; `/welcome` sends an unverified session to
+`/verify`. Same-day check-in resubmits keep the more severe mood and cravings, append the new
+note (`\nUpdate h:mm AM/PM MT: ...`, 2,000 characters in all) and keep a follow-up request;
+`Last_Check_In_Mood__c` follows the kept mood. An unexpected error during a concerning check-in
+still sets `App_Alert_Unrouted__c` after the rollback, and `CONTROLLER_ERROR` audits now carry the
+token-resolved alumni Id. Staff: check-ins read-only, invite Status/Expires/Failed Attempts
+read-only; Alumni Check-Ins related list on the layout; new report `Alumni app check-ins`;
+adoption report filters to Invited/Active/Lapsing/Inactive/Revoked (no blanks); dashboard is
+dynamic (logged-in user). `manifest/package-app.xml` and README "Deploying to production" added.
+
+Verified in `sbx` (production not touched):
+
+- `npx sfdx-lwc-jest`: 7 suites, 47 tests passed (12 of them fail against the previous LWC code).
+- `npx eslint force-app/main/default/lwc`: clean.
+- Dry-run then deploy of the changed components: deploy `0AfkI0000005cKoSAI` Succeeded; after
+  the pre-commit formatting, dry-run `0AfkI0000005cz7SAA` then deploy `0AfkI0000005VxeSAE`
+  Succeeded (the committed source is what is in `sbx`).
+- All app Apex tests (`AlumniAppControllerTest`, `AlumniAppEndToEndTest`,
+  `AlumniAppStatusRefreshTest`, `AlumniAuditServiceTest`, `AlumniInviteInvocableTest`,
+  `AlumniSessionServiceTest`, `AlumniTokenServiceTest`, `AlumniRevokeAccessInvocableTest`,
+  `GuestAccessTest`): run `707kI000000xFE3`, 127 ran, 127 passed; re-run on the formatted
+  source `707kI000000xW7n`, 127 ran, 127 passed. Guest still has class access
+  to `AlumniAppController` only.
+- Manifest dry-run against `sbx` (`--manifest manifest/package-app.xml --dry-run`): deploy
+  `0AfkI0000005byESAQ`, checkOnly, 123/123 components, 0 errors.
+
+Not verified: the Revoke app access action and the new related list/report/dashboard were not
+clicked through in the UI; folder sharing to the staff group is a manual post-deploy step.
+
+Tooling: `.prettierrc` now turns off embedded-language formatting for XML. Without it the
+pre-commit prettier run rewrote `<flow>Name</flow>` in the permission set to `<flow>Name;</flow>`
+(treated as embedded code), which broke the deploy.
