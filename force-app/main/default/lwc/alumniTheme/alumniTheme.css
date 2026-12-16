@@ -45,6 +45,8 @@
   --ir-ink-muted: #4f5f6d;
   --ir-border: #d5dde4;
   --ir-border-strong: #7a8b99;
+  --ir-on-navy: #ffffff;
+  --ir-on-navy-disabled: #9fb4c4; /* disabled text on navy, 4.37:1 (disabled is exempt) */
   --ir-danger: #b3261e;
   --ir-success: #2e6b3f;
   --ir-radius-sm: 4px;

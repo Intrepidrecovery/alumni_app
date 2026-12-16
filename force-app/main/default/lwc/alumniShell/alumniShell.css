@@ -68,6 +68,7 @@
   bottom: 0;
   background: var(--ir-surface);
   border-top: 1px solid var(--ir-border);
+  padding-bottom: max(0px, env(safe-area-inset-bottom));
   z-index: 10;
 }
 .nav--top {
