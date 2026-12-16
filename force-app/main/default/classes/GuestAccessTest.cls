@@ -292,4 +292,116 @@ private class GuestAccessTest {
       'guest must only reach Visualforce error pages; also has: ' + extra
     );
   }
+
+  // ---------- fix round 1: user permissions and setup-entity types ----------
+
+  private static final List<String> FORBIDDEN_USER_PERMS = new List<String>{
+    'PermissionsApiEnabled',
+    'PermissionsViewAllData',
+    'PermissionsModifyAllData',
+    'PermissionsRunFlow',
+    'PermissionsEditTask',
+    'PermissionsViewSetup'
+  };
+  private static final Set<String> ALLOWED_ENTITY_TYPES = new Set<String>{
+    'ApexClass',
+    'ApexPage',
+    'TabSet'
+  };
+
+  private static PermissionSet guestProfilePermissionSet(User guest) {
+    return [
+      SELECT
+        Id,
+        PermissionsApiEnabled,
+        PermissionsViewAllData,
+        PermissionsModifyAllData,
+        PermissionsRunFlow,
+        PermissionsEditTask,
+        PermissionsViewSetup
+      FROM PermissionSet
+      WHERE ProfileId = :guest.ProfileId
+      LIMIT 1
+    ];
+  }
+
+  /** Names of forbidden user permissions that are switched on. */
+  private static List<String> forbiddenPermsEnabled(PermissionSet ps) {
+    List<String> enabledPerms = new List<String>();
+    for (String perm : FORBIDDEN_USER_PERMS) {
+      if (ps.get(perm) == true) {
+        enabledPerms.add(perm);
+      }
+    }
+    return enabledPerms;
+  }
+
+  /** Setup-entity types outside the allowed set. */
+  private static Set<String> disallowedEntityTypes(Set<String> types) {
+    Set<String> extra = new Set<String>(types);
+    extra.removeAll(ALLOWED_ENTITY_TYPES);
+    return extra;
+  }
+
+  @IsTest
+  static void permissionChecks_catchWrongValues() {
+    // Proves the checks below would fail on a bad profile, not just pass on a good one.
+    PermissionSet bad = new PermissionSet(
+      PermissionsApiEnabled = true,
+      PermissionsRunFlow = true
+    );
+    Assert.areEqual(
+      new List<String>{ 'PermissionsApiEnabled', 'PermissionsRunFlow' },
+      forbiddenPermsEnabled(bad)
+    );
+    Assert.areEqual(
+      new Set<String>{ 'Flow', 'CustomPermission' },
+      disallowedEntityTypes(
+        new Set<String>{ 'ApexClass', 'Flow', 'CustomPermission', 'TabSet' }
+      )
+    );
+  }
+
+  @IsTest
+  static void guestProfile_hasNoPowerfulUserPermissions() {
+    User guest = guestUser();
+    List<String> enabledPerms = new List<String>();
+    enabledPerms.addAll(
+      forbiddenPermsEnabled(guestProfilePermissionSet(guest))
+    );
+    for (PermissionSetAssignment psa : [
+      SELECT
+        PermissionSet.PermissionsApiEnabled,
+        PermissionSet.PermissionsViewAllData,
+        PermissionSet.PermissionsModifyAllData,
+        PermissionSet.PermissionsRunFlow,
+        PermissionSet.PermissionsEditTask,
+        PermissionSet.PermissionsViewSetup
+      FROM PermissionSetAssignment
+      WHERE AssigneeId = :guest.Id
+    ]) {
+      enabledPerms.addAll(forbiddenPermsEnabled(psa.PermissionSet));
+    }
+    Assert.isTrue(
+      enabledPerms.isEmpty(),
+      'guest must not have: ' + enabledPerms
+    );
+  }
+
+  @IsTest
+  static void guestProfile_grantsOnlyClassPageAndAppEntities() {
+    Set<String> types = new Set<String>();
+    for (SetupEntityAccess sea : [
+      SELECT SetupEntityType
+      FROM SetupEntityAccess
+      WHERE ParentId IN :guestPermissionSetIds(guestUser())
+    ]) {
+      types.add(sea.SetupEntityType);
+    }
+    Set<String> extra = disallowedEntityTypes(types);
+    Assert.isTrue(
+      extra.isEmpty(),
+      'guest must only have Apex class, page and app access; also has: ' + extra
+    );
+  }
 }
