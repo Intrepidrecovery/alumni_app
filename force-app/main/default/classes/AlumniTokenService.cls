@@ -139,7 +139,8 @@ public without sharing class AlumniTokenService {
         return inv.Alumni__c;
     }
 
-    private static String resolveChannel(Alumni__c a, String channel) {
+    /** Resolves the channel exactly as createInvite will (explicit channel, else preference). Audits and throws like createInvite on refusal. */
+    public static String resolveChannel(Alumni__c a, String channel) {
         if (String.isNotBlank(channel)) {
             for (String c : CHANNELS) {
                 if (c.equalsIgnoreCase(channel.trim())) {

@@ -45,58 +45,70 @@ public without sharing class AlumniInviteInvocable {
         if (requests == null) {
             return out;
         }
-        if (requests.size() > MAX_BATCH) {
-            for (Request r : requests) {
-                out.add(fail(r.alumniId, 'Send at most ' + MAX_BATCH + ' links at a time. Select fewer alumni and try again.'));
-            }
-            return out;
-        }
-        String base = baseUrl();
         Set<Id> ids = new Set<Id>();
         for (Request r : requests) {
             if (r.alumniId != null) {
                 ids.add(r.alumniId);
             }
         }
+        if (ids.size() > MAX_BATCH) {
+            for (Request r : requests) {
+                out.add(fail(r.alumniId, 'Send at most ' + MAX_BATCH + ' links at a time. Select fewer alumni and try again.'));
+            }
+            return out;
+        }
+        String baseRaw = rawBaseUrl();
+        String base = validBaseUrl(baseRaw);
+        Set<Id> visible = visibleToRunningUser(ids);
         Map<Id, Alumni__c> byId = new Map<Id, Alumni__c>([
-            SELECT Id, Phone_Number__c, Alumni_Email__c, App_Status__c FROM Alumni__c WHERE Id IN :ids WITH SYSTEM_MODE
+            SELECT Id, Phone_Number__c, Alumni_Email__c, App_Status__c, SMS_Opt_Out__c, Preferred_Contact_Method__c
+            FROM Alumni__c WHERE Id IN :visible WITH SYSTEM_MODE
         ]);
         Map<Id, Alumni__c> toUpdate = new Map<Id, Alumni__c>();
+        Map<Id, Result> done = new Map<Id, Result>();
 
         for (Request r : requests) {
+            if (r.alumniId != null && done.containsKey(r.alumniId)) {
+                out.add(done.get(r.alumniId));
+                continue;
+            }
             Alumni__c a = byId.get(r.alumniId);
-            if (a == null) {
-                out.add(fail(r.alumniId, message('ALUMNI_NOT_FOUND')));
-                continue;
-            }
-            if (String.isBlank(base)) {
-                out.add(fail(a.Id, 'The site address is not set up yet, so links cannot be sent. Ask an administrator to set the Site Base URL.'));
-                continue;
-            }
             Result res = new Result();
-            res.alumniId = a.Id;
-            try {
-                String channel = normalizeChannel(r.channel);
-                String raw = AlumniTokenService.createInvite(a.Id, channel);
-                String used = [
-                    SELECT Channel__c FROM Alumni_Invite__c WHERE Token_Hash__c = :AlumniTokenService.hash(raw) WITH SYSTEM_MODE LIMIT 1
-                ].Channel__c;
-                String url = base + '/start#t=' + raw;
-                if (used == 'Manual') {
-                    res.manualLink = url;
-                } else {
-                    sender(used).send(a, used, url);
+            res.alumniId = r.alumniId;
+            if (a == null) {
+                res = fail(r.alumniId, message('ALUMNI_NOT_FOUND'));
+            } else if (base == null) {
+                res = fail(a.Id, String.isBlank(baseRaw)
+                    ? 'The site address is not set up yet, so links cannot be sent. Ask an administrator to set the Site Base URL.'
+                    : 'The site address is not valid (it must start with https:// and have no ? or #). Ask an administrator to fix the Site Base URL.');
+            } else {
+                try {
+                    String used = AlumniTokenService.resolveChannel(a, normalizeChannel(r.channel));
+                    if (used == 'SMS' && smsSenderOverride == null && !AlumniCtmSmsSender.isEnabled()) {
+                        throw new AlumniAppException('SMS_DISABLED');
+                    }
+                    String raw = AlumniTokenService.createInvite(a.Id, used);
+                    String url = base + '/start#t=' + raw;
+                    if (used == 'Manual') {
+                        res.manualLink = url;
+                    } else {
+                        sender(used).send(a, used, url);
+                    }
+                    res.success = true;
+                    res.channelUsed = used;
+                    res.message = used == 'Manual' ? 'Link created. Copy it now; it will not be shown again.'
+                        : (used == 'SMS' ? 'Text queued. Check the audit trail or CTM if it does not arrive.' : 'Link sent.');
+                    if (a.App_Status__c != 'Active') {
+                        toUpdate.put(a.Id, new Alumni__c(Id = a.Id, App_Status__c = 'Invited'));
+                    }
+                } catch (AlumniAppException e) {
+                    res = fail(a.Id, message(e.getMessage()));
+                } catch (Exception e) {
+                    res = fail(a.Id, message('UNKNOWN'));
                 }
-                res.success = true;
-                res.channelUsed = used;
-                res.message = used == 'Manual' ? 'Link created. Copy it now; it will not be shown again.' : 'Link sent.';
-                if (a.App_Status__c != 'Active') {
-                    toUpdate.put(a.Id, new Alumni__c(Id = a.Id, App_Status__c = 'Invited'));
-                }
-            } catch (AlumniAppException e) {
-                res.success = false;
-                res.message = message(e.getMessage());
-                res.manualLink = null;
+            }
+            if (r.alumniId != null) {
+                done.put(r.alumniId, res);
             }
             out.add(res);
         }
@@ -106,15 +118,42 @@ public without sharing class AlumniInviteInvocable {
         return out;
     }
 
-    private static String baseUrl() {
-        String u;
-        if (baseUrlOverridden) {
-            u = baseUrlOverride;
-        } else {
-            Alumni_App_Setting__mdt s = Alumni_App_Setting__mdt.getInstance('Default');
-            u = s == null ? null : s.Site_Base_Url__c;
+    /** Ids the running user can read (sharing and object access enforced); inaccessible or missing Ids are dropped. */
+    private static Set<Id> visibleToRunningUser(Set<Id> ids) {
+        Set<Id> ok = new Set<Id>();
+        if (ids.isEmpty()) {
+            return ok;
         }
-        return String.isBlank(u) ? null : u.trim().removeEnd('/');
+        try {
+            for (Alumni__c a : [SELECT Id FROM Alumni__c WHERE Id IN :ids WITH USER_MODE]) {
+                ok.add(a.Id);
+            }
+        } catch (QueryException e) {
+            // No read access to the object at all: nothing is visible.
+        }
+        return ok;
+    }
+
+    private static String rawBaseUrl() {
+        if (baseUrlOverridden) {
+            return baseUrlOverride;
+        }
+        Alumni_App_Setting__mdt s = Alumni_App_Setting__mdt.getInstance('Default');
+        return s == null ? null : s.Site_Base_Url__c;
+    }
+
+    /** https only, no whitespace, query or fragment; one trailing slash is stripped. Null when unusable. */
+    @TestVisible
+    private static String validBaseUrl(String u) {
+        if (String.isBlank(u)) {
+            return null;
+        }
+        String t = u.trim();
+        if (!t.toLowerCase().startsWith('https://') || t.length() <= 8 || t.contains('?') || t.contains('#')
+            || t.containsWhitespace()) {
+            return null;
+        }
+        return t.removeEnd('/');
     }
 
     /** Auto / blank means let AlumniTokenService pick from Preferred_Contact_Method__c. */
@@ -150,6 +189,7 @@ public without sharing class AlumniInviteInvocable {
             'ALUMNI_NOT_FOUND' => 'That record could not be found.',
             'SMS_DISABLED' => 'SMS is not enabled yet. Choose Email or Manual link.',
             'SMS_NOT_IMPLEMENTED' => 'SMS sending is not available. Choose Email or Manual link.',
+            'UNKNOWN' => 'The link could not be created.',
             'SEND_FAILED' => 'The message could not be sent. Try again or use Manual link.'
         };
         return m.containsKey(code) ? m.get(code) : 'The link could not be created.';

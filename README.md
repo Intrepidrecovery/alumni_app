@@ -24,3 +24,7 @@ Searched every Apex class, trigger and Flow retrieved from the `sbx` metadata co
 At API 68 in this org, plain Apex DML enforces field-level security regardless of `with`/`without
 sharing`. The guest user has no FLS on the app objects, so the alumni services use explicit
 `WITH SYSTEM_MODE` / `AccessLevel.SYSTEM_MODE`, scoped to the token-resolved record.
+
+## Dependencies
+
+The project requires the existing org class `CTMService` (present in sandbox and production, not in this repo). `AlumniCtmSmsJob` and `AlumniCtmSmsSender` call `CTMService.sendSms`, so the SMS code will not compile in an org (scratch org, CI validation) that lacks `CTMService`. It is deliberately not stubbed here. SMS stays disabled unless `Alumni_App_Setting__mdt.Default.Sms_Enabled__c` is checked.

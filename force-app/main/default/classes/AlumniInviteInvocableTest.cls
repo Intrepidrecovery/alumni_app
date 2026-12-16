@@ -97,6 +97,7 @@ private class AlumniInviteInvocableTest {
         Assert.isFalse(out[0].success);
         Assert.isTrue(out[0].message.contains('SMS is not enabled'), out[0].message);
         Assert.areEqual('Not invited', [SELECT App_Status__c FROM Alumni__c WHERE Id = :a.Id].App_Status__c);
+        Assert.areEqual(0, [SELECT COUNT() FROM Alumni_Invite__c WHERE Alumni__c = :a.Id], 'no orphan Pending invite');
     }
 
     @IsTest
@@ -169,7 +170,7 @@ private class AlumniInviteInvocableTest {
         useSenders();
         List<AlumniInviteInvocable.Request> reqs = new List<AlumniInviteInvocable.Request>();
         for (Integer i = 0; i < AlumniInviteInvocable.MAX_BATCH + 1; i++) {
-            reqs.add(req(null, null));
+            reqs.add(req(makeAlumnus('(303) 555-05' + String.valueOf(10 + i), null, false, null).Id, null));
         }
         List<AlumniInviteInvocable.Result> out = AlumniInviteInvocable.sendInvite(reqs);
         Assert.areEqual(reqs.size(), out.size());
@@ -217,6 +218,165 @@ private class AlumniInviteInvocableTest {
             code = e.getMessage();
         }
         Assert.areEqual('NO_CONTACT_METHOD', code);
+    }
+
+
+    private class BoomSender implements AlumniMessageSender {
+        public void send(Alumni__c alumnus, String channel, String url) {
+            throw new BoomException('boom');
+        }
+    }
+    private class BoomException extends Exception {}
+
+    private class FailingCtmMock implements HttpCalloutMock {
+        public HttpResponse respond(HttpRequest r) {
+            HttpResponse res = new HttpResponse();
+            res.setStatusCode(500);
+            res.setBody('error');
+            return res;
+        }
+    }
+
+    private static Integer auditCount(String type) {
+        return [SELECT COUNT() FROM App_Audit_Event__c WHERE Event_Type__c = :type WITH SYSTEM_MODE];
+    }
+
+    @IsTest
+    static void sendInvite_userWithoutAccessGetsErrorAndNoInvite() {
+        RecordingSender s = useSenders();
+        Alumni__c a = makeAlumnus('(303) 555-0401', 'n1@example.com', false, 'Email');
+        User u = new User(
+            Alias = 'noacc', Email = 'noacc@example.com', Username = 'noacc' + System.currentTimeMillis() + '@example.com.test',
+            LastName = 'NoAccess', EmailEncodingKey = 'UTF-8', LanguageLocaleKey = 'en_US', LocaleSidKey = 'en_US',
+            TimeZoneSidKey = 'America/Denver', ProfileId = [SELECT Id FROM Profile WHERE Name = 'Minimum Access - Salesforce' LIMIT 1].Id
+        );
+        insert u;
+        List<AlumniInviteInvocable.Result> out;
+        System.runAs(u) {
+            out = AlumniInviteInvocable.sendInvite(new List<AlumniInviteInvocable.Request>{ req(a.Id, 'Email') });
+        }
+        Assert.isFalse(out[0].success);
+        Assert.isTrue(out[0].message.contains('could not be found'), out[0].message);
+        Assert.areEqual(0, [SELECT COUNT() FROM Alumni_Invite__c WHERE Alumni__c = :a.Id]);
+        Assert.areEqual(0, s.urls.size());
+    }
+
+    @IsTest
+    static void sendInvite_nonExistentIdGetsNeutralError() {
+        useSenders();
+        Alumni__c a = makeAlumnus('(303) 555-0402', 'n2@example.com', false, 'Email');
+        Id missing = a.Id;
+        delete a;
+        List<AlumniInviteInvocable.Result> out = AlumniInviteInvocable.sendInvite(new List<AlumniInviteInvocable.Request>{ req(missing, null) });
+        Assert.isFalse(out[0].success);
+    }
+
+    @IsTest
+    static void sendInvite_smsReportsQueuedNotSent() {
+        AlumniInviteInvocable.setBaseUrlForTest('https://example.test/connect');
+        AlumniCtmSmsSender.smsEnabledOverride = true;
+        Test.setMock(HttpCalloutMock.class, new CtmMock());
+        Alumni__c a = makeAlumnus('(303) 555-0403', null, false, 'Text');
+        Test.startTest();
+        List<AlumniInviteInvocable.Result> out = AlumniInviteInvocable.sendInvite(new List<AlumniInviteInvocable.Request>{ req(a.Id, null) });
+        Test.stopTest();
+        Assert.isTrue(out[0].success, out[0].message);
+        Assert.areEqual('Text queued. Check the audit trail or CTM if it does not arrive.', out[0].message);
+        Assert.areEqual(1, auditCount('ALUMNI_APP_INVITE_SMS_SENT'), 'queued job ran and audited');
+    }
+
+    @IsTest
+    static void job_success_auditsSentAfterSend() {
+        Test.setMock(HttpCalloutMock.class, new CtmMock());
+        Alumni__c a = makeAlumnus('(303) 555-0404', null, false, 'Text');
+        Test.startTest();
+        new AlumniCtmSmsJob(a.Id, a.Phone_Number__c, 'Your Intrepid Connect link: https://x/start#t=abc').execute(null);
+        Test.stopTest();
+        Assert.areEqual(1, auditCount('ALUMNI_APP_INVITE_SMS_SENT'));
+        Assert.areEqual(0, auditCount('ALUMNI_APP_INVITE_SMS_FAILED'));
+    }
+
+    @IsTest
+    static void job_failure_revokesPendingInviteAndAudits() {
+        AlumniInviteInvocable.setBaseUrlForTest('https://example.test/connect');
+        Alumni__c a = makeAlumnus('(303) 555-0405', null, false, 'Text');
+        AlumniTokenService.createInvite(a.Id, 'SMS');
+        Test.setMock(HttpCalloutMock.class, new FailingCtmMock());
+        Test.startTest();
+        new AlumniCtmSmsJob(a.Id, a.Phone_Number__c, 'Your Intrepid Connect link: https://x/start#t=abc').execute(null);
+        Test.stopTest();
+        Assert.areEqual('Revoked', [SELECT Status__c FROM Alumni_Invite__c WHERE Alumni__c = :a.Id].Status__c);
+        Assert.areEqual(1, auditCount('ALUMNI_APP_INVITE_SMS_FAILED'));
+        Assert.areEqual(0, auditCount('ALUMNI_APP_INVITE_SMS_SENT'));
+    }
+
+    @IsTest
+    static void job_optedOutAtSendTime_skipsAndRevokes() {
+        Alumni__c a = makeAlumnus('(303) 555-0406', null, false, 'Text');
+        AlumniTokenService.createInvite(a.Id, 'SMS');
+        a.SMS_Opt_Out__c = true;
+        update a;
+        Test.setMock(HttpCalloutMock.class, new CtmMock());
+        ctmCalls = 0;
+        Test.startTest();
+        new AlumniCtmSmsJob(a.Id, a.Phone_Number__c, 'Your Intrepid Connect link: https://x/start#t=abc').execute(null);
+        Test.stopTest();
+        Assert.areEqual(0, ctmCalls, 'no CTM call');
+        Assert.areEqual(1, auditCount('ALUMNI_APP_INVITE_SMS_SKIPPED'));
+        Assert.areEqual('Revoked', [SELECT Status__c FROM Alumni_Invite__c WHERE Alumni__c = :a.Id].Status__c);
+    }
+
+    @IsTest
+    static void sendInvite_duplicateIdsCountOnceAndCreateOneInvite() {
+        RecordingSender s = useSenders();
+        Alumni__c a = makeAlumnus('(303) 555-0407', 'd1@example.com', false, 'Email');
+        List<AlumniInviteInvocable.Request> reqs = new List<AlumniInviteInvocable.Request>();
+        for (Integer i = 0; i < AlumniInviteInvocable.MAX_BATCH + 2; i++) {
+            reqs.add(req(a.Id, 'Email'));
+        }
+        List<AlumniInviteInvocable.Result> out = AlumniInviteInvocable.sendInvite(reqs);
+        Assert.areEqual(reqs.size(), out.size());
+        Assert.isTrue(out[0].success, out[0].message);
+        Assert.areEqual(1, s.urls.size(), 'one send');
+        Assert.areEqual(1, [SELECT COUNT() FROM Alumni_Invite__c WHERE Alumni__c = :a.Id AND Status__c = 'Pending']);
+        Assert.areEqual(1, [SELECT COUNT() FROM Alumni_Invite__c WHERE Alumni__c = :a.Id]);
+    }
+
+    @IsTest
+    static void sendInvite_unexpectedExceptionIsPerRecordNotWholeBatch() {
+        AlumniInviteInvocable.setBaseUrlForTest('https://example.test/connect');
+        AlumniInviteInvocable.emailSenderOverride = new BoomSender();
+        Alumni__c a = makeAlumnus('(303) 555-0408', 'x1@example.com', false, 'Email');
+        Alumni__c b = makeAlumnus(null, null, false, null);
+        List<AlumniInviteInvocable.Result> out = AlumniInviteInvocable.sendInvite(new List<AlumniInviteInvocable.Request>{
+            req(a.Id, 'Email'), req(b.Id, 'Manual')
+        });
+        Assert.isFalse(out[0].success);
+        Assert.areEqual('The link could not be created.', out[0].message);
+        Assert.isTrue(out[1].success, 'second record still processed');
+    }
+
+    @IsTest
+    static void sendInvite_insecureOrMalformedBaseUrlIsRefused() {
+        RecordingSender s = useSenders();
+        Alumni__c a = makeAlumnus('(303) 555-0409', 'u1@example.com', false, 'Email');
+        for (String bad : new List<String>{ 'http://example.test/connect', 'https://example.test/c?x=1', 'https://example.test/c#f', 'https://', 'ftp://a.b', 'https://a b.test' }) {
+            AlumniInviteInvocable.setBaseUrlForTest(bad);
+            List<AlumniInviteInvocable.Result> out = AlumniInviteInvocable.sendInvite(new List<AlumniInviteInvocable.Request>{ req(a.Id, 'Email') });
+            Assert.isFalse(out[0].success, bad);
+            Assert.isTrue(out[0].message.contains('not valid'), bad + ': ' + out[0].message);
+        }
+        Assert.areEqual(0, [SELECT COUNT() FROM Alumni_Invite__c WHERE Alumni__c = :a.Id]);
+        Assert.areEqual(0, s.urls.size());
+    }
+
+    @IsTest
+    static void sendInvite_baseUrlTrailingSlashStripped() {
+        RecordingSender s = useSenders();
+        AlumniInviteInvocable.setBaseUrlForTest('  https://example.test/connect/ ');
+        Alumni__c a = makeAlumnus('(303) 555-0410', 'u2@example.com', false, 'Email');
+        AlumniInviteInvocable.sendInvite(new List<AlumniInviteInvocable.Request>{ req(a.Id, 'Email') });
+        Assert.isTrue(s.urls[0].startsWith('https://example.test/connect/start#t='), s.urls[0]);
     }
 
     @IsTest
