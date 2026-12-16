@@ -2,7 +2,9 @@ import { LightningElement } from "lwc";
 import submitCheckIn from "@salesforce/apex/AlumniAppController.submitCheckIn";
 import {
   getToken,
+  clearSession,
   isVerified,
+  isSessionInvalid,
   navigate,
   sitePath,
   LINK_EXPIRED_MESSAGE
@@ -18,10 +20,12 @@ const MOODS = [
 ];
 const CRAVINGS = ["None", "Mild", "Moderate", "High"];
 const NOTE_MAX = 2000;
-// Says plainly that nothing reached the coordinator, and covers an expired session (the server
-// returns the same UNAVAILABLE for both, so the client cannot tell them apart).
+// Says plainly that nothing reached the coordinator. Used for UNAVAILABLE (temporary failure)
+// and network errors; the server returns SESSION_INVALID when the link itself has expired.
 const SAVE_FAILED_MESSAGE =
   "We couldn't save your check-in, so your coordinator hasn't seen it yet. Please try again. If it keeps failing, your link may have expired; ask your coordinator for a new one. Need help now? Call or text 988.";
+const SESSION_EXPIRED_SAVE_MESSAGE =
+  "We couldn't save your check-in, so your coordinator hasn't seen it yet. Your link has expired. Please ask your coordinator for a new one. Need help now? Call or text 988.";
 
 /** Daily check-in: mood, cravings, optional note, follow-up request, then confirmation. */
 export default class AlumniCheckIn extends LightningElement {
@@ -158,7 +162,12 @@ export default class AlumniCheckIn extends LightningElement {
     if (!result || result.ok !== true) {
       // Keep the form and every answer so the same check-in can be sent again.
       this.failed = true;
-      this.error = SAVE_FAILED_MESSAGE;
+      if (isSessionInvalid(result)) {
+        clearSession();
+        this.error = SESSION_EXPIRED_SAVE_MESSAGE;
+      } else {
+        this.error = SAVE_FAILED_MESSAGE;
+      }
       return;
     }
     this.failed = false;

@@ -218,4 +218,23 @@ describe("c-alumni-check-in", () => {
     expect(navigate).toHaveBeenCalledWith("/verify");
     expect(getToken()).toBe("sess-1");
   });
+
+  it("alumniCheckIn says the link has expired on SESSION_INVALID and keeps the answers and 988", async () => {
+    submitCheckIn.mockResolvedValue({
+      ok: false,
+      showSupport: true,
+      error: "SESSION_INVALID"
+    });
+    const el = build();
+    await flush();
+    await fillAndSubmit(el, "Struggling", "High", "Hard day");
+    const err = q(el, '[data-id="error"]').textContent;
+    expect(err).toContain("Your link has expired.");
+    expect(err).toContain("ask your coordinator for a new one");
+    expect(err).toContain("988");
+    expect(err).not.toBe(SAVE_FAILED);
+    expect(q(el, '[data-id="support"]')).not.toBeNull();
+    expect(q(el, '[data-id="note"]').value).toBe("Hard day");
+    expect(getToken()).toBeNull();
+  });
 });

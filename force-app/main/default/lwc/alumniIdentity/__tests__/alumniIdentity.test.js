@@ -1,7 +1,13 @@
 import { createElement } from "lwc";
 import AlumniIdentity from "c/alumniIdentity";
 import confirmIdentity from "@salesforce/apex/AlumniAppController.confirmIdentity";
-import { navigate, setToken, isVerified, clearSession } from "c/alumniSession";
+import {
+  navigate,
+  setToken,
+  getToken,
+  isVerified,
+  clearSession
+} from "c/alumniSession";
 
 jest.mock(
   "@salesforce/apex/AlumniAppController.confirmIdentity",
@@ -66,7 +72,7 @@ describe("c-alumni-identity", () => {
   });
 
   it("sends an ISO date and shows neutral text on failure", async () => {
-    confirmIdentity.mockResolvedValue(false);
+    confirmIdentity.mockResolvedValue({ ok: false, error: "NOT_CONFIRMED" });
     const el = build();
     await flush();
     setField(el, "month", "4");
@@ -90,7 +96,7 @@ describe("c-alumni-identity", () => {
   });
 
   it("shows the contact-your-coordinator message after five failures", async () => {
-    confirmIdentity.mockResolvedValue(false);
+    confirmIdentity.mockResolvedValue({ ok: false, error: "NOT_CONFIRMED" });
     const el = build();
     await flush();
     setField(el, "month", "4");
@@ -112,7 +118,7 @@ describe("c-alumni-identity", () => {
 
   it("goes to first-run after success when first run is pending", async () => {
     window.sessionStorage.setItem("intrepidConnect.needsFirstRun", "1");
-    confirmIdentity.mockResolvedValue(true);
+    confirmIdentity.mockResolvedValue({ ok: true, error: null });
     const el = build();
     await flush();
     setField(el, "month", "12");
@@ -123,5 +129,44 @@ describe("c-alumni-identity", () => {
     await flush();
     expect(navigate).toHaveBeenCalledWith("/welcome");
     expect(isVerified()).toBe(true);
+  });
+
+  async function submitDate(el) {
+    setField(el, "month", "4");
+    setField(el, "day", "2");
+    setField(el, "year", "1990");
+    await flush();
+    el.shadowRoot.querySelector('[data-id="submit"]').click();
+    await flush();
+  }
+
+  it("shows the expired-link message and clears the session on SESSION_INVALID", async () => {
+    confirmIdentity.mockResolvedValue({ ok: false, error: "SESSION_INVALID" });
+    const el = build();
+    await flush();
+    await submitDate(el);
+    expect(
+      el.shadowRoot.querySelector('[data-id="message"]').textContent
+    ).toContain("This link has expired or isn't valid.");
+    expect(el.shadowRoot.querySelector('[data-id="error"]')).toBeNull();
+    expect(getToken()).toBeNull();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("asks to try again on UNAVAILABLE without counting an attempt or clearing the session", async () => {
+    confirmIdentity.mockResolvedValue({ ok: false, error: "UNAVAILABLE" });
+    const el = build();
+    await flush();
+    for (let i = 0; i < 5; i++) {
+      // eslint-disable-next-line no-await-in-loop
+      await submitDate(el);
+    }
+    expect(
+      el.shadowRoot.querySelector('[data-id="error"]').textContent
+    ).toContain("Something went wrong on our side.");
+    expect(el.shadowRoot.querySelector('[data-id="submit"]').disabled).toBe(
+      false
+    );
+    expect(getToken()).toBe("sess-1");
   });
 });

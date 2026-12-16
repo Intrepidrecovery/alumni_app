@@ -136,7 +136,7 @@ private class GuestAccessTest {
     AlumniAppController.SessionResult s = AlumniAppController.redeemLink(link);
     Assert.isTrue(s.ok);
     Assert.isTrue(
-      AlumniAppController.confirmIdentity(s.sessionToken, a.Patient_DOB__c)
+      AlumniAppController.confirmIdentity(s.sessionToken, a.Patient_DOB__c).ok
     );
     Assert.isTrue(
       AlumniAppController.submitCheckIn(

@@ -2,6 +2,9 @@ import { LightningElement } from "lwc";
 import completeFirstRun from "@salesforce/apex/AlumniAppController.completeFirstRun";
 import {
   getToken,
+  clearSession,
+  isVerified,
+  isSessionInvalid,
   setNeedsFirstRun,
   navigate,
   LINK_EXPIRED_MESSAGE,
@@ -33,6 +36,11 @@ export default class AlumniFirstRun extends LightningElement {
 
   connectedCallback() {
     this.noSession = !getToken();
+    if (!this.noSession && !isVerified()) {
+      // Unverified session (for example Back from /verify): finish the identity check first,
+      // rather than call Apex, which would refuse and lose the single-use link's session.
+      navigate("/verify");
+    }
   }
 
   get reminderOptions() {
@@ -84,9 +92,9 @@ export default class AlumniFirstRun extends LightningElement {
     }
     this.submitting = true;
     this.error = "";
-    let ok = false;
+    let result = null;
     try {
-      ok = await completeFirstRun({
+      result = await completeFirstRun({
         sessionToken: getToken(),
         sobrietyDate: this.sobrietyDate || null,
         consent: this.consent === true,
@@ -98,9 +106,14 @@ export default class AlumniFirstRun extends LightningElement {
       return;
     }
     this.submitting = false;
-    if (ok === true) {
+    if (result && result.ok === true) {
       setNeedsFirstRun(false);
       navigate("/home");
+      return;
+    }
+    if (isSessionInvalid(result)) {
+      clearSession();
+      this.noSession = true;
       return;
     }
     this.error =

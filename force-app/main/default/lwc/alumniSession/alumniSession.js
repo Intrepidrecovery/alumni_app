@@ -126,6 +126,18 @@ export function takeFragmentToken() {
   return token ? token.trim() : "";
 }
 
+/**
+ * Apex error code returned only when the session token fails validation (unknown, expired,
+ * revoked or not yet verified; the server makes these indistinguishable). Any other failure
+ * (UNAVAILABLE) is temporary: keep the session and offer a retry.
+ */
+export const SESSION_INVALID = "SESSION_INVALID";
+
+/** True when an Apex result says the session is gone (not a temporary failure). */
+export function isSessionInvalid(result) {
+  return !!result && result.error === SESSION_INVALID;
+}
+
 export const LINK_EXPIRED_MESSAGE =
   "This link has expired or isn't valid. Please ask your coordinator for a new one.";
 export const TRY_AGAIN_MESSAGE =

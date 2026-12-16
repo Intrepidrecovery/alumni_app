@@ -17,7 +17,7 @@ private class AlumniAppControllerTest {
   private static String signIn(Alumni__c a) {
     String session = redeemOnly(a);
     Assert.isTrue(
-      AlumniAppController.confirmIdentity(session, DOB),
+      AlumniAppController.confirmIdentity(session, DOB).ok,
       'identity confirmed'
     );
     return session;
@@ -163,7 +163,8 @@ private class AlumniAppControllerTest {
     Alumni__c a = makeAlumnus('Riley', null);
     String session = redeemOnly(a);
 
-    Boolean ok = AlumniAppController.confirmIdentity(session, DOB.addDays(1));
+    Boolean ok = AlumniAppController.confirmIdentity(session, DOB.addDays(1))
+      .ok;
 
     Assert.isFalse(ok);
     Assert.areEqual(1, auditCount('ALUMNI_APP_IDENTITY_FAILED'));
@@ -176,8 +177,8 @@ private class AlumniAppControllerTest {
 
   @IsTest
   static void confirmIdentity_unknownSessionReturnsFalseWithoutThrowing() {
-    Assert.isFalse(AlumniAppController.confirmIdentity('nope', DOB));
-    Assert.isFalse(AlumniAppController.confirmIdentity(null, null));
+    Assert.isFalse(AlumniAppController.confirmIdentity('nope', DOB).ok);
+    Assert.isFalse(AlumniAppController.confirmIdentity(null, null).ok);
     Assert.areEqual(2, auditCount('ALUMNI_APP_SESSION_INVALID'));
   }
 
@@ -187,7 +188,7 @@ private class AlumniAppControllerTest {
     insert a;
     String session = redeemOnly(a);
 
-    Assert.isFalse(AlumniAppController.confirmIdentity(session, DOB));
+    Assert.isFalse(AlumniAppController.confirmIdentity(session, DOB).ok);
     Assert.isTrue(
       [SELECT App_Verification_Needed__c FROM Alumni__c WHERE Id = :a.Id]
       .App_Verification_Needed__c
@@ -205,11 +206,12 @@ private class AlumniAppControllerTest {
     Date mine = denverToday().addDays(-40);
 
     Boolean ok = AlumniAppController.completeFirstRun(
-      session,
-      mine,
-      true,
-      'Email'
-    );
+        session,
+        mine,
+        true,
+        'Email'
+      )
+      .ok;
 
     Assert.isTrue(ok);
     Alumni__c after = [
@@ -235,30 +237,34 @@ private class AlumniAppControllerTest {
 
     Assert.isFalse(
       AlumniAppController.completeFirstRun(
-        session,
-        denverToday(),
-        false,
-        'None'
-      )
+          session,
+          denverToday(),
+          false,
+          'None'
+        )
+        .ok
     );
     Assert.isFalse(
       AlumniAppController.completeFirstRun(
-        session,
-        denverToday().addDays(1),
-        true,
-        'None'
-      )
+          session,
+          denverToday().addDays(1),
+          true,
+          'None'
+        )
+        .ok
     );
     Assert.isFalse(
       AlumniAppController.completeFirstRun(
-        session,
-        denverToday(),
-        true,
-        'Carrier pigeon'
-      )
+          session,
+          denverToday(),
+          true,
+          'Carrier pigeon'
+        )
+        .ok
     );
     Assert.isFalse(
       AlumniAppController.completeFirstRun('nope', denverToday(), true, 'None')
+        .ok
     );
 
     Alumni__c after = [
@@ -276,7 +282,7 @@ private class AlumniAppControllerTest {
     String session = signIn(a);
 
     Assert.isTrue(
-      AlumniAppController.completeFirstRun(session, null, true, null)
+      AlumniAppController.completeFirstRun(session, null, true, null).ok
     );
     Alumni__c after = [
       SELECT App_Sobriety_Date__c, App_Reminder_Preference__c
@@ -296,7 +302,7 @@ private class AlumniAppControllerTest {
     update new Alumni__c(Id = a.Id, Sobriety_Date__c = staffDate);
     String session = signIn(a);
     Assert.isTrue(
-      AlumniAppController.completeFirstRun(session, null, true, 'Email')
+      AlumniAppController.completeFirstRun(session, null, true, 'Email').ok
     );
     Datetime consentBefore = [
       SELECT App_Consent_Date__c
@@ -306,7 +312,7 @@ private class AlumniAppControllerTest {
     .App_Consent_Date__c;
     Date mine = denverToday().addDays(-87);
 
-    Boolean ok = AlumniAppController.updateSobrietyDate(session, mine);
+    Boolean ok = AlumniAppController.updateSobrietyDate(session, mine).ok;
 
     Assert.isTrue(ok);
     Alumni__c after = [
@@ -345,14 +351,16 @@ private class AlumniAppControllerTest {
 
     Assert.isFalse(
       AlumniAppController.updateSobrietyDate(session, denverToday().addDays(1))
+        .ok
     );
     Assert.isFalse(
       AlumniAppController.updateSobrietyDate(
-        session,
-        denverToday().addYears(-101)
-      )
+          session,
+          denverToday().addYears(-101)
+        )
+        .ok
     );
-    Assert.isFalse(AlumniAppController.updateSobrietyDate(session, null));
+    Assert.isFalse(AlumniAppController.updateSobrietyDate(session, null).ok);
 
     Assert.isNull(
       [SELECT App_Sobriety_Date__c FROM Alumni__c WHERE Id = :a.Id]
@@ -371,11 +379,13 @@ private class AlumniAppControllerTest {
     String unverified = redeemOnly(a);
 
     Assert.isFalse(
-      AlumniAppController.updateSobrietyDate('nope', denverToday())
+      AlumniAppController.updateSobrietyDate('nope', denverToday()).ok
     );
-    Assert.isFalse(AlumniAppController.updateSobrietyDate(null, denverToday()));
     Assert.isFalse(
-      AlumniAppController.updateSobrietyDate(unverified, denverToday())
+      AlumniAppController.updateSobrietyDate(null, denverToday()).ok
+    );
+    Assert.isFalse(
+      AlumniAppController.updateSobrietyDate(unverified, denverToday()).ok
     );
 
     Assert.isNull(
@@ -389,14 +399,15 @@ private class AlumniAppControllerTest {
     Alumni__c a = makeAlumnus('Riley', null);
     String session = signIn(a);
     Assert.isTrue(
-      AlumniAppController.completeFirstRun(session, null, true, 'Text')
+      AlumniAppController.completeFirstRun(session, null, true, 'Text').ok
     );
 
     Assert.isTrue(
       AlumniAppController.updateSobrietyDate(
-        session,
-        denverToday().addDays(-10)
-      )
+          session,
+          denverToday().addDays(-10)
+        )
+        .ok
     );
 
     Assert.areEqual(
@@ -441,7 +452,7 @@ private class AlumniAppControllerTest {
       AlumniAppController.HomeData h = AlumniAppController.getHome(t);
       Assert.isFalse(h.ok);
       Assert.isNull(h.firstName);
-      Assert.areEqual(AlumniAppController.SESSION_ERROR, h.error);
+      Assert.areEqual(AlumniAppController.SESSION_INVALID, h.error);
       shapes.add(JSON.serialize(h));
     }
     Assert.areEqual(1, shapes.size());
@@ -554,9 +565,17 @@ private class AlumniAppControllerTest {
       WHERE Alumni__c = :a.Id
     ];
     Assert.areEqual(1, rows.size(), 'second submit updates the same day row');
-    Assert.areEqual('Great', rows[0].Mood__c);
-    Assert.areEqual('Mild', rows[0].Cravings__c);
-    Assert.areEqual('second', rows[0].Note__c);
+    Assert.areEqual(
+      'Good',
+      rows[0].Mood__c,
+      'more severe mood of the day kept'
+    );
+    Assert.areEqual('Mild', rows[0].Cravings__c, 'more severe cravings kept');
+    Assert.isTrue(
+      rows[0].Note__c.startsWith('first\nUpdate '),
+      rows[0].Note__c
+    );
+    Assert.isTrue(rows[0].Note__c.endsWith(' MT: second'), rows[0].Note__c);
     Assert.isTrue(rows[0].Wants_Follow_Up__c);
     Assert.areEqual(denverToday(), rows[0].Check_In_Date__c);
     Assert.areEqual(
@@ -790,8 +809,13 @@ private class AlumniAppControllerTest {
       bad.showSupport,
       'crisis info still shown from what was typed'
     );
-    Assert.areEqual(AlumniAppController.SESSION_ERROR, bad.error);
+    Assert.areEqual(AlumniAppController.SESSION_INVALID, bad.error);
     Assert.isFalse(badMood.ok);
+    Assert.areEqual(
+      AlumniAppController.SESSION_ERROR,
+      badMood.error,
+      'refused input is not a session problem'
+    );
     Assert.isFalse(badMood.showSupport);
     Assert.isFalse(noCravings.ok);
     Assert.areEqual(0, [SELECT COUNT() FROM Alumni_Check_In__c]);
@@ -830,14 +854,17 @@ private class AlumniAppControllerTest {
         link
       );
       Assert.isTrue(s.ok);
-      Assert.isTrue(AlumniAppController.confirmIdentity(s.sessionToken, DOB));
+      Assert.isTrue(
+        AlumniAppController.confirmIdentity(s.sessionToken, DOB).ok
+      );
       Assert.isTrue(
         AlumniAppController.completeFirstRun(
-          s.sessionToken,
-          denverToday().addDays(-100),
-          true,
-          'Text'
-        )
+            s.sessionToken,
+            denverToday().addDays(-100),
+            true,
+            'Text'
+          )
+          .ok
       );
       r = AlumniAppController.submitCheckIn(
         s.sessionToken,
@@ -1043,6 +1070,45 @@ private class AlumniAppControllerTest {
     );
     Assert.areEqual(0, [SELECT COUNT() FROM Task WHERE WhatId = :a.Id]);
     Assert.areEqual(1, auditCount('ALUMNI_APP_CONTROLLER_ERROR'));
+    App_Audit_Event__c err = [
+      SELECT Metadata_JSON__c
+      FROM App_Audit_Event__c
+      WHERE Event_Type__c = 'ALUMNI_APP_CONTROLLER_ERROR'
+      WITH SYSTEM_MODE
+    ];
+    Assert.isTrue(
+      err.Metadata_JSON__c.contains(String.valueOf(a.Id)),
+      'token-resolved alumni Id in the audit: ' + err.Metadata_JSON__c
+    );
+    Assert.isTrue(
+      [SELECT App_Alert_Unrouted__c FROM Alumni__c WHERE Id = :a.Id]
+      .App_Alert_Unrouted__c,
+      'concerning answers still reach staff after the rollback'
+    );
+    Assert.areEqual(1, auditCount('ALUMNI_APP_ALERT_UNROUTED'));
+  }
+
+  @IsTest
+  static void submitCheckIn_unexpectedErrorOnCalmDayDoesNotFlag() {
+    Alumni__c a = makeAlumnus('Riley', null);
+    String session = signIn(a);
+    AlumniAppController.forceUnexpectedError = true;
+
+    AlumniAppController.CheckInResult r = AlumniAppController.submitCheckIn(
+      session,
+      'Good',
+      'None',
+      null,
+      false
+    );
+
+    Assert.isFalse(r.ok);
+    Assert.areEqual(AlumniAppController.SESSION_ERROR, r.error);
+    Assert.isFalse(
+      [SELECT App_Alert_Unrouted__c FROM Alumni__c WHERE Id = :a.Id]
+      .App_Alert_Unrouted__c
+    );
+    Assert.areEqual(0, auditCount('ALUMNI_APP_ALERT_UNROUTED'));
   }
 
   @IsTest
@@ -1125,7 +1191,7 @@ private class AlumniAppControllerTest {
     String session = signIn(a);
 
     Assert.isTrue(
-      AlumniAppController.completeFirstRun(session, null, true, 'Email')
+      AlumniAppController.completeFirstRun(session, null, true, 'Email').ok
     );
     Assert.areEqual(
       original,
@@ -1141,12 +1207,271 @@ private class AlumniAppControllerTest {
     String session = signIn(a);
 
     Assert.isTrue(
-      AlumniAppController.completeFirstRun(session, null, true, 'Text')
+      AlumniAppController.completeFirstRun(session, null, true, 'Text').ok
     );
     Assert.areEqual(
       'None',
       [SELECT App_Reminder_Preference__c FROM Alumni__c WHERE Id = :a.Id]
       .App_Reminder_Preference__c
+    );
+  }
+
+  // ---------- final review fixes: same-day merge ----------
+
+  private static Alumni_Check_In__c todayRow(Id alumniId) {
+    return [
+      SELECT Mood__c, Cravings__c, Note__c, Wants_Follow_Up__c
+      FROM Alumni_Check_In__c
+      WHERE Alumni__c = :alumniId
+    ];
+  }
+
+  @IsTest
+  static void submitCheckIn_sameDayKeepsMoreSevereAnswersAndFollowUp() {
+    Alumni__c a = makeAlumnus('Riley', null);
+    String session = signIn(a);
+
+    AlumniAppController.submitCheckIn(
+      session,
+      'Struggling',
+      'High',
+      'hard morning',
+      true
+    );
+    AlumniAppController.CheckInResult r = AlumniAppController.submitCheckIn(
+      session,
+      'Great',
+      'None',
+      null,
+      false
+    );
+
+    Assert.isTrue(r.ok);
+    Assert.isFalse(r.showSupport, 'support follows the answers just given');
+    Alumni_Check_In__c row = todayRow(a.Id);
+    Assert.areEqual('Struggling', row.Mood__c);
+    Assert.areEqual('High', row.Cravings__c);
+    Assert.areEqual('hard morning', row.Note__c, 'blank note keeps the old');
+    Assert.isTrue(row.Wants_Follow_Up__c, 'follow-up request kept');
+    Assert.areEqual(
+      'Struggling',
+      [SELECT Last_Check_In_Mood__c FROM Alumni__c WHERE Id = :a.Id]
+      .Last_Check_In_Mood__c,
+      'roll-up follows the kept mood'
+    );
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Task WHERE WhatId = :a.Id],
+      'no second alert'
+    );
+
+    // A later, worse answer replaces the kept one.
+    AlumniAppController.submitCheckIn(
+      session,
+      'Need support',
+      'Moderate',
+      null,
+      false
+    );
+    row = todayRow(a.Id);
+    Assert.areEqual('Need support', row.Mood__c);
+    Assert.areEqual('High', row.Cravings__c);
+    Assert.areEqual(
+      'Need support',
+      [SELECT Last_Check_In_Mood__c FROM Alumni__c WHERE Id = :a.Id]
+      .Last_Check_In_Mood__c
+    );
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Task WHERE WhatId = :a.Id],
+      'alert still deduped per day'
+    );
+  }
+
+  @IsTest
+  static void submitCheckIn_sameDayAppendsNoteWithinLimit() {
+    Alumni__c a = makeAlumnus('Riley', null);
+    String session = signIn(a);
+    String first = 'a'.repeat(1990);
+
+    AlumniAppController.submitCheckIn(session, 'Okay', 'None', first, false);
+    AlumniAppController.submitCheckIn(
+      session,
+      'Okay',
+      'None',
+      'second <b>plain</b>',
+      false
+    );
+    AlumniAppController.submitCheckIn(
+      session,
+      'Okay',
+      'None',
+      'second <b>plain</b>',
+      false
+    );
+
+    String note = todayRow(a.Id).Note__c;
+    Assert.areEqual(AlumniAppController.NOTE_MAX, note.length(), 'capped');
+    Assert.isTrue(note.startsWith(first), 'earlier note kept whole');
+    Assert.isTrue(note.substring(1990).startsWith('\nUpdate '), note);
+  }
+
+  @IsTest
+  static void appendNote_andMoreSevere_rules() {
+    Datetime at = Datetime.newInstanceGmt(2026, 12, 16, 22, 5, 0); // 3:05 PM MT
+    Assert.areEqual(
+      'one\nUpdate 3:05 PM MT: two',
+      AlumniAppController.appendNote('one', 'two', at)
+    );
+    Assert.areEqual('one', AlumniAppController.appendNote('one', null, at));
+    Assert.areEqual('two', AlumniAppController.appendNote(null, 'two', at));
+    Assert.areEqual(
+      'one\nUpdate 3:05 PM MT: two',
+      AlumniAppController.appendNote('one\nUpdate 3:05 PM MT: two', 'two', at),
+      'a retried note is not appended twice'
+    );
+    List<String> moods = new List<String>{
+      'Great',
+      'Good',
+      'Okay',
+      'Struggling',
+      'Need support'
+    };
+    Assert.areEqual(
+      'Need support',
+      AlumniAppController.moreSevere('Need support', 'Struggling', moods)
+    );
+    Assert.areEqual(
+      'Okay',
+      AlumniAppController.moreSevere('Good', 'Okay', moods)
+    );
+    Assert.areEqual(
+      'Good',
+      AlumniAppController.moreSevere(null, 'Good', moods)
+    );
+  }
+
+  // ---------- final review fixes: SESSION_INVALID vs UNAVAILABLE ----------
+
+  @IsTest
+  static void sessionInvalid_isReturnedOnlyForSessionFailuresAndLooksTheSame() {
+    Alumni__c a = makeAlumnus('Riley', null);
+    String verified = signIn(a);
+    Alumni__c b = makeAlumnus('Jordan', null);
+    String unverified = redeemOnly(b);
+    Alumni__c c = makeAlumnus('Casey', null);
+    String revokedStatus = signIn(c);
+    update new Alumni__c(Id = c.Id, App_Status__c = 'Revoked');
+    Alumni__c d = makeAlumnus('Drew', null);
+    String expired = signIn(d);
+    update new Alumni_App_Session__c(
+      Id = [SELECT Id FROM Alumni_App_Session__c WHERE Alumni__c = :d.Id]
+      .Id,
+      Expires_At__c = System.now().addMinutes(-1)
+    );
+
+    Set<String> homeShapes = new Set<String>();
+    Set<String> checkInShapes = new Set<String>();
+    Set<String> actionShapes = new Set<String>();
+    for (
+      String t : new List<String>{
+        'unknown',
+        null,
+        unverified,
+        revokedStatus,
+        expired
+      }
+    ) {
+      homeShapes.add(JSON.serialize(AlumniAppController.getHome(t)));
+      checkInShapes.add(
+        JSON.serialize(
+          AlumniAppController.submitCheckIn(t, 'Good', 'None', null, false)
+        )
+      );
+      actionShapes.add(
+        JSON.serialize(AlumniAppController.updateSobrietyDate(t, denverToday()))
+      );
+      actionShapes.add(
+        JSON.serialize(
+          AlumniAppController.completeFirstRun(t, null, true, 'None')
+        )
+      );
+    }
+    Assert.areEqual(1, homeShapes.size(), String.valueOf(homeShapes));
+    Assert.areEqual(1, checkInShapes.size(), String.valueOf(checkInShapes));
+    Assert.areEqual(1, actionShapes.size(), String.valueOf(actionShapes));
+    Assert.isTrue(
+      new List<String>(homeShapes)[0].contains('SESSION_INVALID'),
+      String.valueOf(homeShapes)
+    );
+    Assert.isTrue(
+      new List<String>(actionShapes)[0].contains('SESSION_INVALID'),
+      String.valueOf(actionShapes)
+    );
+    Assert.areEqual(
+      'Revoked',
+      [SELECT App_Status__c FROM Alumni__c WHERE Id = :c.Id].App_Status__c,
+      'staff-set Revoked never overwritten'
+    );
+    Assert.areEqual(
+      0,
+      [SELECT COUNT() FROM Alumni_Check_In__c],
+      'nothing saved for invalid sessions'
+    );
+
+    // The valid session sees UNAVAILABLE (retry) for a refused input, not SESSION_INVALID.
+    Assert.areEqual(
+      AlumniAppController.SESSION_ERROR,
+      AlumniAppController.updateSobrietyDate(verified, null).error
+    );
+    Assert.areEqual(
+      AlumniAppController.SESSION_ERROR,
+      AlumniAppController.completeFirstRun(verified, null, false, 'None').error
+    );
+  }
+
+  @IsTest
+  static void unexpectedError_returnsUnavailableNotSessionInvalid() {
+    Alumni__c a = makeAlumnus('Riley', null);
+    String session = signIn(a);
+    AlumniAppController.forceUnexpectedError = true;
+
+    Assert.areEqual(
+      AlumniAppController.SESSION_ERROR,
+      AlumniAppController.getHome(session).error
+    );
+  }
+
+  @IsTest
+  static void confirmIdentity_distinguishesExpiredSessionFromWrongDate() {
+    Alumni__c a = makeAlumnus('Riley', null);
+    String session = redeemOnly(a);
+
+    AlumniAppController.ActionResult wrong = AlumniAppController.confirmIdentity(
+      session,
+      DOB.addDays(1)
+    );
+    AlumniAppController.ActionResult unknown = AlumniAppController.confirmIdentity(
+      'unknown',
+      DOB
+    );
+    update new Alumni__c(Id = a.Id, App_Status__c = 'Revoked');
+    AlumniAppController.ActionResult revoked = AlumniAppController.confirmIdentity(
+      session,
+      DOB
+    );
+
+    Assert.isFalse(wrong.ok);
+    Assert.areEqual(AlumniAppController.NOT_CONFIRMED, wrong.error);
+    Assert.areEqual(AlumniAppController.SESSION_INVALID, unknown.error);
+    Assert.areEqual(
+      JSON.serialize(unknown),
+      JSON.serialize(revoked),
+      'revoked looks like an unknown session'
+    );
+    Assert.areEqual(
+      'Revoked',
+      [SELECT App_Status__c FROM Alumni__c WHERE Id = :a.Id].App_Status__c
     );
   }
 }

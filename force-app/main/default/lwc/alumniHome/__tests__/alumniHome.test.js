@@ -112,14 +112,35 @@ describe("c-alumni-home", () => {
     ).toContain("Back to home");
   });
 
-  it("alumniHome clears the session when getHome returns UNAVAILABLE", async () => {
-    getHome.mockResolvedValue({ ok: false, error: "UNAVAILABLE" });
+  it("alumniHome clears the session when getHome returns SESSION_INVALID", async () => {
+    getHome.mockResolvedValue({ ok: false, error: "SESSION_INVALID" });
     const el = build();
     await flush();
     expect(
       el.shadowRoot.querySelector('[data-id="message"]').textContent
     ).toContain("This link has expired or isn't valid.");
     expect(getToken()).toBeNull();
+  });
+
+  it("alumniHome keeps the session and offers a retry when getHome returns UNAVAILABLE", async () => {
+    getHome
+      .mockResolvedValueOnce({ ok: false, error: "UNAVAILABLE" })
+      .mockResolvedValueOnce({ ...HOME });
+    const el = build();
+    await flush();
+    expect(
+      el.shadowRoot.querySelector('[data-id="message"]').textContent
+    ).toContain("Something went wrong on our side.");
+    expect(getToken()).toBe("sess-1");
+    const retry = Array.from(el.shadowRoot.querySelectorAll("button")).find(
+      (b) => b.textContent.includes("Try again")
+    );
+    retry.click();
+    await flush();
+    expect(getHome).toHaveBeenCalledTimes(2);
+    expect(el.shadowRoot.querySelector('[data-id="days"]').textContent).toBe(
+      "87"
+    );
   });
 
   it("sends the alumnus to first-run when it is still pending", async () => {
@@ -170,7 +191,7 @@ describe("c-alumni-home", () => {
         nextMilestoneLabel: null
       })
       .mockResolvedValueOnce({ ...HOME });
-    updateSobrietyDate.mockResolvedValue(true);
+    updateSobrietyDate.mockResolvedValue({ ok: true, error: null });
     const el = build();
     await flush();
     el.shadowRoot.querySelector('[data-id="add-date"]').click();
@@ -198,7 +219,7 @@ describe("c-alumni-home", () => {
       daysToNextMilestone: null,
       nextMilestoneLabel: null
     });
-    updateSobrietyDate.mockResolvedValue(false);
+    updateSobrietyDate.mockResolvedValue({ ok: false, error: "UNAVAILABLE" });
     const el = build();
     await flush();
     el.shadowRoot.querySelector('[data-id="add-date"]').click();
@@ -214,5 +235,32 @@ describe("c-alumni-home", () => {
     const after = el.shadowRoot.querySelector('[data-id="sobriety-date"]');
     expect(after.getAttribute("aria-invalid")).toBe("true");
     expect(after.getAttribute("aria-describedby")).toContain(err.id);
+  });
+
+  it("clears the session when saving the sobriety date returns SESSION_INVALID", async () => {
+    getHome.mockResolvedValue({
+      ...HOME,
+      daysSober: null,
+      daysToNextMilestone: null,
+      nextMilestoneLabel: null
+    });
+    updateSobrietyDate.mockResolvedValue({
+      ok: false,
+      error: "SESSION_INVALID"
+    });
+    const el = build();
+    await flush();
+    el.shadowRoot.querySelector('[data-id="add-date"]').click();
+    await flush();
+    const input = el.shadowRoot.querySelector('[data-id="sobriety-date"]');
+    input.value = "2024-10-05";
+    input.dispatchEvent(new CustomEvent("change"));
+    await flush();
+    el.shadowRoot.querySelector('[data-id="date-save"]').click();
+    await flush();
+    expect(
+      el.shadowRoot.querySelector('[data-id="message"]').textContent
+    ).toContain("This link has expired or isn't valid.");
+    expect(getToken()).toBeNull();
   });
 });

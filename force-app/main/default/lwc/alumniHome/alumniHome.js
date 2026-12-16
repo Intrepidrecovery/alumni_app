@@ -7,6 +7,7 @@ import {
   isVerified,
   navigate,
   sitePath,
+  isSessionInvalid,
   LINK_EXPIRED_MESSAGE,
   TRY_AGAIN_MESSAGE
 } from "c/alumniSession";
@@ -34,7 +35,8 @@ function plural(n, word) {
 
 /**
  * Home screen. getHome slides the session expiry, so it is called imperatively (never @wire or
- * cacheable). ok:false means the session is gone: clear it and show the neutral message.
+ * cacheable). SESSION_INVALID means the session is gone: clear it and show the neutral message.
+ * Any other failure (UNAVAILABLE, network) keeps the session and offers a retry.
  */
 export default class AlumniHome extends LightningElement {
   state = "loading"; // loading | ready | expired | error | signedOut
@@ -72,8 +74,13 @@ export default class AlumniHome extends LightningElement {
       return;
     }
     if (!result || result.ok !== true) {
-      clearSession();
-      this.expire();
+      if (isSessionInvalid(result)) {
+        clearSession();
+        this.expire();
+        return;
+      }
+      this.state = "error";
+      this.message = TRY_AGAIN_MESSAGE;
       return;
     }
     if (result.needsFirstRun === true) {
@@ -212,17 +219,24 @@ export default class AlumniHome extends LightningElement {
     }
     this.savingDate = true;
     this.dateError = "";
-    let ok = false;
+    let result = null;
     try {
-      ok = await updateSobrietyDate({
+      result = await updateSobrietyDate({
         sessionToken: getToken(),
         sobrietyDate: this.dateValue
       });
     } catch {
-      ok = false;
+      result = null;
     }
     this.savingDate = false;
-    if (ok !== true) {
+    if (isSessionInvalid(result)) {
+      clearSession();
+      this.data = {};
+      this.editingDate = false;
+      this.expire();
+      return;
+    }
+    if (!result || result.ok !== true) {
       this.dateError =
         "We couldn't save that date. Please check it and try again.";
       return;

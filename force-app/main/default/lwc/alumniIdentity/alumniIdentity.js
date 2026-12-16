@@ -2,6 +2,8 @@ import { LightningElement } from "lwc";
 import confirmIdentity from "@salesforce/apex/AlumniAppController.confirmIdentity";
 import {
   getToken,
+  clearSession,
+  isSessionInvalid,
   needsFirstRun,
   setVerified,
   navigate,
@@ -104,18 +106,29 @@ export default class AlumniIdentity extends LightningElement {
     }
     this.submitting = true;
     this.error = "";
-    let ok = false;
+    let result = null;
     try {
-      ok = await confirmIdentity({ sessionToken: getToken(), dob });
+      result = await confirmIdentity({ sessionToken: getToken(), dob });
     } catch {
       this.submitting = false;
       this.error = TRY_AGAIN_MESSAGE;
       return;
     }
     this.submitting = false;
-    if (ok === true) {
+    if (result && result.ok === true) {
       setVerified(true);
       navigate(needsFirstRun() ? "/welcome" : "/home");
+      return;
+    }
+    if (isSessionInvalid(result)) {
+      // The session (not the date) is the problem: show the expired-link message.
+      clearSession();
+      this.noSession = true;
+      return;
+    }
+    if (!result || result.error !== "NOT_CONFIRMED") {
+      // Temporary failure: not counted as an attempt.
+      this.error = TRY_AGAIN_MESSAGE;
       return;
     }
     this.attempts += 1;

@@ -272,20 +272,24 @@ private class AlumniAppEndToEndTest {
       // Not verified yet: Home must refuse.
       homeBeforeFirstRun = AlumniAppController.getHome(redeemed.sessionToken);
       wrong1 = AlumniAppController.confirmIdentity(
-        redeemed.sessionToken,
-        DOB_1.addDays(1)
-      );
+          redeemed.sessionToken,
+          DOB_1.addDays(1)
+        )
+        .ok;
       wrong2 = AlumniAppController.confirmIdentity(
-        redeemed.sessionToken,
-        DOB_1.addYears(-1)
-      );
-      right = AlumniAppController.confirmIdentity(redeemed.sessionToken, DOB_1);
+          redeemed.sessionToken,
+          DOB_1.addYears(-1)
+        )
+        .ok;
+      right = AlumniAppController.confirmIdentity(redeemed.sessionToken, DOB_1)
+        .ok;
       firstRun = AlumniAppController.completeFirstRun(
-        redeemed.sessionToken,
-        today.addDays(-100),
-        true,
-        'Email'
-      );
+          redeemed.sessionToken,
+          today.addDays(-100),
+          true,
+          'Email'
+        )
+        .ok;
       home = AlumniAppController.getHome(redeemed.sessionToken);
       checkIn = AlumniAppController.submitCheckIn(
         redeemed.sessionToken,
@@ -397,15 +401,25 @@ private class AlumniAppEndToEndTest {
       WHERE Alumni__c = :a.Id
     ];
     Assert.areEqual(1, checkIns.size(), 'one record per Mountain day');
-    Assert.areEqual('Okay', checkIns[0].Mood__c);
-    Assert.areEqual('Mild', checkIns[0].Cravings__c);
+    // A calmer resubmit the same day must not erase what was reported earlier.
+    Assert.areEqual('Struggling', checkIns[0].Mood__c, 'more severe mood kept');
+    Assert.areEqual(
+      'High',
+      checkIns[0].Cravings__c,
+      'more severe cravings kept'
+    );
+    Assert.areEqual(
+      'ZZ synthetic note <b>not markup</b>',
+      checkIns[0].Note__c,
+      'earlier note kept (second submit had no note)'
+    );
     Assert.areEqual(today, checkIns[0].Check_In_Date__c);
     Assert.areEqual(1, [SELECT COUNT() FROM Task WHERE WhatId = :a.Id]);
     Assert.areEqual(
-      'Okay',
+      'Struggling',
       [SELECT Last_Check_In_Mood__c FROM Alumni__c WHERE Id = :a.Id]
       .Last_Check_In_Mood__c,
-      'latest mood rolled up'
+      'roll-up follows the kept (more severe) mood of the day'
     );
 
     // (e) audit trail
@@ -460,9 +474,12 @@ private class AlumniAppEndToEndTest {
         link
       );
       Assert.isTrue(s.ok);
-      Assert.isTrue(AlumniAppController.confirmIdentity(s.sessionToken, DOB_2));
+      Assert.isTrue(
+        AlumniAppController.confirmIdentity(s.sessionToken, DOB_2).ok
+      );
       Assert.isTrue(
         AlumniAppController.completeFirstRun(s.sessionToken, null, true, null)
+          .ok
       );
       home = AlumniAppController.getHome(s.sessionToken);
       checkIn = AlumniAppController.submitCheckIn(
@@ -526,12 +543,14 @@ private class AlumniAppEndToEndTest {
       for (Integer i = 1; i <= 5; i++) {
         wrong.add(
           AlumniAppController.confirmIdentity(s.sessionToken, DOB_3.addDays(i))
+            .ok
         );
       }
       rightWhileLocked = AlumniAppController.confirmIdentity(
-        s.sessionToken,
-        DOB_3
-      );
+          s.sessionToken,
+          DOB_3
+        )
+        .ok;
       lockedHome = AlumniAppController.getHome(s.sessionToken);
     }
 
@@ -547,9 +566,10 @@ private class AlumniAppEndToEndTest {
       Assert.isTrue(s2.ok);
       session2 = s2.sessionToken;
       afterReinvite = AlumniAppController.confirmIdentity(
-        s2.sessionToken,
-        DOB_3
-      );
+          s2.sessionToken,
+          DOB_3
+        )
+        .ok;
       AlumniAppController.completeFirstRun(s2.sessionToken, null, true, 'None');
       checkIn = AlumniAppController.submitCheckIn(
         s2.sessionToken,
@@ -623,7 +643,9 @@ private class AlumniAppEndToEndTest {
       AlumniAppController.SessionResult s = AlumniAppController.redeemLink(
         link
       );
-      Assert.isTrue(AlumniAppController.confirmIdentity(s.sessionToken, DOB_3));
+      Assert.isTrue(
+        AlumniAppController.confirmIdentity(s.sessionToken, DOB_3).ok
+      );
       checkIn = AlumniAppController.submitCheckIn(
         s.sessionToken,
         'Struggling',

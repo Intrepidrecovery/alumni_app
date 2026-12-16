@@ -1,7 +1,13 @@
 import { createElement } from "lwc";
 import AlumniFirstRun from "c/alumniFirstRun";
 import completeFirstRun from "@salesforce/apex/AlumniAppController.completeFirstRun";
-import { navigate, setToken, clearSession } from "c/alumniSession";
+import {
+  navigate,
+  setToken,
+  getToken,
+  setVerified,
+  clearSession
+} from "c/alumniSession";
 
 jest.mock(
   "@salesforce/apex/AlumniAppController.completeFirstRun",
@@ -21,6 +27,7 @@ describe("c-alumni-first-run", () => {
     window.sessionStorage.clear();
     clearSession();
     setToken("sess-1");
+    setVerified(true);
   });
   afterEach(() => {
     while (document.body.firstChild) {
@@ -30,7 +37,7 @@ describe("c-alumni-first-run", () => {
   });
 
   it("requires consent and sends date and reminder preference", async () => {
-    completeFirstRun.mockResolvedValue(true);
+    completeFirstRun.mockResolvedValue({ ok: true, error: null });
     const el = createElement("c-alumni-first-run", { is: AlumniFirstRun });
     document.body.appendChild(el);
     await flush();
@@ -56,7 +63,7 @@ describe("c-alumni-first-run", () => {
   });
 
   it("links the save error to the date input", async () => {
-    completeFirstRun.mockResolvedValue(false);
+    completeFirstRun.mockResolvedValue({ ok: false, error: "UNAVAILABLE" });
     const el = createElement("c-alumni-first-run", { is: AlumniFirstRun });
     document.body.appendChild(el);
     await flush();
@@ -68,5 +75,32 @@ describe("c-alumni-first-run", () => {
     const date = el.shadowRoot.querySelector('[data-id="sobriety-date"]');
     expect(date.getAttribute("aria-invalid")).toBe("true");
     expect(date.getAttribute("aria-describedby")).toContain(err.id);
+  });
+
+  it("sends an unverified session to /verify without calling Apex", async () => {
+    clearSession();
+    setToken("sess-1");
+    const el = createElement("c-alumni-first-run", { is: AlumniFirstRun });
+    document.body.appendChild(el);
+    await flush();
+    expect(navigate).toHaveBeenCalledWith("/verify");
+    expect(completeFirstRun).not.toHaveBeenCalled();
+    expect(getToken()).toBe("sess-1");
+  });
+
+  it("shows the expired-link message and clears the session on SESSION_INVALID", async () => {
+    completeFirstRun.mockResolvedValue({ ok: false, error: "SESSION_INVALID" });
+    const el = createElement("c-alumni-first-run", { is: AlumniFirstRun });
+    document.body.appendChild(el);
+    await flush();
+    el.shadowRoot.querySelector('[data-id="consent"]').click();
+    await flush();
+    el.shadowRoot.querySelector('[data-id="submit"]').click();
+    await flush();
+    expect(
+      el.shadowRoot.querySelector('[data-id="message"]').textContent
+    ).toContain("This link has expired or isn't valid.");
+    expect(getToken()).toBeNull();
+    expect(navigate).not.toHaveBeenCalled();
   });
 });

@@ -15,13 +15,22 @@
  * AuraHandledException. The services write failure audits, the invite Expired update and the
  * App_Verification_Needed__c flag before throwing AlumniAppException; if the exception escaped,
  * Salesforce would roll those writes back. Every failure returns one neutral result per method
- * (LINK_ERROR for redeemLink, SESSION_ERROR for the rest, false for the Boolean methods) so the
+ * (LINK_ERROR for redeemLink; for the rest see the error codes below) so the
  * caller cannot tell which failure happened or whether an alumni record exists. Unexpected
  * exceptions roll back to the start of the call and write a CONTROLLER_ERROR audit instead.
+ *
+ * Error codes for the session-based methods: SESSION_INVALID only when the session token fails
+ * validation (unknown, expired, revoked session, App_Status__c Revoked, or identity not yet
+ * verified; all causes give the identical result), so the screens can say the link has expired.
+ * UNAVAILABLE for anything else (unexpected or transient failure, refused input), so the screens
+ * keep the session and offer a retry. confirmIdentity also returns NOT_CONFIRMED for a wrong,
+ * locked or missing date of birth (same result for all three).
  */
 public without sharing class AlumniAppController {
   public static final String LINK_ERROR = 'LINK_INVALID';
   public static final String SESSION_ERROR = 'UNAVAILABLE';
+  public static final String SESSION_INVALID = AlumniSessionService.SESSION_INVALID;
+  public static final String NOT_CONFIRMED = 'NOT_CONFIRMED';
   public static final String TIME_ZONE = 'America/Denver';
   public static final Integer NOTE_MAX = 2000;
   public static final String TASK_SUBJECT = 'Alumni app check-in needs follow-up';
@@ -109,6 +118,14 @@ public without sharing class AlumniAppController {
     public Boolean needsFirstRun;
   }
 
+  /** Result of confirmIdentity, completeFirstRun and updateSobrietyDate. */
+  public class ActionResult {
+    @AuraEnabled
+    public Boolean ok = false;
+    @AuraEnabled
+    public String error = SESSION_ERROR;
+  }
+
   public class CheckInResult {
     @AuraEnabled
     public Boolean ok = false;
@@ -153,24 +170,34 @@ public without sharing class AlumniAppController {
       // Service already audited the failure; returning keeps that audit committed.
       return new SessionResult();
     } catch (Exception e) {
-      unexpected(sp, 'redeemLink', e);
+      unexpected(sp, 'redeemLink', e, null);
       return new SessionResult();
     }
     return r;
   }
 
-  /** Confirms date of birth for the session. False for any failure (wrong, locked, no DOB, bad session). */
+  /**
+   * Confirms date of birth for the session. ok=false with NOT_CONFIRMED for a wrong, locked or
+   * missing date of birth (identical for all three), SESSION_INVALID for a session that is no
+   * longer live, UNAVAILABLE for an unexpected failure.
+   */
   @AuraEnabled
-  public static Boolean confirmIdentity(String sessionToken, Date dob) {
+  public static ActionResult confirmIdentity(String sessionToken, Date dob) {
+    ActionResult r = new ActionResult();
     Savepoint sp = Database.setSavepoint();
     try {
-      return AlumniSessionService.verifyIdentity(sessionToken, dob) == true;
+      if (AlumniSessionService.verifyIdentity(sessionToken, dob) == true) {
+        r.ok = true;
+        r.error = null;
+      } else {
+        r.error = NOT_CONFIRMED;
+      }
     } catch (AlumniAppException e) {
-      return false;
+      r.error = errorFor(e);
     } catch (Exception e) {
-      unexpected(sp, 'confirmIdentity', e);
-      return false;
+      unexpected(sp, 'confirmIdentity', e, null);
     }
+    return r;
   }
 
   /**
@@ -179,15 +206,17 @@ public without sharing class AlumniAppController {
    * blank = None). A blank sobriety date leaves any earlier app date as it is.
    */
   @AuraEnabled
-  public static Boolean completeFirstRun(
+  public static ActionResult completeFirstRun(
     String sessionToken,
     Date sobrietyDate,
     Boolean consent,
     String reminderPref
   ) {
+    ActionResult r = new ActionResult();
+    Id alumniId;
     Savepoint sp = Database.setSavepoint();
     try {
-      Id alumniId = AlumniSessionService.validate(sessionToken);
+      alumniId = AlumniSessionService.validate(sessionToken);
       if (consent != true) {
         reject(alumniId, 'FIRST_RUN_REJECTED', 'reason=noConsent');
       }
@@ -237,28 +266,31 @@ public without sharing class AlumniAppController {
         'FIRST_RUN_COMPLETED',
         'reminder=' + pref + '; sobrietyDateGiven=' + (sobrietyDate != null)
       );
-      return true;
+      r.ok = true;
+      r.error = null;
     } catch (AlumniAppException e) {
-      return false;
+      r.error = errorFor(e);
     } catch (Exception e) {
-      unexpected(sp, 'completeFirstRun', e);
-      return false;
+      unexpected(sp, 'completeFirstRun', e, alumniId);
     }
+    return r;
   }
 
   /**
    * Date-only update from Home ("add your sobriety date"). Writes App_Sobriety_Date__c only:
    * never the staff-owned Sobriety_Date__c, the reminder preference or the consent date.
-   * Requires an identity-verified session. False for any failure, like completeFirstRun.
+   * Requires an identity-verified session. Errors as for completeFirstRun.
    */
   @AuraEnabled
-  public static Boolean updateSobrietyDate(
+  public static ActionResult updateSobrietyDate(
     String sessionToken,
     Date sobrietyDate
   ) {
+    ActionResult r = new ActionResult();
+    Id alumniId;
     Savepoint sp = Database.setSavepoint();
     try {
-      Id alumniId = AlumniSessionService.validate(sessionToken);
+      alumniId = AlumniSessionService.validate(sessionToken);
       Date today = denverToday();
       if (sobrietyDate == null) {
         reject(alumniId, 'SOBRIETY_DATE_REJECTED', 'reason=missingDate');
@@ -279,21 +311,23 @@ public without sharing class AlumniAppController {
         'SOBRIETY_DATE_UPDATED',
         'sobrietyDateGiven=true'
       );
-      return true;
+      r.ok = true;
+      r.error = null;
     } catch (AlumniAppException e) {
-      return false;
+      r.error = errorFor(e);
     } catch (Exception e) {
-      unexpected(sp, 'updateSobrietyDate', e);
-      return false;
+      unexpected(sp, 'updateSobrietyDate', e, alumniId);
     }
+    return r;
   }
 
   /** Home screen data for the signed-in alumnus only. */
   @AuraEnabled
   public static HomeData getHome(String sessionToken) {
+    Id alumniId;
     Savepoint sp = Database.setSavepoint();
     try {
-      Id alumniId = AlumniSessionService.validate(sessionToken);
+      alumniId = AlumniSessionService.validate(sessionToken);
       faultPoint();
       Alumni__c a = [
         SELECT
@@ -335,16 +369,21 @@ public without sharing class AlumniAppController {
         ] > 0;
       return h;
     } catch (AlumniAppException e) {
-      return new HomeData();
+      HomeData failed = new HomeData();
+      failed.error = errorFor(e);
+      return failed;
     } catch (Exception e) {
-      unexpected(sp, 'getHome', e);
+      unexpected(sp, 'getHome', e, alumniId);
       return new HomeData();
     }
   }
 
   /**
-   * Saves today's check-in (one per alumnus per America/Denver day; a second submit updates
-   * it). Struggling / Need support / High cravings raise one High-priority Task per day; a
+   * Saves today's check-in (one per alumnus per America/Denver day). A second submit the same
+   * day updates that record without erasing what was reported earlier: the more severe mood and
+   * cravings of the day are kept, a new note is appended to the earlier one (2,000 characters in
+   * all), and a follow-up request stays set once made. Last_Check_In_Mood__c follows the kept
+   * mood. Alerts are decided from the answers just submitted (deduped per day). Struggling / Need support / High cravings raise one High-priority Task per day; a
    * follow-up request on a calm day raises one Normal-priority Task per day. Routing: active
    * coordinator, then active record owner, then Alumni_App_Setting__mdt.Default.Alert_Owner_Id__c;
    * if nobody can take it, Alumni__c.App_Alert_Unrouted__c is set for staff. showSupport is
@@ -366,15 +405,21 @@ public without sharing class AlumniAppController {
       c == 'High';
     CheckInResult r = new CheckInResult();
     r.showSupport = concerning;
+    Id alumniId;
     Savepoint sp = Database.setSavepoint();
     try {
-      Id alumniId = AlumniSessionService.validate(sessionToken);
+      alumniId = AlumniSessionService.validate(sessionToken);
       if (m == null || c == null) {
         reject(alumniId, 'CHECK_IN_REJECTED', 'reason=invalidMoodOrCravings');
       }
       // Lock the alumnus row so two devices submitting at once serialise on the day key.
       Alumni__c a = [
-        SELECT Id, OwnerId, Alumni_Coordinator__c, First_App_Login__c
+        SELECT
+          Id,
+          OwnerId,
+          Alumni_Coordinator__c,
+          First_App_Login__c,
+          App_Status__c
         FROM Alumni__c
         WHERE Id = :alumniId
         WITH SYSTEM_MODE
@@ -387,7 +432,7 @@ public without sharing class AlumniAppController {
       String cleanNote = String.isBlank(note) ? null : note.left(NOTE_MAX);
 
       List<Alumni_Check_In__c> existing = [
-        SELECT Id
+        SELECT Id, Mood__c, Cravings__c, Note__c, Wants_Follow_Up__c
         FROM Alumni_Check_In__c
         WHERE Alumni_Day_Key__c = :key AND Alumni__c = :alumniId
         WITH SYSTEM_MODE
@@ -397,35 +442,44 @@ public without sharing class AlumniAppController {
       if (existing.isEmpty()) {
         rec = new Alumni_Check_In__c(
           Alumni__c = alumniId,
-          Alumni_Day_Key__c = key
+          Alumni_Day_Key__c = key,
+          Mood__c = m,
+          Cravings__c = c,
+          Note__c = cleanNote,
+          Wants_Follow_Up__c = wantsFollowUp == true
         );
       } else {
-        rec = new Alumni_Check_In__c(Id = existing[0].Id);
+        Alumni_Check_In__c prev = existing[0];
+        rec = new Alumni_Check_In__c(
+          Id = prev.Id,
+          Mood__c = moreSevere(prev.Mood__c, m, MOOD_VALUES),
+          Cravings__c = moreSevere(prev.Cravings__c, c, CRAVING_VALUES),
+          Note__c = appendNote(prev.Note__c, cleanNote, now),
+          Wants_Follow_Up__c = prev.Wants_Follow_Up__c == true ||
+            wantsFollowUp == true
+        );
       }
       rec.Check_In_Date__c = today;
-      rec.Mood__c = m;
-      rec.Cravings__c = c;
-      rec.Note__c = cleanNote;
-      rec.Wants_Follow_Up__c = wantsFollowUp == true;
       if (rec.Id == null) {
         Database.insert(rec, AccessLevel.SYSTEM_MODE);
       } else {
         Database.update(rec, AccessLevel.SYSTEM_MODE);
       }
 
-      Database.update(
-        new Alumni__c(
-          Id = alumniId,
-          App_Last_Check_In__c = today,
-          Last_Check_In_Mood__c = m,
-          App_Status__c = 'Active',
-          First_App_Login__c = a.First_App_Login__c == null
-            ? now
-            : a.First_App_Login__c,
-          Last_App_Login__c = now
-        ),
-        AccessLevel.SYSTEM_MODE
+      Alumni__c upd = new Alumni__c(
+        Id = alumniId,
+        App_Last_Check_In__c = today,
+        Last_Check_In_Mood__c = rec.Mood__c,
+        First_App_Login__c = a.First_App_Login__c == null
+          ? now
+          : a.First_App_Login__c,
+        Last_App_Login__c = now
       );
+      if (a.App_Status__c != AlumniSessionService.STATUS_REVOKED) {
+        // Never overwrite a staff-set Revoked (validate() already refuses; second guard).
+        upd.App_Status__c = 'Active';
+      }
+      Database.update(upd, AccessLevel.SYSTEM_MODE);
 
       faultPoint();
       String alert = 'none';
@@ -448,11 +502,71 @@ public without sharing class AlumniAppController {
       r.error = null;
       return r;
     } catch (AlumniAppException e) {
+      r.error = errorFor(e);
       return r;
     } catch (Exception e) {
-      unexpected(sp, 'submitCheckIn', e);
+      unexpected(sp, 'submitCheckIn', e, alumniId);
+      if (concerning && alumniId != null) {
+        // The rollback removed the check-in and any Task: make the concerning answers visible
+        // to staff on the token-resolved record (best effort, never throws to the guest).
+        try {
+          flagUnrouted(alumniId);
+          AlumniAuditService.log(
+            alumniId,
+            'ALERT_UNROUTED',
+            'priority=High; reason=controllerError'
+          );
+        } catch (Exception ignored) {
+          System.debug(
+            LoggingLevel.ERROR,
+            'AlumniAppController.submitCheckIn flag failed: ' +
+            ignored.getTypeName()
+          );
+        }
+      }
       return r;
     }
+  }
+
+  /**
+   * The more severe of two picklist values; severity follows list order (later = more severe:
+   * Great < Good < Okay < Struggling < Need support; None < Mild < Moderate < High).
+   */
+  @TestVisible
+  private static String moreSevere(
+    String earlier,
+    String later,
+    List<String> ordered
+  ) {
+    return ordered.indexOf(earlier) > ordered.indexOf(later) ? earlier : later;
+  }
+
+  /**
+   * Earlier note, then a newline and a time label, then the new note (plain text, capped at
+   * NOTE_MAX; the earlier text is kept whole). A repeat of the same note is not appended twice.
+   */
+  @TestVisible
+  private static String appendNote(String earlier, String added, Datetime at) {
+    if (String.isBlank(added)) {
+      return earlier;
+    }
+    if (String.isBlank(earlier)) {
+      return added.left(NOTE_MAX);
+    }
+    if (earlier.endsWith(added)) {
+      return earlier;
+    }
+    String label = '\nUpdate ' + at.format('h:mm a', TIME_ZONE) + ' MT: ';
+    return (earlier + label + added).left(NOTE_MAX);
+  }
+
+  /** SESSION_INVALID for any session-validation failure; UNAVAILABLE for everything else. */
+  private static String errorFor(AlumniAppException e) {
+    String code = e.getMessage();
+    return code == AlumniSessionService.SESSION_INVALID ||
+      code == AlumniSessionService.IDENTITY_REQUIRED
+      ? SESSION_INVALID
+      : SESSION_ERROR;
   }
 
   // ---------- helpers (not exposed to the client) ----------
@@ -709,12 +823,20 @@ public without sharing class AlumniAppController {
     throw new AlumniAppException('INVALID_INPUT');
   }
 
-  /** Unexpected error: undo the call's partial writes, then audit (type only, no message/PHI). */
-  private static void unexpected(Savepoint sp, String method, Exception e) {
+  /**
+   * Unexpected error: undo the call's partial writes, then audit (type only, no message/PHI).
+   * alumniId is the token-resolved Id when the session was already validated, else null.
+   */
+  private static void unexpected(
+    Savepoint sp,
+    String method,
+    Exception e,
+    Id alumniId
+  ) {
     try {
       Database.rollback(sp);
       AlumniAuditService.log(
-        null,
+        alumniId,
         'CONTROLLER_ERROR',
         'method=' + method + '; type=' + e.getTypeName()
       );
