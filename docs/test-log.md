@@ -1,0 +1,162 @@
+# Intrepid Connect: end-to-end test log (Task 9)
+
+Date: 2026-12-16. Org: developer sandbox `sbx` (`kyle@apexwellness.com.alumniapp`,
+Org Id `00DkI000000FccrUAC`). Production (`main`) was not touched.
+
+## How this was tested, and what that means
+
+The Intrepid Connect site is **not published** (Network status `UnderConstruction`), so no
+browser or phone can reach it. The plan's Step 1 (open the link on a phone) and Step 2
+(screenshots) could not be done as written. **There are no screenshots**: none were possible,
+and none are faked here.
+
+Instead, the journey was run at the Apex level, through the same `@AuraEnabled` methods the
+LWCs call (`AlumniAppController.redeemLink`, `confirmIdentity`, `completeFirstRun`, `getHome`,
+`submitCheckIn`), in two ways:
+
+1. **Committed Apex test class `AlumniAppEndToEndTest`** (repeatable). Every alumnus-facing call
+   runs inside `System.runAs` as the **real guest user of the site** (`Intrepid Connect Site Guest
+User`, `005kI000000ZOWLQA4`, profile `Intrepid Connect Profile`, Guest User License). Staff
+   steps (creating the invite) run as the test user. Test data is discarded by the platform.
+2. **Anonymous Apex in `sbx`**, one run per alumnus, as the sandbox admin (not the guest). Each
+   run ends with a deliberate exception, so **every write is rolled back**: no rows persist and
+   nothing can be sent (no transaction commits). Script kept out of the repo; outputs below.
+
+Safety: invites use the **Manual** channel (link returned to the caller, nothing sent).
+`Sms_Enabled__c` stayed `false`. No real phone numbers or emails were used: synthetic alumni
+are `ZZ Test Alumni 1..3`, fake DOBs, phones `555-010-010x`, emails `@example.invalid`. Apex
+tests never deliver email. After the runs, `sbx` holds 0 `Alumni__c`, 0 `Alumni_Invite__c`,
+0 `Alumni_App_Session__c`, 0 `Alumni_Check_In__c` (queried; see below).
+
+The three synthetic alumni:
+
+| #   | Set-up                                                                | Used for                                       |
+| --- | --------------------------------------------------------------------- | ---------------------------------------------- |
+| 1   | Coordinator = active user                                             | full journey, alert to coordinator             |
+| 2   | No coordinator, owner = running user, staff sobriety date 45 days ago | Home falls back to staff date, alert to owner  |
+| 3   | Coordinator and owner = a user then deactivated                       | lockout, re-invite, configured owner, unrouted |
+
+## Results by scenario
+
+Command (test class):
+
+```
+sf apex run test --target-org sbx --class-names AlumniAppEndToEndTest --result-format human --wait 20
+```
+
+Output (run `707kI000000xGxb`):
+
+```
+AlumniAppEndToEndTest.alumnus1_fullJourneyAsSiteGuest                               Pass  4877
+AlumniAppEndToEndTest.alumnus2_staffSobrietyDateAndAlertToRecordOwner               Pass  1080
+AlumniAppEndToEndTest.alumnus3_lockoutAfterFiveWrongThenReinviteAndConfiguredOwner  Pass  1924
+AlumniAppEndToEndTest.alumnus3_nobodyToRouteTo_flagsUnroutedAndKeepsCheckIn         Pass   831
+Outcome Passed   Tests Ran 5 (4 methods + @TestSetup)   Pass Rate 100%
+```
+
+Anonymous Apex outputs (rolled back; `USER_DEBUG` lines from the returned log):
+
+```
+E2E#1 redeem.ok=true needsIdentity=true needsFirstRun=true wrong1=false wrong2=false right=true
+  firstRun=true home{ok=true daysSober=100 toNext=80 label=6 months checkedInToday=false}
+  checkIn{ok=true showSupport=true} reuse{ok=false error=LINK_INVALID} secondCheckIn.ok=true
+  checkInRows=1 alumni{lastCheckIn=2026-12-16 mood=Okay status=Active unrouted=false}
+  task{ownerIsRecordOwner=true priority=High subject=Alumni app check-in needs follow-up}
+  SOQL=37 DML=38 CPU=241
+E2E-AUDIT INVITE_CREATED, LINK_REDEEMED, SESSION_STARTED, IDENTITY_FAILED, IDENTITY_FAILED,
+  LOGIN, FIRST_RUN_COMPLETED, CHECK_IN, REDEEM_FAILED, CHECK_IN      (all prefixed ALUMNI_APP_)
+
+E2E#2 (same as #1, no app sobriety date given and no staff date) home{daysSober=null ...}
+  checkIn{ok=true showSupport=true} reuse{ok=false error=LINK_INVALID} checkInRows=1
+  alumni{status=Active mood=Okay} task{ownerIsRecordOwner=true priority=High}  SOQL=37 DML=38
+
+E2E#3 redeem.ok=true wrongx5=(false, false, false, false, false) rightAfterLock=false
+  homeWhileLocked.ok=false
+E2E-AUDIT INVITE_CREATED, LINK_REDEEMED, SESSION_STARTED, IDENTITY_FAILED x5,
+  IDENTITY_LOCKED, IDENTITY_LOCKED, IDENTITY_REQUIRED
+E2E pre-existing ZZ rows=0
+FATAL_ERROR System.IllegalArgumentException: E2E_ROLLBACK_ON_PURPOSE: all writes discarded
+```
+
+| Scenario                                       | What was run                                | Actual result                                                                                                                                                                                                                                                                                                                                                                                          | Pass/fail                      |
+| ---------------------------------------------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
+| (a) Invite, redeem, wrong DOB twice then right | Test #1 as site guest; anon #1, #2          | Invite `Pending`, only SHA-256 hash stored (asserted equal to `hash(link)`, not the link). `redeemLink` ok, `needsIdentity` and `needsFirstRun` true. `getHome` before DOB refused. Two wrong DOBs return `false`, right DOB `true`; invite `Redeemed`, `Failed_Attempts__c = 2`                                                                                                                       | PASS                           |
+| (a) Lockout after 5 wrong                      | Test #3 as site guest; anon #3              | 5 wrong return `false`; the **correct** DOB is then refused; Home refused; `Failed_Attempts__c = 5`; `IDENTITY_LOCKED` audited at the 5th failure and on the next attempt. A fresh staff invite gives a new counter and the right DOB then succeeds                                                                                                                                                    | PASS                           |
+| (b) First run                                  | Tests #1, #2, #3                            | `completeFirstRun` true; consent date set; `App_Sobriety_Date__c` = given date; staff `Sobriety_Date__c` untouched (null stays null); reminder `Email` (#1), blank -> `None` (#2)                                                                                                                                                                                                                      | PASS                           |
+| (c) Home values                                | Tests #1, #2; anon #1                       | #1: first name, `daysSober = 100`, 80 days to `6 months`, coordinator name, `needsFirstRun = false`, `checkedInToday` false then true. #2 (no app date): falls back to staff date, `daysSober = 45`, 15 to `60-day`, coordinator null                                                                                                                                                                  | PASS                           |
+| (d) Struggling + High: Task and alert routing  | Tests #1, #2, #3 (two methods); anon #1, #2 | One High-priority Task, subject `Alumni app check-in needs follow-up`, no description, due today. Routing: coordinator (#1), record owner when no coordinator (#2), configured `Alert_Owner_Id__c` when coordinator and owner inactive (#3), and with no configured owner: no Task, `App_Alert_Unrouted__c = true`, `ALERT_UNROUTED` audit, check-in still saved (#3). `showSupport` true (988 notice) | PASS                           |
+| (d) Record roll-up                             | Tests #1, #3; anon #1, #2                   | `App_Last_Check_In__c` = today (Mountain), `Last_Check_In_Mood__c` = latest mood, `App_Status__c = Active`, `First_App_Login__c`/`Last_App_Login__c` set                                                                                                                                                                                                                                               | PASS                           |
+| (e) Audit events                               | Tests #1, #3; anon #1-#3                    | Rows for invite, redeem, session start, each wrong DOB, lock, login (success), first run, each check-in, failed re-redeem, unrouted alert. No audit row contains the raw token or the DOB (asserted)                                                                                                                                                                                                   | PASS                           |
+| (f) Re-using the link                          | Test #1; anon #1, #2                        | `ok=false`, `error=LINK_INVALID`, no session; serialised result identical to an unknown token's; `REDEEM_FAILED` audited                                                                                                                                                                                                                                                                               | PASS                           |
+| (g) Same-day second check-in                   | Test #1; anon #1, #2                        | Still one `Alumni_Check_In__c` (mood/cravings updated to Okay/Mild), still one Task (deduped), second `CHECK_IN` audit                                                                                                                                                                                                                                                                                 | PASS                           |
+| (h) Status refresh gives Active                | Tests #1, #2                                | `Alumni_App_Status_Compute` subflow with the record's fresh login/check-in returns `Active`                                                                                                                                                                                                                                                                                                            | PASS (subflow only; see below) |
+
+## Live read-only checks in sbx
+
+```
+sf data query --target-org sbx --query "SELECT ApiName, IsActive, ActiveVersionId, ProcessType, TriggerType FROM FlowDefinitionView WHERE ApiName IN (...)"
+Alumni_App_Status_Compute  true  301kI000000bBz1QAE  AutoLaunchedFlow  null
+Alumni_App_Status_Refresh  true  301kI000000bBz0QAE  AutoLaunchedFlow  Scheduled
+Send_Alumni_App_Link       true  301kI000000b4jGQAQ  Flow              null
+
+SELECT CronJobDetail.Name, CronJobDetail.JobType, State, NextFireTime, PreviousFireTime, CronExpression FROM CronTrigger
+Alumni_App_Status_Refresh-2  6  WAITING  2026-12-17T11:00:00Z  null  0 0 6 ? * * *
+```
+
+- Scheduled flow `Alumni_App_Status_Refresh` is **Active** and has a **scheduled job, WAITING,
+  next run 2026-12-17 11:00 UTC**. It has **never run yet** (`PreviousFireTime` null), so a real
+  run of the scheduled flow is still unobserved. Note: the org time zone is `America/New_York`,
+  so the job fires at 06:00 Eastern = **04:00 Mountain**, not 06:00 Mountain.
+- Site: `Intrepid_Connect1` (LWR, prefix `connect`) and `Intrepid_Connect` (VF companion), both
+  `Active` as Site records; Network `Intrepid Connect` is `UnderConstruction` (not published).
+- Guest user `005kI000000ZOWLQA4`: `UserType = Guest`, active, profile `Intrepid Connect Profile`,
+  licence `Guest User License`. Only assignment is the profile's own permission set.
+- Guest setup access: ApexClass `01pkI0000002TcDQAU` (= `AlumniAppController`, the only class),
+  one TabSet, five VF error pages. Object permissions: 0 rows. Field permissions granting read
+  or edit: 0. System perms: `ApiEnabled=false`, `RunFlow=false`, `ViewAllData=false`,
+  `ActivitiesAccess=true`.
+- Licences: Guest User License 9 used / 25; Salesforce 29 / 30.
+- `Alumni_App_Setting__mdt.Default` in sbx: `Alert_Owner_Id__c` **blank**, `Sms_Enabled__c`
+  false, `Site_Base_Url__c` set to the sandbox site URL.
+- Clean-up check after all runs: `Alumni__c` 0 (including `ZZ Test%` 0), `Alumni_Invite__c` 0,
+  `Alumni_App_Session__c` 0, `Alumni_Check_In__c` 0.
+
+## Full suites
+
+- Apex, all app test classes on sbx (run `707kI000000xUnh`): **109 methods passed, 0 failed**
+  (CLI "Tests Ran 110" counts the `@TestSetup` row): the earlier 105 plus 4 new.
+- Jest: **7 suites, 40 tests passed**.
+
+## Findings
+
+1. One whole journey costs about **37 SOQL / 38 DML** when run in a single transaction (anon
+   run). Running all three alumni in one anonymous transaction hit `Too many SOQL queries: 101`.
+   Not a defect for the real site (each LWC call is its own transaction, using a fraction of
+   that), but org automation on `Alumni__c` adds to every call's cost.
+2. `Alert_Owner_Id__c` is blank in sbx. With it blank, an alumnus whose coordinator and owner
+   are inactive gets **no Task**, only the `App_Alert_Unrouted__c` flag. Set it to the on-call
+   user or queue before launch (pre-launch TODO already recorded).
+3. Status refresh runs at 04:00 Mountain (org time zone is Eastern). Harmless for a daily
+   status, but not what "06:00" in the metadata suggests.
+4. The scheduled flow itself has not fired yet; only its subflow is tested.
+
+## NOT VERIFIED (needs a published site, a real device or real delivery)
+
+- Real browser and phone rendering of `/start`, `/verify`, `/welcome`, `/home`, `/check-in`;
+  layout at 320 px, touch targets, focus order, screen reader announcements.
+- **Poppins font** actually loading under native shadow DOM on LWR.
+- **Route reachability**: that `/start /verify /welcome /home /check-in` resolve under
+  `/connect`, and that the built-in **login / register / forgot-password routes** are not usable
+  by the guest.
+- The **300-request burst** (rate limiting / guest concurrency) against the live site.
+- **Email and SMS delivery** of the link (Email channel via Messaging; SMS via CTM is disabled),
+  including the neutral wording as received.
+- The **Task assignment email** from guest context (`triggerUserEmail = true`) actually
+  reaching the coordinator. Apex tests do not send email, and the anonymous runs rolled back.
+- Whether **`ActivitiesAccess`** on the guest profile is needed (controller DML is system mode;
+  removing it needs a live guest check-in to prove).
+- **`allowStandardPortalPages`** on the VF companion site: setting it false and confirming
+  nothing breaks needs the live site.
+- That the LWCs call these Apex methods with the same arguments the tests use (covered only by
+  Jest with mocked Apex).
+- **Screenshots**: none exist; none could be taken.
