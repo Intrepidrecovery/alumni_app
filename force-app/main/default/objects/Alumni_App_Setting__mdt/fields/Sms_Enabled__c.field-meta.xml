@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Sms_Enabled__c</fullName>
+    <defaultValue>false</defaultValue>
+    <description>When checked, staff invites may be sent as SMS through CTM. Off by default; staff see "SMS is not enabled" until an admin turns it on.</description>
+    <externalId>false</externalId>
+    <fieldManageability>SubscriberControlled</fieldManageability>
+    <inlineHelpText>Allow invite links to be sent by SMS through CTM.</inlineHelpText>
+    <label>SMS Enabled</label>
+    <type>Checkbox</type>
+</CustomField>

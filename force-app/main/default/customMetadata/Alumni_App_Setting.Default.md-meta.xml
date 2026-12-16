@@ -6,4 +6,12 @@
         <field>Alert_Owner_Id__c</field>
         <value xsi:nil="true"/>
     </values>
+    <values>
+        <field>Site_Base_Url__c</field>
+        <value xsi:nil="true"/>
+    </values>
+    <values>
+        <field>Sms_Enabled__c</field>
+        <value xsi:type="xsd:boolean">false</value>
+    </values>
 </CustomMetadata>
