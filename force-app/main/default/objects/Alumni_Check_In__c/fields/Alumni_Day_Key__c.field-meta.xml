@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Alumni_Day_Key__c</fullName>
+    <label>Alumni Day Key</label>
+    <length>40</length>
+    <required>false</required>
+    <externalId>true</externalId>
+    <unique>true</unique>
+    <caseSensitive>true</caseSensitive>
+    <trackHistory>false</trackHistory>
+    <type>Text</type>
+</CustomField>

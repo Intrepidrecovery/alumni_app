@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Alumni__c</fullName>
+    <label>Alumni</label>
+    <referenceTo>Alumni__c</referenceTo>
+    <relationshipLabel>Alumni Invites</relationshipLabel>
+    <relationshipName>Alumni_Invites</relationshipName>
+    <required>false</required>
+    <deleteConstraint>Restrict</deleteConstraint>
+    <trackHistory>false</trackHistory>
+    <type>Lookup</type>
+</CustomField>
