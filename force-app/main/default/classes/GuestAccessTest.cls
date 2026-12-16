@@ -200,32 +200,52 @@ private class GuestAccessTest {
   @IsTest
   static void guestProfile_hasNoObjectOrFieldPermissions() {
     Set<Id> permSetIds = guestPermissionSetIds(guestUser());
+    // Only rows that grant something count (a metadata deploy can leave rows with every flag false).
     List<ObjectPermissions> objectPerms = [
       SELECT SobjectType
       FROM ObjectPermissions
-      WHERE ParentId IN :permSetIds
+      WHERE
+        ParentId IN :permSetIds
+        AND (PermissionsRead = TRUE
+        OR PermissionsCreate = TRUE
+        OR PermissionsEdit = TRUE
+        OR PermissionsDelete = TRUE
+        OR PermissionsViewAllRecords = TRUE
+        OR PermissionsModifyAllRecords = TRUE)
     ];
-    Integer fieldPerms = [
-      SELECT COUNT()
+    List<FieldPermissions> appFieldPerms = [
+      SELECT Field
       FROM FieldPermissions
-      WHERE ParentId IN :permSetIds
+      WHERE
+        ParentId IN :permSetIds
+        AND SobjectType IN :APP_OBJECTS
+        AND (PermissionsRead = TRUE
+        OR PermissionsEdit = TRUE)
     ];
-    Integer appFieldPerms = [
-      SELECT COUNT()
+    List<FieldPermissions> fieldPerms = [
+      SELECT Field
       FROM FieldPermissions
-      WHERE ParentId IN :permSetIds AND SobjectType IN :APP_OBJECTS
+      WHERE
+        ParentId IN :permSetIds
+        AND (PermissionsRead = TRUE
+        OR PermissionsEdit = TRUE)
+      LIMIT 20
     ];
     Assert.areEqual(
       0,
-      appFieldPerms,
-      'guest must have no field access on alumni app objects'
+      appFieldPerms.size(),
+      'guest must have no field access on alumni app objects: ' + appFieldPerms
     );
     Assert.areEqual(
       0,
       objectPerms.size(),
       'guest must have no object access: ' + objectPerms
     );
-    Assert.areEqual(0, fieldPerms, 'guest must have no field access at all');
+    Assert.areEqual(
+      0,
+      fieldPerms.size(),
+      'guest must have no field access at all: ' + fieldPerms
+    );
   }
 
   @IsTest
