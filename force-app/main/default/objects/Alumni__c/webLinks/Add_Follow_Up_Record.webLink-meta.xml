@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WebLink xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Add_Follow_Up_Record</fullName>
+    <availability>online</availability>
+    <displayType>button</displayType>
+    <encodingKey>UTF-8</encodingKey>
+    <hasMenubar>false</hasMenubar>
+    <hasScrollbars>true</hasScrollbars>
+    <hasToolbar>false</hasToolbar>
+    <height>600</height>
+    <isResizable>true</isResizable>
+    <linkType>url</linkType>
+    <masterLabel>Add Follow Up Record</masterLabel>
+    <openType>newWindow</openType>
+    <position>none</position>
+    <protected>false</protected>
+    <showsLocation>false</showsLocation>
+    <showsStatus>false</showsStatus>
+    <url>/lightning/o/Alumni_Follow_Up_Record__c/new?defaultFieldValues=Related_Alumni__c={!Alumni__c.Id},Last_Contact__c={!Alumni__c.Last_Contact__c},Follow_Up_Status__c={!Alumni__c.Follow_Up_Status__c},X12_step_Involvement__c={!Alumni__c.X12_step_Involvement__c},Sponsor_Status__c={!Alumni__c.Sponsor_Status__c},Current_Location__c={!Alumni__c.Current_Location__c},Attended_Aftercare__c={!Alumni__c.Attended_Aftercare__c},Successfully_Completed_Aftercare__c={!Alumni__c.Successfully_Completed_Aftercare__c},Current_Sober_Time__c={!Alumni__c.Current_Sober_Time__c},Preferred_Contact_Method__c={!Alumni__c.Preferred_Contact_Method__c},Short_Call_Note__c={!Alumni__c.Short_Note__c},Days_to_Next_Follow_Up__c={!Alumni__c.Days_to_Next_Follow_Up__c}</url>
+</WebLink>

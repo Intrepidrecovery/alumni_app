@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Housing_Status__c</fullName>
+    <label>Housing Status</label>
+    <required>false</required>
+    <trackFeedHistory>false</trackFeedHistory>
+    <trackHistory>false</trackHistory>
+    <trackTrending>false</trackTrending>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Unknown</fullName>
+                <default>true</default>
+                <label>Unknown</label>
+            </value>
+            <value>
+                <fullName>Stable Housing</fullName>
+                <default>false</default>
+                <label>Stable Housing</label>
+            </value>
+            <value>
+                <fullName>Sober Living</fullName>
+                <default>false</default>
+                <label>Sober Living</label>
+            </value>
+            <value>
+                <fullName>With Family</fullName>
+                <default>false</default>
+                <label>With Family</label>
+            </value>
+            <value>
+                <fullName>Transitional</fullName>
+                <default>false</default>
+                <label>Transitional</label>
+            </value>
+            <value>
+                <fullName>Homeless</fullName>
+                <default>false</default>
+                <label>Homeless</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

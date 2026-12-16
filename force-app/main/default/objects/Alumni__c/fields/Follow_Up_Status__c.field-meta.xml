@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Follow_Up_Status__c</fullName>
+    <label>Follow Up Status</label>
+    <required>false</required>
+    <trackFeedHistory>false</trackFeedHistory>
+    <trackHistory>false</trackHistory>
+    <trackTrending>false</trackTrending>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Deceased</fullName>
+                <color>#FFFFFF</color>
+                <default>false</default>
+                <label>Deceased</label>
+            </value>
+            <value>
+                <fullName>Needs follow up</fullName>
+                <color>#FFFFFF</color>
+                <default>false</default>
+                <label>Needs follow up</label>
+            </value>
+            <value>
+                <fullName>DNC</fullName>
+                <color>#FFFFFF</color>
+                <default>false</default>
+                <label>DNC</label>
+            </value>
+            <value>
+                <fullName>Tracking/Closing</fullName>
+                <default>false</default>
+                <label>Tracking/Closing</label>
+            </value>
+            <value>
+                <fullName>In Treatment</fullName>
+                <default>false</default>
+                <label>In Treatment</label>
+            </value>
+            <value>
+                <fullName>Discharged</fullName>
+                <default>false</default>
+                <label>Discharged</label>
+            </value>
+            <value>
+                <fullName>Wrong Number</fullName>
+                <default>false</default>
+                <label>Wrong Number</label>
+            </value>
+            <value>
+                <fullName>No Contact</fullName>
+                <default>false</default>
+                <label>No Contact</label>
+            </value>
+            <value>
+                <fullName>Contacted</fullName>
+                <default>false</default>
+                <label>Contacted</label>
+            </value>
+            <value>
+                <fullName>Dnc/Wrong Number/Deceased</fullName>
+                <default>false</default>
+                <label>Dnc/Wrong Number/Deceased</label>
+            </value>
+            <value>
+                <fullName>Recent Discharge</fullName>
+                <default>false</default>
+                <label>Recent Discharge</label>
+            </value>
+            <value>
+                <fullName>Needs Follow Up Red</fullName>
+                <default>false</default>
+                <label>Needs Follow Up Red</label>
+            </value>
+            <value>
+                <fullName>Needs Follow Up Yellow</fullName>
+                <default>false</default>
+                <label>Needs Follow Up Yellow</label>
+            </value>
+            <value>
+                <fullName>Needs Follow Up Green</fullName>
+                <default>false</default>
+                <label>Needs Follow Up Green</label>
+            </value>
+            <value>
+                <fullName>Pt Never Answers</fullName>
+                <default>false</default>
+                <label>Pt Never Answers</label>
+            </value>
+            <value>
+                <fullName>In Outpatient</fullName>
+                <default>false</default>
+                <label>In Outpatient</label>
+            </value>
+            <value>
+                <fullName>1st CARFAttempt</fullName>
+                <default>false</default>
+                <isActive>false</isActive>
+                <label>1st CARF Attempt</label>
+            </value>
+            <value>
+                <fullName>2nd CARF Attempt</fullName>
+                <default>false</default>
+                <isActive>false</isActive>
+                <label>2nd CARF Attempt</label>
+            </value>
+            <value>
+                <fullName>3rd CARF Attempt</fullName>
+                <default>false</default>
+                <isActive>false</isActive>
+                <label>3rd CARF Attempt</label>
+            </value>
+            <value>
+                <fullName>Called in the last 7 days</fullName>
+                <default>false</default>
+                <isActive>false</isActive>
+                <label>Called in the last 7 days</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

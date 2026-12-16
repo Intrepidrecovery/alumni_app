@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WebLink xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>New_Re_Admit_Record</fullName>
+    <availability>online</availability>
+    <displayType>button</displayType>
+    <encodingKey>UTF-8</encodingKey>
+    <hasMenubar>false</hasMenubar>
+    <hasScrollbars>true</hasScrollbars>
+    <hasToolbar>false</hasToolbar>
+    <height>600</height>
+    <isResizable>true</isResizable>
+    <linkType>url</linkType>
+    <masterLabel>New Re-Admit Record</masterLabel>
+    <openType>newWindow</openType>
+    <position>none</position>
+    <protected>false</protected>
+    <showsLocation>false</showsLocation>
+    <showsStatus>false</showsStatus>
+    <url>/lightning/o/Lead/new?defaultFieldValues=FirstName={!Alumni__c.Alumni_First_Name__c},LastName={!Alumni__c.Alumni_Last_Name__c},Source=Alumni,Related_Alumni__c={!Alumni__c.Id},Alumni_Re_Admit__c=true,Lead_Record_Type__c=Subsequent Admit Lead Record,Status=Soft Check Only,Company={!Alumni__c.First_name_Last_Initial__c},Patient_Gender__c={!Alumni__c.Gender__c},Drug_Of_Choice__c={!Alumni__c.Drug_of_Choice__c},Phone={!Alumni__c.Phone_Number__c},Email={!Alumni__c.Alumni_Email__c},Mobile={!Alumni__c.Patient_Alt_Phone_Number__c},Street={!Alumni__c.Street__c},City={!Alumni__c.City__c},State={!Alumni__c.State__c},PostalCode={!Alumni__c.Zip_Code__c},Country=US,
+Emergency_Contact__c={!Alumni__c.Emergency_Contact__c},EC_Reltionship__c={!Alumni__c.EC_Relationship__c},EC_Phone_Number__c={!Alumni__c.EC_Phone_Number__c},EC_Email__c={!Alumni__c.EC_Email__c},Alt_Emergency_Contact__c={!Alumni__c.Alt_Emergency_Contact__c},,Alt_EC_Relationship__c={!Alumni__c.Alt_EC_Relationship__c},Alt_EC_Phone_Number__c={!Alumni__c.Alt_EC_Phone_Number__c},Alt_EC_Email__c={!Alumni__c.Alt_EC_Email__c},Insurance_Company__c={!Alumni__c.Insurance_Company__c},Member_ID__c={!Alumni__c.Member_ID__c},Group_Number__c={!Alumni__c.Group_Number__c},Provider_Services_Phone_Number__c={!Alumni__c.Provider_Services_Phone_Number__c},Subscriber_First_Name__c={!Alumni__c.Subscriber_First_Name__c},Subscriber_Last_name__c={!Alumni__c.Subscriber_Last_Name__c},Subscriber_Relationship__c={!Alumni__c.Subscriber_Relationship__c},DOB__c={!TEXT(Alumni__c.Patient_DOB__c)},Subscriber_DOB__c={!TEXT(Alumni__c.Subscriber_DOB__c)},Alumni_Record__c={!Alumni__c.Id},LeadSource=Alumni,Has_patient_attended_Apex__c=Yes,Referring_Facility__c={!Alumni__c.Original_ReferentId__c}</url>
+</WebLink>

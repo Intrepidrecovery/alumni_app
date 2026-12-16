@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Current_LOC__c</fullName>
+    <label>Current LOC</label>
+    <required>false</required>
+    <trackFeedHistory>false</trackFeedHistory>
+    <trackHistory>false</trackHistory>
+    <trackTrending>false</trackTrending>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>PHP</fullName>
+                <color>#FFFFFF</color>
+                <default>false</default>
+                <label>PHP</label>
+            </value>
+            <value>
+                <fullName>IOP</fullName>
+                <color>#FFFFFF</color>
+                <default>false</default>
+                <label>IOP</label>
+            </value>
+            <value>
+                <fullName>OP</fullName>
+                <color>#FFFFFF</color>
+                <default>false</default>
+                <label>OP</label>
+            </value>
+            <value>
+                <fullName>Discharged</fullName>
+                <color>#FFFFFF</color>
+                <default>false</default>
+                <label>Discharged</label>
+            </value>
+            <value>
+                <fullName>IOP-5</fullName>
+                <default>false</default>
+                <label>IOP-5</label>
+            </value>
+            <value>
+                <fullName>IOP PHP-5</fullName>
+                <default>false</default>
+                <label>IOP PHP-5</label>
+            </value>
+            <value>
+                <fullName>RTC PHP-5</fullName>
+                <default>false</default>
+                <label>RTC PHP-5</label>
+            </value>
+            <value>
+                <fullName>Detox</fullName>
+                <default>false</default>
+                <label>Detox</label>
+            </value>
+            <value>
+                <fullName>Residential</fullName>
+                <default>false</default>
+                <label>Residential</label>
+            </value>
+            <value>
+                <fullName>Detox IOP-5</fullName>
+                <default>false</default>
+                <label>Detox IOP-5</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Relapse_Risk_Rating__c</fullName>
+    <externalId>false</externalId>
+    <formula>IMAGE(
+CASE( Relapse_Risk_Helper__c ,
+1, &quot;/img/samples/flag_yellow.gif&quot;,
+2, &quot;/img/samples/flag_yellow.gif&quot;,
+3, &quot;/img/samples/flag_red.gif&quot;,
+4, &quot;/img/samples/flag_red.gif&quot;,
+5, &quot;/img/samples/flag_red.gif&quot;,
+6,&quot;/img/samples/flag_red.gif&quot;,
+7,&quot;/img/samples/flag_red.gif&quot;,
+8,&quot;/img/samples/flag_red.gif&quot;,
+9,&quot;/img/samples/flag_red.gif&quot;,
+10,&quot;/img/samples/flag_red.gif&quot;,
+&quot;img/samples/flag_green.gif&quot;),&quot;No Risk Rating&quot;)</formula>
+    <formulaTreatBlanksAs>BlankAsZero</formulaTreatBlanksAs>
+    <label>Relapse Risk Rating</label>
+    <required>false</required>
+    <trackHistory>false</trackHistory>
+    <trackTrending>false</trackTrending>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>

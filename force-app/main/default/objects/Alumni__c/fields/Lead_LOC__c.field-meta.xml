@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Lead_LOC__c</fullName>
+    <label>Lead LOC</label>
+    <required>false</required>
+    <trackFeedHistory>false</trackFeedHistory>
+    <trackHistory>false</trackHistory>
+    <trackTrending>false</trackTrending>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>All Levels</fullName>
+                <default>false</default>
+                <label>All Levels</label>
+            </value>
+            <value>
+                <fullName>Detox Only</fullName>
+                <default>false</default>
+                <label>Detox Only</label>
+            </value>
+            <value>
+                <fullName>Detox/Res</fullName>
+                <default>false</default>
+                <label>Detox/Res</label>
+            </value>
+            <value>
+                <fullName>PHP Only</fullName>
+                <default>false</default>
+                <label>PHP Only</label>
+            </value>
+            <value>
+                <fullName>PHP/IOP</fullName>
+                <default>false</default>
+                <label>PHP/IOP</label>
+            </value>
+            <value>
+                <fullName>IOP Only</fullName>
+                <default>false</default>
+                <label>IOP Only</label>
+            </value>
+            <value>
+                <fullName>IOP Without Housing</fullName>
+                <default>false</default>
+                <label>IOP Without Housing</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

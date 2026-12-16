@@ -1,0 +1,471 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Digital_Source__c</fullName>
+    <label>Digital Source</label>
+    <required>false</required>
+    <trackFeedHistory>true</trackFeedHistory>
+    <trackHistory>false</trackHistory>
+    <trackTrending>false</trackTrending>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Facebook Paid Forms</fullName>
+                <default>false</default>
+                <label>Facebook Paid Forms</label>
+            </value>
+            <value>
+                <fullName>12 STEP CALLS</fullName>
+                <default>false</default>
+                <label>12 STEP CALLS</label>
+            </value>
+            <value>
+                <fullName>Organic Non-branded</fullName>
+                <default>false</default>
+                <label>Organic Non-branded</label>
+            </value>
+            <value>
+                <fullName>Facebook Messages</fullName>
+                <default>false</default>
+                <label>Facebook Messages</label>
+            </value>
+            <value>
+                <fullName>MENTAL HEALTH CAMPAIGN</fullName>
+                <default>false</default>
+                <label>MENTAL HEALTH CAMPAIGN</label>
+            </value>
+            <value>
+                <fullName>12 STEP AM</fullName>
+                <default>false</default>
+                <label>12 STEP AM</label>
+            </value>
+            <value>
+                <fullName>12 STEP PM</fullName>
+                <default>false</default>
+                <label>12 STEP PM</label>
+            </value>
+            <value>
+                <fullName>AM COMP</fullName>
+                <default>false</default>
+                <label>AM COMP</label>
+            </value>
+            <value>
+                <fullName>PM COMP</fullName>
+                <default>false</default>
+                <label>PM COMP</label>
+            </value>
+            <value>
+                <fullName>Buzz 12 Step Calls</fullName>
+                <default>false</default>
+                <label>Buzz 12 Step Calls</label>
+            </value>
+            <value>
+                <fullName>DP 12 Step</fullName>
+                <default>false</default>
+                <label>DP 12 Step</label>
+            </value>
+            <value>
+                <fullName>Intrepid Internal - Call Only</fullName>
+                <default>false</default>
+                <label>Intrepid Internal - Call Only</label>
+            </value>
+            <value>
+                <fullName>Internal Comp - Call Only Ads</fullName>
+                <default>false</default>
+                <label>Internal Comp - Call Only Ads</label>
+            </value>
+            <value>
+                <fullName>Internal Comp - ZOHO Chat</fullName>
+                <default>false</default>
+                <label>Internal Comp - ZOHO Chat</label>
+            </value>
+            <value>
+                <fullName>Intrepid - Website</fullName>
+                <default>false</default>
+                <label>Intrepid - Website</label>
+            </value>
+            <value>
+                <fullName>Intrepid - Google Business Listing</fullName>
+                <default>false</default>
+                <label>Intrepid - Google Business Listing</label>
+            </value>
+            <value>
+                <fullName>Chapel Hill - Google Busines Listing</fullName>
+                <default>false</default>
+                <label>Chapel Hill - Google Busines Listing</label>
+            </value>
+            <value>
+                <fullName>12 Step NY Website</fullName>
+                <default>false</default>
+                <label>12 Step NY Website</label>
+            </value>
+            <value>
+                <fullName>12 Step Illinois Website</fullName>
+                <default>false</default>
+                <label>12 Step Illinois Website</label>
+            </value>
+            <value>
+                <fullName>12 Step East Coast</fullName>
+                <default>false</default>
+                <label>12 Step East Coast</label>
+            </value>
+            <value>
+                <fullName>Intrepid Internal</fullName>
+                <default>false</default>
+                <label>Intrepid Internal</label>
+            </value>
+            <value>
+                <fullName>Recoverycenters.net</fullName>
+                <default>false</default>
+                <label>Recoverycenters.net</label>
+            </value>
+            <value>
+                <fullName>Addiction Intervention - Organic Search</fullName>
+                <default>false</default>
+                <label>Addiction Intervention - Organic Search</label>
+            </value>
+            <value>
+                <fullName>Addiction Intervention - Website</fullName>
+                <default>false</default>
+                <label>Addiction Intervention - Website</label>
+            </value>
+            <value>
+                <fullName>Aged Data Follow Up</fullName>
+                <default>false</default>
+                <label>Aged Data Follow Up</label>
+            </value>
+            <value>
+                <fullName>Alumni Processing</fullName>
+                <default>false</default>
+                <label>Alumni Processing</label>
+            </value>
+            <value>
+                <fullName>Chapel Hill Legit Script</fullName>
+                <default>false</default>
+                <label>Chapel Hill Legit Script</label>
+            </value>
+            <value>
+                <fullName>Chapel Hill - Website</fullName>
+                <default>false</default>
+                <label>Chapel Hill - Website</label>
+            </value>
+            <value>
+                <fullName>General Admissions Line</fullName>
+                <default>false</default>
+                <label>General Admissions Line</label>
+            </value>
+            <value>
+                <fullName>Chapel Hill - Google Business Listing</fullName>
+                <default>false</default>
+                <label>Chapel Hill - Google Business Listing</label>
+            </value>
+            <value>
+                <fullName>Helpline Type 1</fullName>
+                <default>false</default>
+                <label>Helpline Type 1</label>
+            </value>
+            <value>
+                <fullName>Intrepid Legit Script</fullName>
+                <default>false</default>
+                <label>Intrepid Legit Script</label>
+            </value>
+            <value>
+                <fullName>Intrepid - Organic Search</fullName>
+                <default>false</default>
+                <label>Intrepid - Organic Search</label>
+            </value>
+            <value>
+                <fullName>Intrepid Voice Menu</fullName>
+                <default>false</default>
+                <label>Intrepid Voice Menu</label>
+            </value>
+            <value>
+                <fullName>Local DID</fullName>
+                <default>false</default>
+                <label>Local DID</label>
+            </value>
+            <value>
+                <fullName>NY12step.com</fullName>
+                <default>false</default>
+                <label>NY12step.com</label>
+            </value>
+            <value>
+                <fullName>Social Media</fullName>
+                <default>false</default>
+                <label>Social Media</label>
+            </value>
+            <value>
+                <fullName>Google My Business</fullName>
+                <default>false</default>
+                <label>Google My Business</label>
+            </value>
+            <value>
+                <fullName>Internal Comp</fullName>
+                <default>false</default>
+                <label>Internal Comp</label>
+            </value>
+            <value>
+                <fullName>Internal Meeting Finder</fullName>
+                <default>false</default>
+                <label>Internal Meeting Finder</label>
+            </value>
+            <value>
+                <fullName>Internal Comp - Call Extensions</fullName>
+                <default>false</default>
+                <label>Internal Comp - Call Extensions</label>
+            </value>
+            <value>
+                <fullName>Internal Rehab.Intrepid Lander</fullName>
+                <default>false</default>
+                <label>Internal Rehab.Intrepid Lander</label>
+            </value>
+            <value>
+                <fullName>Internal Rehab.Intrepid Lander Hardcoded</fullName>
+                <default>false</default>
+                <label>Internal Rehab.Intrepid Lander Hardcoded</label>
+            </value>
+            <value>
+                <fullName>IHHS GMB Listing</fullName>
+                <default>false</default>
+                <label>IHHS GMB Listing</label>
+            </value>
+            <value>
+                <fullName>Brand Protection</fullName>
+                <default>false</default>
+                <label>Brand Protection</label>
+            </value>
+            <value>
+                <fullName>PM 12 Step</fullName>
+                <default>false</default>
+                <label>PM 12 Step</label>
+            </value>
+            <value>
+                <fullName>Staff</fullName>
+                <default>false</default>
+                <label>Staff</label>
+            </value>
+            <value>
+                <fullName>PM Non-Branded</fullName>
+                <default>false</default>
+                <label>PM Non-Branded</label>
+            </value>
+            <value>
+                <fullName>PM Buzz</fullName>
+                <default>false</default>
+                <label>PM Buzz</label>
+            </value>
+            <value>
+                <fullName>FRG Website</fullName>
+                <default>false</default>
+                <label>FRG Website</label>
+            </value>
+            <value>
+                <fullName>FRG Google Listing</fullName>
+                <default>false</default>
+                <label>FRG Google Listing</label>
+            </value>
+            <value>
+                <fullName>Overnight Non-Branded</fullName>
+                <default>false</default>
+                <label>Overnight Non-Branded</label>
+            </value>
+            <value>
+                <fullName>Overflow 12 Step</fullName>
+                <default>false</default>
+                <label>Overflow 12 Step</label>
+            </value>
+            <value>
+                <fullName>Overflow Non-Branded</fullName>
+                <default>false</default>
+                <label>Overflow Non-Branded</label>
+            </value>
+            <value>
+                <fullName>Non-Branded Live Chat</fullName>
+                <default>false</default>
+                <label>Non-Branded Live Chat</label>
+            </value>
+            <value>
+                <fullName>LiveChat Organic</fullName>
+                <default>false</default>
+                <label>LiveChat Organic</label>
+            </value>
+            <value>
+                <fullName>NB Kratom</fullName>
+                <default>false</default>
+                <label>NB Kratom</label>
+            </value>
+            <value>
+                <fullName>Kratom Live Chat</fullName>
+                <default>false</default>
+                <label>Kratom Live Chat</label>
+            </value>
+            <value>
+                <fullName>Bing</fullName>
+                <default>false</default>
+                <label>Bing</label>
+            </value>
+            <value>
+                <fullName>Cigna Treatment</fullName>
+                <default>false</default>
+                <label>Cigna Treatment</label>
+            </value>
+            <value>
+                <fullName>PM Non-Branded V2</fullName>
+                <default>false</default>
+                <label>PM Non-Branded V2</label>
+            </value>
+            <value>
+                <fullName>15 Sec Buzz</fullName>
+                <default>false</default>
+                <isActive>false</isActive>
+                <label>15 Sec Buzz</label>
+            </value>
+            <value>
+                <fullName>ABC Google Ads</fullName>
+                <default>false</default>
+                <isActive>false</isActive>
+                <label>ABC Google Ads</label>
+            </value>
+            <value>
+                <fullName>Artura Legit Script</fullName>
+                <default>false</default>
+                <isActive>false</isActive>
+                <label>Artura Legit Script</label>
+            </value>
+            <value>
+                <fullName>Artura Smart Campaign</fullName>
+                <default>false</default>
+                <isActive>false</isActive>
+                <label>Artura Smart Campaign</label>
+            </value>
+            <value>
+                <fullName>Buzz Search</fullName>
+                <default>false</default>
+                <isActive>false</isActive>
+                <label>Buzz Search</label>
+            </value>
+            <value>
+                <fullName>Chapel Hill - Organic Search</fullName>
+                <default>false</default>
+                <isActive>false</isActive>
+                <label>Chapel Hill - Organic Search</label>
+            </value>
+            <value>
+                <fullName>Chapel Hill-Organic Search</fullName>
+                <default>false</default>
+                <isActive>false</isActive>
+                <label>Chapel Hill-Organic Search</label>
+            </value>
+            <value>
+                <fullName>Chapel Voice Menu</fullName>
+                <default>false</default>
+                <isActive>false</isActive>
+                <label>Chapel Voice Menu</label>
+            </value>
+            <value>
+                <fullName>Chat/Form Submission</fullName>
+                <default>false</default>
+                <isActive>false</isActive>
+                <label>Chat/Form Submission</label>
+            </value>
+            <value>
+                <fullName>FormReactor</fullName>
+                <default>false</default>
+                <isActive>false</isActive>
+                <label>FormReactor</label>
+            </value>
+            <value>
+                <fullName>IDK Forms</fullName>
+                <default>false</default>
+                <isActive>false</isActive>
+                <label>IDK Forms</label>
+            </value>
+            <value>
+                <fullName>Internal Smart Extensions</fullName>
+                <default>false</default>
+                <isActive>false</isActive>
+                <label>Internal Smart Extensions</label>
+            </value>
+            <value>
+                <fullName>Internal Smart Lander</fullName>
+                <default>false</default>
+                <isActive>false</isActive>
+                <label>Internal Smart Lander</label>
+            </value>
+            <value>
+                <fullName>Intrepid Brochure</fullName>
+                <default>false</default>
+                <isActive>false</isActive>
+                <label>Intrepid Brochure</label>
+            </value>
+            <value>
+                <fullName>Intrepid Meeting Finder Hardcoded</fullName>
+                <default>false</default>
+                <isActive>false</isActive>
+                <label>Intrepid Meeting Finder Hardcoded</label>
+            </value>
+            <value>
+                <fullName>Olympic Inbound</fullName>
+                <default>false</default>
+                <isActive>false</isActive>
+                <label>Olympic Inbound</label>
+            </value>
+            <value>
+                <fullName>Olympic Legit Script</fullName>
+                <default>false</default>
+                <isActive>false</isActive>
+                <label>Olympic Legit Script</label>
+            </value>
+            <value>
+                <fullName>Organic Site Portfolio</fullName>
+                <default>false</default>
+                <isActive>false</isActive>
+                <label>Organic Site Portfolio</label>
+            </value>
+            <value>
+                <fullName>Overnight Forms</fullName>
+                <default>false</default>
+                <isActive>false</isActive>
+                <label>Overnight Forms</label>
+            </value>
+            <value>
+                <fullName>TDI Intrepid - Google Ad Extension</fullName>
+                <default>false</default>
+                <isActive>false</isActive>
+                <label>TDI Intrepid - Google Ad Extension</label>
+            </value>
+            <value>
+                <fullName>TDI Intrepid - Google Ads</fullName>
+                <default>false</default>
+                <isActive>false</isActive>
+                <label>TDI Intrepid - Google Ads</label>
+            </value>
+            <value>
+                <fullName>TDI Intrepid - Google Call Only Ads</fullName>
+                <default>false</default>
+                <isActive>false</isActive>
+                <label>TDI Intrepid - Google Call Only Ads</label>
+            </value>
+            <value>
+                <fullName>Test</fullName>
+                <default>false</default>
+                <isActive>false</isActive>
+                <label>Test</label>
+            </value>
+            <value>
+                <fullName>Test 1</fullName>
+                <default>false</default>
+                <isActive>false</isActive>
+                <label>Test 1</label>
+            </value>
+            <value>
+                <fullName>Test 2</fullName>
+                <default>false</default>
+                <isActive>false</isActive>
+                <label>Test 2</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

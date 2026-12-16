@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Current_Status__c</fullName>
+    <label>Current Status</label>
+    <required>false</required>
+    <trackFeedHistory>false</trackFeedHistory>
+    <trackHistory>false</trackHistory>
+    <trackTrending>false</trackTrending>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Still Sober</fullName>
+                <default>false</default>
+                <label>Still Sober</label>
+            </value>
+            <value>
+                <fullName>Not Sober</fullName>
+                <default>false</default>
+                <label>Not Sober</label>
+            </value>
+            <value>
+                <fullName>In Treatment</fullName>
+                <default>false</default>
+                <label>In Treatment</label>
+            </value>
+            <value>
+                <fullName>No Answer lvm / sent text</fullName>
+                <default>false</default>
+                <label>No Answer lvm / sent text</label>
+            </value>
+            <value>
+                <fullName>Wrong Number / Disconnected</fullName>
+                <default>false</default>
+                <label>Wrong Number / Disconnected</label>
+            </value>
+            <value>
+                <fullName>Contacted</fullName>
+                <default>false</default>
+                <label>Contacted</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

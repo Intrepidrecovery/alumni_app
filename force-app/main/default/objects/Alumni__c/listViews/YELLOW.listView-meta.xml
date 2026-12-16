@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ListView xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>YELLOW</fullName>
+    <columns>Follow_Up__c</columns>
+    <columns>Alumni_Name__c</columns>
+    <columns>NAME</columns>
+    <columns>Follow_Up_Status__c</columns>
+    <columns>Most_Recent_D_C_Date__c</columns>
+    <columns>LAST_UPDATE</columns>
+    <columns>Relapse_Risk_Rating__c</columns>
+    <columns>Insurance_Company__c</columns>
+    <columns>Short_Note_1__c</columns>
+    <filterScope>Everything</filterScope>
+    <filters>
+        <field>Follow_Up_Status__c</field>
+        <operation>equals</operation>
+        <value>Needs Follow Up Yellow</value>
+    </filters>
+    <label>Needs Follow Up Yellow</label>
+</ListView>

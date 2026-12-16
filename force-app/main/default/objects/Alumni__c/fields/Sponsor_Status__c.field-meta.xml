@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Sponsor_Status__c</fullName>
+    <label>Sponsor Status</label>
+    <required>false</required>
+    <trackFeedHistory>false</trackFeedHistory>
+    <trackHistory>false</trackHistory>
+    <trackTrending>false</trackTrending>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Has a sponsor</fullName>
+                <color>#FFFFFF</color>
+                <default>false</default>
+                <label>Has a sponsor</label>
+            </value>
+            <value>
+                <fullName>Seeking a sponsor</fullName>
+                <color>#FFFFFF</color>
+                <default>false</default>
+                <label>Seeking a sponsor</label>
+            </value>
+            <value>
+                <fullName>Does not want a sponsor</fullName>
+                <color>#FFFFFF</color>
+                <default>false</default>
+                <label>Does not want a sponsor</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ListView xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Focus</fullName>
+    <booleanFilter>(1 OR 4) AND 3 AND 2</booleanFilter>
+    <columns>Relapse_Risk_Rating__c</columns>
+    <columns>Follow_Up__c</columns>
+    <columns>Next_Follow_Up_Date__c</columns>
+    <columns>Alumni_Name__c</columns>
+    <columns>NAME</columns>
+    <columns>Alumni_Coordinator__c</columns>
+    <columns>Most_Recent_D_C_Date__c</columns>
+    <filterScope>Everything</filterScope>
+    <filters>
+        <field>Insurance_Company__c</field>
+        <operation>contains</operation>
+        <value>cigna,aetna,empire,nyship,umr,united,health alliance,United Healthcare Shared Services,SummaCare,GEHA,Kaiser,Tufts,First Health,CoreSource,of Mass,of  Cali,New York,Unicare</value>
+    </filters>
+    <filters>
+        <field>Relapse_Risk_List_View_Help__c</field>
+        <operation>equals</operation>
+        <value>red,yellow</value>
+    </filters>
+    <filters>
+        <field>Follow_Up_Status__c</field>
+        <operation>equals</operation>
+        <value>Needs follow up,Tracking/Closing</value>
+    </filters>
+    <filters>
+        <field>Member_ID__c</field>
+        <operation>contains</operation>
+        <value>,nei,yls,mrw,lhp,E4K,NJX,TUF,XXP,XSB,URYAN,SSU,IDJAN,KJVM,LWE,STAS,BAF,CHG,VUE,YNP,GRW,CEP,ZGP,NIW</value>
+    </filters>
+    <label>z Focus</label>
+</ListView>

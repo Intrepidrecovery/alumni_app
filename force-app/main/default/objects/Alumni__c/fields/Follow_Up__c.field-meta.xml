@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Follow_Up__c</fullName>
+    <externalId>false</externalId>
+    <formula>Image(
+    Case(Follow_Up_Status__c,
+    &quot;Deceased&quot;,&quot;/img/msg_icons/error32.png&quot;,
+    &quot;DNC&quot;,&quot;/img/msg_icons/error32.png&quot;,
+    &quot;Needs Follow Up&quot;,&quot;/img/icon/csquestions32.png&quot;,
+    &quot;Tracking/Closing&quot;,&quot;/img/loading32.gif&quot;,
+    &quot;In Treatment&quot;,&quot;/img/msg_icons/confirm32.png&quot;,
+	&quot;Wrong Number&quot;,&quot;/servlet/servlet.FileDownload?file=0155f000002lCbo&quot;,
+    &quot;In Treatment&quot;,&quot;/servlet/servlet.FileDownload?file=0155f000002lCbi&quot;,
+    &quot;In Outpatient&quot;,&quot;/servlet/servlet.FileDownload?file=0155f000002lCbh&quot;,
+    &quot;Contacted&quot;,&quot;/servlet/servlet.FileDownload?file=0155f000002lCbg&quot;,
+    &quot;No Contact&quot;,&quot;/servlet/servlet.FileDownload?file=0155f000002lCbm&quot;,
+	&quot;Needs Follow Up Red&quot;,&quot;/servlet/servlet.FileDownload?file=0155f000002lCbk&quot;,
+	&quot;Needs Follow Up Yellow&quot;,&quot;/servlet/servlet.FileDownload?file=0155f000002lCbl&quot;,
+	&quot;Needs Follow Up Green&quot;,&quot;/servlet/servlet.FileDownload?file=0155f000002lCbj&quot;,
+	&quot;PT never answers&quot;,&quot;/servlet/servlet.FileDownload?file=0155f000002lCbn&quot;,
+    &quot;/img/msg_icons/warning32.png&quot;),&quot;No Status&quot;
+
+)</formula>
+    <formulaTreatBlanksAs>BlankAsZero</formulaTreatBlanksAs>
+    <label>Follow Up</label>
+    <required>false</required>
+    <trackHistory>false</trackHistory>
+    <trackTrending>false</trackTrending>
+    <type>Text</type>
+    <unique>false</unique>
+</CustomField>

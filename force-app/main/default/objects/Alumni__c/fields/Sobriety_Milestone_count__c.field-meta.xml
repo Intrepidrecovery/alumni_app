@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Sobriety_Milestone_count__c</fullName>
+    <businessStatus>Active</businessStatus>
+    <description>Sobriety milestones based on 365 days a year</description>
+    <externalId>false</externalId>
+    <formula>IF(
+  X1_year_or_more__c, 365,
+  IF(
+    X9_months_or_more__c, 270,
+    IF(
+      X6_months_or_more__c, 180,
+      IF(
+        X90_days_or_more__c, 90,
+        IF(
+          X60_days__c, 60,
+          IF(
+            X30_days_or_more__c, 30,
+            0
+          )
+        )
+      )
+    )
+  )
+)</formula>
+    <formulaTreatBlanksAs>BlankAsZero</formulaTreatBlanksAs>
+    <label>Sobriety Milestone #</label>
+    <precision>18</precision>
+    <required>false</required>
+    <scale>0</scale>
+    <trackHistory>false</trackHistory>
+    <trackTrending>false</trackTrending>
+    <type>Number</type>
+    <unique>false</unique>
+</CustomField>

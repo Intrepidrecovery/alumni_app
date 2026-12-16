@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ListView xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Alumni_All</fullName>
+    <columns>Follow_Up__c</columns>
+    <columns>NAME</columns>
+    <columns>Alumni_Full_Name__c</columns>
+    <columns>Phone_Number__c</columns>
+    <columns>Follow_Up_Status__c</columns>
+    <columns>Last_Contact__c</columns>
+    <columns>Sobriety_Status__c</columns>
+    <columns>Last_Written_Note__c</columns>
+    <columns>LAST_UPDATE</columns>
+    <columns>Alumni_Coordinator__c</columns>
+    <columns>Most_Recent_D_C_Date__c</columns>
+    <filterScope>Everything</filterScope>
+    <filters>
+        <field>Follow_Up_Status__c</field>
+        <operation>equals</operation>
+        <value>Recent Discharge</value>
+    </filters>
+    <label>Recent Discharges</label>
+</ListView>
