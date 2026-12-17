@@ -73,17 +73,12 @@
                         data-id="details-toggle"
                         data-key={e.key}
                         aria-expanded={e.expandedText}
-                        aria-controls={e.detailsId}
                         onclick={handleToggle}
                       >
                         {e.toggleLabel}
                       </button>
                       <template lwc:if={e.open}>
-                        <div
-                          class="ev__details"
-                          id={e.detailsId}
-                          data-id="details"
-                        >
+                        <div class="ev__details" data-id="details">
                           <template lwc:if={e.description}>
                             <p class="ev__description">{e.description}</p>
                           </template>

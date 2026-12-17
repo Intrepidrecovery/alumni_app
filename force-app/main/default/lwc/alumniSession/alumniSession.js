@@ -159,10 +159,13 @@ export function todayIso() {
 
 /**
  * Digits (and a leading +) of a phone number for a tel: or sms: link, or "" when there are none.
- * Example: "(303) 555-0142" gives "3035550142".
+ * Example: "(303) 555-0142" gives "3035550142". An extension ("x12", "ext. 12", "extension 12",
+ * "#12") is dropped, since a dialler cannot use it: "303-555-0100 x12" gives "3035550100".
  */
 export function phoneDigits(phone) {
-  const raw = String(phone || "").trim();
+  const raw = String(phone || "")
+    .trim()
+    .split(/\s*(?:x|ext\.?|extension|#)\s*\d/i)[0];
   const digits = raw.replace(/\D/g, "");
   if (!digits) {
     return "";

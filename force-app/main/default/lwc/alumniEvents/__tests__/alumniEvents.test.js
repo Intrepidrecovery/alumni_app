@@ -145,7 +145,9 @@ describe("c-alumni-events", () => {
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
     const details = card.querySelector('[data-id="details"]');
     expect(details).not.toBeNull();
-    expect(toggle.getAttribute("aria-controls")).toBeTruthy();
+    // The details are only in the DOM when open, so the toggle has no aria-controls (it would
+    // point at a missing element while closed); aria-expanded carries the state.
+    expect(toggle.hasAttribute("aria-controls")).toBe(false);
     expect(details.textContent).toContain("Coffee and conversation.");
     const link = details.querySelector('[data-id="learn-more"]');
     expect(link.getAttribute("href")).toBe("https://example.org/coffee");

@@ -50,11 +50,27 @@ export default class AlumniRecovery extends LightningElement {
   savingDate = false;
   maxDate = todayIso();
 
+  focusDateTitle = false;
+
   connectedCallback() {
     this.load();
   }
 
-  async load() {
+  renderedCallback() {
+    if (this.focusDateTitle) {
+      this.focusDateTitle = false;
+      const title = this.template.querySelector('[data-id="date-title"]');
+      if (title) {
+        title.focus();
+      }
+    }
+  }
+
+  /**
+   * Loads the page. quiet (after saving the date) keeps the current page on screen instead of
+   * switching to "Loading…", so the date card and keyboard focus stay where they were.
+   */
+  async load(quiet = false) {
     const sessionToken = getToken();
     if (!sessionToken) {
       this.expire();
@@ -64,7 +80,9 @@ export default class AlumniRecovery extends LightningElement {
       navigate("/verify");
       return;
     }
-    this.state = "loading";
+    if (!quiet) {
+      this.state = "loading";
+    }
     let result;
     try {
       result = await getRecovery({ sessionToken });
@@ -320,7 +338,9 @@ export default class AlumniRecovery extends LightningElement {
     }
     this.editingDate = false;
     this.dateValue = "";
-    await this.load();
+    // The form (and the focused Save button) goes away: put focus on the date card's heading.
+    this.focusDateTitle = true;
+    await this.load(true);
   }
 
   handleRetry() {

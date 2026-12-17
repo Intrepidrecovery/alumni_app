@@ -20,15 +20,19 @@ const WHO = [
 ];
 const TIMES = [
   { value: "Morning", label: "Morning" },
-  { value: "Afternoon", label: "Afternoon" },
-  { value: "Evening", label: "Evening" }
+  { value: "Afternoon", label: "Afternoon" }
 ];
-const NOTE_MAX = 500;
+// Matches AlumniAppController.CALLBACK_NOTE_MAX (Task.App_Callback_Note__c is a Text Area 255).
+const NOTE_MAX = 255;
+// requestCallback error when no Task could be created (AlumniAppController.CALLBACK_NOT_SENT).
+const NOT_SENT = "NOT_SENT";
 const BUSINESS_HOURS = "Mon–Fri, 8:00 AM–5:00 PM MT";
 const SEND_FAILED_MESSAGE =
   "We couldn't send your request. Please try again. If it keeps failing, your link may have expired; ask your coordinator for a new one. Need help now? Call or text 988.";
 const SEND_EXPIRED_MESSAGE =
   "We couldn't send your request. Your link has expired. Please ask your coordinator for a new one. Need help now? Call or text 988.";
+const NOT_SENT_MESSAGE =
+  "We couldn't send your request right now, so no one has been asked to call you yet. If you need to talk to someone now, call or text 988.";
 const SENT_MESSAGE =
   "Request sent. Someone will reach out during business hours. If you need help sooner, call or text 988.";
 const ALREADY_MESSAGE =
@@ -49,8 +53,10 @@ function options(list, selected, name) {
 /**
  * My support: the 988 support panel (always first, same copy and style as the check-in one),
  * the alumnus's coordinator with business hours and Call / Text links when a work phone is
- * known, and a "Request a call back" form (requestCallback). A failed send keeps every input
- * and says plainly that nothing was sent; an expired session says the link has expired.
+ * known, and a "Request a call back" form (requestCallback). "Request sent" is shown only when
+ * Apex says a Task was created (ok true). A failed send, including NOT_SENT (nobody could be
+ * asked to call back), keeps every input and says plainly that nothing was sent; an expired
+ * session says the link has expired.
  */
 export default class AlumniSupport extends LightningElement {
   state = "loading"; // loading | ready | expired | error
@@ -234,6 +240,8 @@ export default class AlumniSupport extends LightningElement {
       if (isSessionInvalid(result)) {
         clearSession();
         this.sendError = SEND_EXPIRED_MESSAGE;
+      } else if (result && result.error === NOT_SENT) {
+        this.sendError = NOT_SENT_MESSAGE;
       } else {
         this.sendError = SEND_FAILED_MESSAGE;
       }

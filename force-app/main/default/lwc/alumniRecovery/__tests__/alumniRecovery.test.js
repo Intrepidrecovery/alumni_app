@@ -196,9 +196,21 @@ describe("c-alumni-recovery", () => {
     expect(updateSobrietyDate).not.toHaveBeenCalled();
 
     await typeDate(el, "2026-08-01");
-    getRecovery.mockResolvedValue({ ...DATA, daysSober: 138 });
+    let resolveReload;
+    getRecovery.mockReturnValue(
+      new Promise((r) => {
+        resolveReload = r;
+      })
+    );
     q(el, '[data-id="date-form"]').dispatchEvent(new CustomEvent("submit"));
     await flush();
+    // While the page reloads after the save it stays on screen (no "Loading…").
+    expect(q(el, '[data-id="loading"]')).toBeNull();
+    expect(el.shadowRoot.textContent).not.toContain("Loading");
+    expect(q(el, '[data-id="ring"]')).not.toBeNull();
+    resolveReload({ ...DATA, daysSober: 138 });
+    await flush();
+    expect(el.shadowRoot.activeElement).toBe(q(el, '[data-id="date-title"]'));
     expect(updateSobrietyDate).toHaveBeenCalledWith({
       sessionToken: "sess-1",
       sobrietyDate: "2026-08-01"

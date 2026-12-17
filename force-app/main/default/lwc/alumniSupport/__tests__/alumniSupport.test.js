@@ -76,7 +76,13 @@ function expectSupportPanelFirst(el) {
   expect(panel.textContent.replace(/\s+/g, " ")).toContain(
     "immediate danger, call 911."
   );
-  expect(panel.textContent).toContain("This app is not monitored 24/7.");
+  const notice = panel.querySelector(".support__notice");
+  expect(notice.textContent.replace(/\s+/g, " ").trim()).toBe(
+    "This app is not monitored 24/7. Our team responds during business hours, Mon–Fri 8:00 AM–5:00 PM MT. If you need help now, call or text 988."
+  );
+  expect(panel.textContent).not.toMatch(
+    /reads check-ins|coordinator (sees|will see)/i
+  );
 }
 
 describe("c-alumni-support", () => {
@@ -147,13 +153,13 @@ describe("c-alumni-support", () => {
     ]);
     expect(qa(el, 'input[name="time"]').map((i) => i.value)).toEqual([
       "Morning",
-      "Afternoon",
-      "Evening"
+      "Afternoon"
     ]);
+    expect(q(el, 'input[name="time"][value="Evening"]')).toBeNull();
     expect(q(el, 'input[name="who"][value="Coordinator"]').checked).toBe(true);
     expect(q(el, 'input[name="time"][value="Morning"]').checked).toBe(true);
     const labels = qa(el, "label.pill");
-    expect(labels).toHaveLength(6);
+    expect(labels).toHaveLength(5);
     labels.forEach((l) => {
       // Each pill label points at its radio, so the whole pill is the target.
       const input = q(el, `input[id="${l.getAttribute("for")}"]`);
@@ -161,13 +167,13 @@ describe("c-alumni-support", () => {
       expect(input.type).toBe("radio");
     });
     const ta = q(el, '[data-id="note"]');
-    expect(ta.getAttribute("maxlength")).toBe("500");
+    expect(ta.getAttribute("maxlength")).toBe("255");
     expect(q(el, '[data-id="counter"]').textContent).toBe(
-      "0 of 500 characters"
+      "0 of 255 characters"
     );
     await typeNote(el, "Afternoons are best");
     expect(q(el, '[data-id="counter"]').textContent).toBe(
-      "19 of 500 characters"
+      "19 of 255 characters"
     );
   });
 
@@ -182,7 +188,7 @@ describe("c-alumni-support", () => {
     const el = build();
     await flush();
     pick(el, "who", "Admissions");
-    pick(el, "time", "Evening");
+    pick(el, "time", "Afternoon");
     await typeNote(el, "x".repeat(600));
     submit(el);
     await flush();
@@ -192,8 +198,8 @@ describe("c-alumni-support", () => {
     expect(requestCallback).toHaveBeenCalledWith({
       sessionToken: "sess-1",
       who: "Admissions",
-      bestTime: "Evening",
-      note: "x".repeat(500)
+      bestTime: "Afternoon",
+      note: "x".repeat(255)
     });
     submit(el);
     await flush();
@@ -204,7 +210,10 @@ describe("c-alumni-support", () => {
     expect(done.textContent).toContain(
       "Request sent. Someone will reach out during business hours. If you need help sooner, call or text 988."
     );
-    expect(done.textContent).toContain("This app is not monitored 24/7.");
+    expect(done.textContent.replace(/\s+/g, " ")).toContain(
+      "We respond to requests during business hours, Mon–Fri 8:00 AM–5:00 PM MT."
+    );
+    expect(done.textContent).not.toMatch(/Requests are read|reads check-ins/);
     expect(q(el, '[data-id="callback-form"]')).toBeNull();
     expect(el.shadowRoot.activeElement).toBe(
       q(el, '[data-id="confirmation-title"]')
@@ -246,6 +255,37 @@ describe("c-alumni-support", () => {
     expect(q(el, '[data-id="send"]').textContent.trim()).toBe("Try again");
     expect(getToken()).toBe("sess-1");
   });
+
+  it.each([
+    ["no one to route the request to", { ok: false, error: "NOT_SENT" }],
+    [
+      "the Task insert failed",
+      { ok: false, error: "NOT_SENT", alreadyRequested: false }
+    ]
+  ])(
+    "NOT_SENT (%s) never says Request sent and keeps the inputs",
+    async (_label, result) => {
+      getSupport.mockResolvedValue({ ...SUPPORT });
+      requestCallback.mockResolvedValue(result);
+      const el = build();
+      await flush();
+      pick(el, "who", "Admissions");
+      pick(el, "time", "Afternoon");
+      await typeNote(el, "please call");
+      submit(el);
+      await flush();
+      expect(q(el, '[data-id="send-error"]').textContent).toBe(
+        "We couldn't send your request right now, so no one has been asked to call you yet. If you need to talk to someone now, call or text 988."
+      );
+      expect(q(el, '[data-id="confirmation"]')).toBeNull();
+      expect(el.shadowRoot.textContent).not.toContain("Request sent");
+      expect(q(el, 'input[name="who"][value="Admissions"]').checked).toBe(true);
+      expect(q(el, 'input[name="time"][value="Afternoon"]').checked).toBe(true);
+      expect(q(el, '[data-id="note"]').value).toBe("please call");
+      expect(q(el, '[data-id="send"]').textContent.trim()).toBe("Try again");
+      expect(getToken()).toBe("sess-1");
+    }
+  );
 
   it("a network error is a plain failure too", async () => {
     getSupport.mockResolvedValue({ ...SUPPORT });

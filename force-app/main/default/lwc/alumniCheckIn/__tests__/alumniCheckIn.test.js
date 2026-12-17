@@ -100,6 +100,14 @@ describe("c-alumni-check-in", () => {
     expect(panel.textContent).toContain("988");
     expect(panel.textContent).toContain("not monitored 24/7");
     expect(panel.textContent).toContain("Mon–Fri 8:00 AM–5:00 PM MT");
+    expect(
+      q(el, ".support__notice").textContent.replace(/\s+/g, " ").trim()
+    ).toBe(
+      "This app is not monitored 24/7. Our team responds during business hours, Mon–Fri 8:00 AM–5:00 PM MT. If you need help now, call or text 988."
+    );
+    expect(panel.textContent).not.toMatch(
+      /reads check-ins|coordinator (sees|will see)/i
+    );
     expect(q(el, 'a[href="tel:988"]')).not.toBeNull();
     expect(q(el, 'a[href="sms:988"]')).not.toBeNull();
     expect(q(el, 'a[href="tel:911"]')).not.toBeNull();

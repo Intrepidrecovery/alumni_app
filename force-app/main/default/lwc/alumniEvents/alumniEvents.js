@@ -177,7 +177,6 @@ export default class AlumniEvents extends LightningElement {
       link,
       open,
       expandedText: String(open),
-      detailsId: `details-${key}`,
       toggleLabel: open ? "Hide details" : "Details"
     };
   }
