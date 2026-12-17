@@ -86,6 +86,14 @@
   color: var(--ir-border-strong);
   cursor: not-allowed;
 }
+/* Six tabs share the width: drop the side padding so "Resources" fits at 360-400px. */
+@media (max-width: 400px) {
+  .tab {
+    padding-left: 0;
+    padding-right: 0;
+    letter-spacing: -0.02em;
+  }
+}
 @media (max-width: 340px) {
   .tab {
     padding-left: 0;
@@ -126,6 +134,10 @@
   }
   .nav--top {
     display: block;
+  }
+  /* Tabs size to their labels so none is cut off ("Recov…" before). */
+  .nav--top .nav__list li {
+    flex: none;
   }
   .nav--top .tab {
     flex-direction: row;

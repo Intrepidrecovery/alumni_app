@@ -412,6 +412,12 @@ button.ir-row:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* Information that must not be cut off (business hours): wraps instead. */
+.ir-row__desc--wrap {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .ir-row__chevron {
   flex: none;
   width: 20px;

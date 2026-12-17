@@ -57,7 +57,9 @@
             <div class="ir-row contact" data-id="coordinator">
               <span class="ir-row__main">
                 <span class="ir-row__title contact__name">{contactName}</span>
-                <span class="ir-row__desc">{businessHours}</span>
+                <span class="ir-row__desc ir-row__desc--wrap"
+                  >{businessHours}</span
+                >
               </span>
               <template lwc:if={hasPhone}>
                 <a
