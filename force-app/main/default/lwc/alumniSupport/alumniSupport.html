@@ -1,0 +1,206 @@
+<template>
+  <c-alumni-shell active="support">
+    <div class="ir-page">
+      <header>
+        <h1 class="ir-page-title">My support</h1>
+        <p class="ir-page-sub">Reach the people who are here for you.</p>
+      </header>
+
+      <section
+        class="support"
+        data-id="support"
+        aria-labelledby="support-title"
+      >
+        <h2 id="support-title" class="support__title">
+          Support is available right now
+        </h2>
+        <p class="support__body">
+          You don't have to wait. Call or text 988, the Suicide &amp; Crisis
+          Lifeline, any time, day or night.
+        </p>
+        <div class="support__actions">
+          <a class="ir-btn support__btn" href="tel:988">Call 988</a>
+          <a class="ir-btn support__btn" href="sms:988">Text 988</a>
+        </div>
+        <p class="support__body">
+          If you're in immediate danger, call
+          <a class="support__link" href="tel:911">911</a>.
+        </p>
+        <p class="support__notice">
+          This app is not monitored 24/7. Your coordinator reads check-ins
+          during business hours, Mon–Fri 8:00 AM–5:00 PM MT.
+        </p>
+      </section>
+
+      <template lwc:if={isLoading}>
+        <p class="ir-status" role="status">Loading…</p>
+      </template>
+
+      <template lwc:if={showMessage}>
+        <section class="ir-card" aria-labelledby="msg-title">
+          <h2 id="msg-title" class="ir-card__title">Your support team</h2>
+          <p class="ir-card__body" data-id="message" role="status">{message}</p>
+          <template lwc:if={canRetry}>
+            <button
+              type="button"
+              class="ir-btn ir-btn--outline"
+              data-id="retry"
+              onclick={handleRetry}
+            >
+              Try again
+            </button>
+          </template>
+        </section>
+      </template>
+
+      <template lwc:if={isReady}>
+        <section
+          class="ir-card"
+          data-id="coordinator"
+          aria-labelledby="contact-title"
+        >
+          <h2 id="contact-title" class="ir-eyebrow">{contactEyebrow}</h2>
+          <p class="contact__name">{contactName}</p>
+          <p class="ir-hint">{businessHours}</p>
+          <template lwc:if={hasPhone}>
+            <div class="contact__actions">
+              <a
+                class="ir-btn ir-btn--outline contact__btn"
+                data-id="call"
+                href={callHref}
+                >Call<span class="ir-sr-only"> {contactName}</span></a
+              >
+              <a
+                class="ir-btn ir-btn--outline contact__btn"
+                data-id="text"
+                href={textHref}
+                >Text<span class="ir-sr-only"> {contactName}</span></a
+              >
+            </div>
+          </template>
+        </section>
+
+        <template lwc:if={showForm}>
+          <section class="ir-card" aria-labelledby="cb-title">
+            <h2 id="cb-title" class="ir-card__title">Request a call back</h2>
+            <p class="ir-card__body">
+              Tell us who you'd like to hear from and when. We'll reach out
+              during business hours.
+            </p>
+            <form
+              class="cb-form"
+              data-id="callback-form"
+              onsubmit={handleSubmit}
+              novalidate
+            >
+              <fieldset class="group">
+                <legend class="group__title">
+                  Who would you like to hear from?
+                </legend>
+                <div class="pills">
+                  <template for:each={whoOptions} for:item="o">
+                    <div key={o.value} class="choice">
+                      <input
+                        class="choice__input"
+                        type="radio"
+                        id={o.id}
+                        name="who"
+                        value={o.value}
+                        checked={o.checked}
+                        onchange={handleWho}
+                      />
+                      <label class={o.className} for={o.id}>
+                        <span class="tick" aria-hidden="true">✓</span>
+                        {o.label}
+                      </label>
+                    </div>
+                  </template>
+                </div>
+              </fieldset>
+
+              <fieldset class="group">
+                <legend class="group__title">Best time to call</legend>
+                <div class="pills">
+                  <template for:each={timeOptions} for:item="o">
+                    <div key={o.value} class="choice">
+                      <input
+                        class="choice__input"
+                        type="radio"
+                        id={o.id}
+                        name="time"
+                        value={o.value}
+                        checked={o.checked}
+                        onchange={handleTime}
+                      />
+                      <label class={o.className} for={o.id}>
+                        <span class="tick" aria-hidden="true">✓</span>
+                        {o.label}
+                      </label>
+                    </div>
+                  </template>
+                </div>
+              </fieldset>
+
+              <div class="group">
+                <label class="group__title" for="cb-note"
+                  >Anything we should know?</label
+                >
+                <p class="ir-hint" id="note-hint">Optional.</p>
+                <textarea
+                  id="cb-note"
+                  class="ir-input note"
+                  data-id="note"
+                  rows="3"
+                  maxlength="500"
+                  aria-describedby={noteDescribedBy}
+                  oninput={handleNote}
+                ></textarea>
+                <p class="ir-hint counter" id="note-counter" data-id="counter">
+                  {counterText}
+                </p>
+              </div>
+
+              <div aria-live="assertive" role="alert">
+                <template lwc:if={sendError}>
+                  <p class="ir-error" id="send-error" data-id="send-error">
+                    {sendError}
+                  </p>
+                </template>
+              </div>
+
+              <button
+                type="submit"
+                class="ir-btn ir-btn--primary send"
+                data-id="send"
+                disabled={sendDisabled}
+              >
+                {sendLabel}
+              </button>
+            </form>
+          </section>
+        </template>
+        <template lwc:else>
+          <section
+            class="ir-card"
+            data-id="confirmation"
+            role="status"
+            aria-live="polite"
+          >
+            <h2
+              class="ir-card__title confirmation__title"
+              data-id="confirmation-title"
+              tabindex="-1"
+            >
+              Thank you
+            </h2>
+            <p class="ir-card__body">{confirmationText}</p>
+            <p class="ir-hint confirmation__notice">
+              This app is not monitored 24/7. Requests are read during business
+              hours, Mon–Fri 8:00 AM–5:00 PM MT.
+            </p>
+          </section>
+        </template>
+      </template>
+    </div>
+  </c-alumni-shell>
+</template>

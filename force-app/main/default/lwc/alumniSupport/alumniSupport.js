@@ -1,0 +1,251 @@
+import { LightningElement } from "lwc";
+import getSupport from "@salesforce/apex/AlumniAppController.getSupport";
+import requestCallback from "@salesforce/apex/AlumniAppController.requestCallback";
+import {
+  getToken,
+  clearSession,
+  isVerified,
+  navigate,
+  isSessionInvalid,
+  phoneDigits,
+  LINK_EXPIRED_MESSAGE,
+  TRY_AGAIN_MESSAGE
+} from "c/alumniSession";
+
+// value = what Apex accepts; label = what the alumnus reads.
+const WHO = [
+  { value: "Coordinator", label: "My coordinator" },
+  { value: "Alumni team", label: "Alumni team" },
+  { value: "Admissions", label: "Admissions" }
+];
+const TIMES = [
+  { value: "Morning", label: "Morning" },
+  { value: "Afternoon", label: "Afternoon" },
+  { value: "Evening", label: "Evening" }
+];
+const NOTE_MAX = 500;
+const BUSINESS_HOURS = "Mon–Fri, 8:00 AM–5:00 PM MT";
+const SEND_FAILED_MESSAGE =
+  "We couldn't send your request. Please try again. If it keeps failing, your link may have expired; ask your coordinator for a new one. Need help now? Call or text 988.";
+const SEND_EXPIRED_MESSAGE =
+  "We couldn't send your request. Your link has expired. Please ask your coordinator for a new one. Need help now? Call or text 988.";
+const SENT_MESSAGE =
+  "Request sent. Someone will reach out during business hours. If you need help sooner, call or text 988.";
+const ALREADY_MESSAGE =
+  "We already have your request. Someone will reach out during business hours. If you need help sooner, call or text 988.";
+
+function options(list, selected, name) {
+  return list.map((o) => {
+    const isOn = o.value === selected;
+    return {
+      ...o,
+      id: `${name}-${o.value.replace(/\s+/g, "-").toLowerCase()}`,
+      checked: isOn,
+      className: "pill" + (isOn ? " pill--on" : "")
+    };
+  });
+}
+
+/**
+ * My support: the 988 support panel (always first, same copy and style as the check-in one),
+ * the alumnus's coordinator with business hours and Call / Text links when a work phone is
+ * known, and a "Request a call back" form (requestCallback). A failed send keeps every input
+ * and says plainly that nothing was sent; an expired session says the link has expired.
+ */
+export default class AlumniSupport extends LightningElement {
+  state = "loading"; // loading | ready | expired | error
+  data = {};
+  message = "";
+  who = "Coordinator";
+  bestTime = "Morning";
+  note = "";
+  sending = false;
+  failed = false;
+  sendError = "";
+  sent = false;
+  alreadyRequested = false;
+  needsFocus = false;
+  noteMax = NOTE_MAX;
+
+  connectedCallback() {
+    this.load();
+  }
+
+  renderedCallback() {
+    if (this.needsFocus) {
+      this.needsFocus = false;
+      const heading = this.template.querySelector(
+        '[data-id="confirmation-title"]'
+      );
+      if (heading) {
+        heading.focus();
+      }
+    }
+  }
+
+  async load() {
+    const sessionToken = getToken();
+    if (!sessionToken) {
+      this.expire();
+      return;
+    }
+    if (!isVerified()) {
+      navigate("/verify");
+      return;
+    }
+    this.state = "loading";
+    let result;
+    try {
+      result = await getSupport({ sessionToken });
+    } catch {
+      this.fail();
+      return;
+    }
+    if (!result || result.ok !== true) {
+      if (isSessionInvalid(result)) {
+        clearSession();
+        this.expire();
+        return;
+      }
+      this.fail();
+      return;
+    }
+    this.data = result;
+    if (!result.coordinatorName) {
+      this.who = "Alumni team";
+    }
+    this.state = "ready";
+  }
+
+  expire() {
+    this.data = {};
+    this.state = "expired";
+    this.message = LINK_EXPIRED_MESSAGE;
+  }
+
+  fail() {
+    this.state = "error";
+    this.message = TRY_AGAIN_MESSAGE;
+  }
+
+  get isLoading() {
+    return this.state === "loading";
+  }
+  get isReady() {
+    return this.state === "ready";
+  }
+  get showMessage() {
+    return this.state === "expired" || this.state === "error";
+  }
+  get canRetry() {
+    return this.state === "error";
+  }
+
+  get hasCoordinator() {
+    return !!this.data.coordinatorName;
+  }
+  get contactName() {
+    return this.data.coordinatorName || "Intrepid alumni team";
+  }
+  get contactEyebrow() {
+    return this.hasCoordinator ? "Your coordinator" : "Your alumni team";
+  }
+  get businessHours() {
+    return this.data.businessHours || BUSINESS_HOURS;
+  }
+  get phone() {
+    return phoneDigits(this.data.coordinatorPhone);
+  }
+  get hasPhone() {
+    return !!this.phone;
+  }
+  get callHref() {
+    return `tel:${this.phone}`;
+  }
+  get textHref() {
+    return `sms:${this.phone}`;
+  }
+
+  get whoOptions() {
+    return options(WHO, this.who, "who");
+  }
+  get timeOptions() {
+    return options(TIMES, this.bestTime, "time");
+  }
+  get counterText() {
+    return `${this.note.length} of ${NOTE_MAX} characters`;
+  }
+  get sendDisabled() {
+    return this.sending || !this.who || !this.bestTime;
+  }
+  get sendLabel() {
+    if (this.sending) {
+      return "Sending…";
+    }
+    return this.failed ? "Try again" : "Send request";
+  }
+  get showForm() {
+    return !this.sent;
+  }
+  get confirmationText() {
+    return this.alreadyRequested ? ALREADY_MESSAGE : SENT_MESSAGE;
+  }
+  get noteDescribedBy() {
+    return this.sendError
+      ? "note-hint note-counter send-error"
+      : "note-hint note-counter";
+  }
+
+  handleWho(event) {
+    this.who = event.target.value;
+  }
+  handleTime(event) {
+    this.bestTime = event.target.value;
+  }
+  handleNote(event) {
+    // Plain text only: shown back as text, never as HTML.
+    this.note = (event.target.value || "").slice(0, NOTE_MAX);
+  }
+
+  async handleSubmit(event) {
+    if (event) {
+      event.preventDefault();
+    }
+    if (this.sendDisabled) {
+      return;
+    }
+    this.sending = true;
+    this.sendError = "";
+    let result = null;
+    try {
+      result = await requestCallback({
+        sessionToken: getToken(),
+        who: this.who,
+        bestTime: this.bestTime,
+        note: this.note
+      });
+    } catch {
+      result = null;
+    }
+    this.sending = false;
+    if (!result || result.ok !== true) {
+      // Keep every input so the same request can be sent again.
+      this.failed = true;
+      if (isSessionInvalid(result)) {
+        clearSession();
+        this.sendError = SEND_EXPIRED_MESSAGE;
+      } else {
+        this.sendError = SEND_FAILED_MESSAGE;
+      }
+      return;
+    }
+    this.failed = false;
+    this.alreadyRequested = result.alreadyRequested === true;
+    this.sent = true;
+    this.needsFocus = true;
+  }
+
+  handleRetry() {
+    this.load();
+  }
+}

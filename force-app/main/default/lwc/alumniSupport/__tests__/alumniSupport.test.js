@@ -1,0 +1,307 @@
+import { createElement } from "lwc";
+import AlumniSupport from "c/alumniSupport";
+import getSupport from "@salesforce/apex/AlumniAppController.getSupport";
+import requestCallback from "@salesforce/apex/AlumniAppController.requestCallback";
+import {
+  navigate,
+  setToken,
+  getToken,
+  setVerified,
+  clearSession
+} from "c/alumniSession";
+
+jest.mock(
+  "@salesforce/apex/AlumniAppController.getSupport",
+  () => ({ default: jest.fn() }),
+  { virtual: true }
+);
+jest.mock(
+  "@salesforce/apex/AlumniAppController.requestCallback",
+  () => ({ default: jest.fn() }),
+  { virtual: true }
+);
+jest.mock("c/alumniSession", () => ({
+  ...jest.requireActual("c/alumniSession"),
+  navigate: jest.fn()
+}));
+
+// eslint-disable-next-line @lwc/lwc/no-async-operation
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+const SUPPORT = {
+  ok: true,
+  error: null,
+  coordinatorName: "Sample Coordinator",
+  coordinatorPhone: "(303) 555-0142",
+  businessHours: "Mon–Fri, 8:00 AM–5:00 PM MT"
+};
+
+const q = (el, sel) => el.shadowRoot.querySelector(sel);
+const qa = (el, sel) => Array.from(el.shadowRoot.querySelectorAll(sel));
+
+function build() {
+  const el = createElement("c-alumni-support", { is: AlumniSupport });
+  document.body.appendChild(el);
+  return el;
+}
+
+function pick(el, name, value) {
+  const input = q(el, `input[name="${name}"][value="${value}"]`);
+  input.checked = true;
+  input.dispatchEvent(new CustomEvent("change"));
+}
+
+async function typeNote(el, text) {
+  const ta = q(el, '[data-id="note"]');
+  ta.value = text;
+  ta.dispatchEvent(new CustomEvent("input"));
+  await flush();
+}
+
+function submit(el) {
+  q(el, '[data-id="callback-form"]').dispatchEvent(new CustomEvent("submit"));
+}
+
+function expectSupportPanelFirst(el) {
+  const panel = q(el, '[data-id="support"]');
+  expect(panel).not.toBeNull();
+  expect(q(el, ".ir-page").querySelector("section")).toBe(panel);
+  expect(panel.textContent).toContain("Support is available right now");
+  expect(panel.textContent).toContain(
+    "You don't have to wait. Call or text 988, the Suicide & Crisis Lifeline, any time, day or night."
+  );
+  expect(panel.querySelector('a[href="tel:988"]').textContent).toBe("Call 988");
+  expect(panel.querySelector('a[href="sms:988"]').textContent).toBe("Text 988");
+  expect(panel.querySelector('a[href="tel:911"]')).not.toBeNull();
+  expect(panel.textContent).toContain("This app is not monitored 24/7.");
+}
+
+describe("c-alumni-support", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    clearSession();
+    setToken("sess-1");
+    setVerified(true);
+  });
+  afterEach(() => {
+    while (document.body.firstChild) {
+      document.body.removeChild(document.body.firstChild);
+    }
+  });
+
+  it("uses the shell with the Support tab active and the 988 panel first", async () => {
+    getSupport.mockResolvedValue({ ...SUPPORT });
+    const el = build();
+    await flush();
+    expect(q(el, "c-alumni-shell").active).toBe("support");
+    expect(getSupport).toHaveBeenCalledWith({ sessionToken: "sess-1" });
+    expect(q(el, "h1").textContent).toBe("My support");
+    expectSupportPanelFirst(el);
+  });
+
+  it("shows the coordinator with hours and Call / Text links when there is a phone", async () => {
+    getSupport.mockResolvedValue({ ...SUPPORT });
+    const el = build();
+    await flush();
+    const card = q(el, '[data-id="coordinator"]');
+    expect(card.textContent).toContain("Sample Coordinator");
+    expect(card.textContent).toContain("Mon–Fri, 8:00 AM–5:00 PM MT");
+    const call = card.querySelector('[data-id="call"]');
+    const text = card.querySelector('[data-id="text"]');
+    expect(call.getAttribute("href")).toBe("tel:3035550142");
+    expect(text.getAttribute("href")).toBe("sms:3035550142");
+    expect(call.textContent).toContain("Call");
+    expect(call.textContent).toContain("Sample Coordinator");
+  });
+
+  it("has no Call or Text link without a phone, and a team card without a coordinator", async () => {
+    getSupport.mockResolvedValue({
+      ...SUPPORT,
+      coordinatorName: null,
+      coordinatorPhone: null
+    });
+    const el = build();
+    await flush();
+    const card = q(el, '[data-id="coordinator"]');
+    expect(card.textContent).toContain("Intrepid alumni team");
+    expect(card.textContent).toContain("Mon–Fri, 8:00 AM–5:00 PM MT");
+    expect(card.querySelector('[data-id="call"]')).toBeNull();
+    expect(card.querySelector('[data-id="text"]')).toBeNull();
+  });
+
+  it("the call back form has 44px radio pills in labelled groups and a note counter", async () => {
+    getSupport.mockResolvedValue({ ...SUPPORT });
+    const el = build();
+    await flush();
+    const groups = qa(el, "fieldset");
+    expect(
+      groups.map((g) => g.querySelector("legend").textContent.trim())
+    ).toEqual(["Who would you like to hear from?", "Best time to call"]);
+    expect(qa(el, 'input[name="who"]').map((i) => i.value)).toEqual([
+      "Coordinator",
+      "Alumni team",
+      "Admissions"
+    ]);
+    expect(qa(el, 'input[name="time"]').map((i) => i.value)).toEqual([
+      "Morning",
+      "Afternoon",
+      "Evening"
+    ]);
+    expect(q(el, 'input[name="who"][value="Coordinator"]').checked).toBe(true);
+    expect(q(el, 'input[name="time"][value="Morning"]').checked).toBe(true);
+    const labels = qa(el, "label.pill");
+    expect(labels).toHaveLength(6);
+    labels.forEach((l) => {
+      // Each pill label points at its radio, so the whole pill is the target.
+      const input = q(el, `input[id="${l.getAttribute("for")}"]`);
+      expect(input).not.toBeNull();
+      expect(input.type).toBe("radio");
+    });
+    const ta = q(el, '[data-id="note"]');
+    expect(ta.getAttribute("maxlength")).toBe("500");
+    expect(q(el, '[data-id="counter"]').textContent).toBe(
+      "0 of 500 characters"
+    );
+    await typeNote(el, "Afternoons are best");
+    expect(q(el, '[data-id="counter"]').textContent).toBe(
+      "19 of 500 characters"
+    );
+  });
+
+  it("sends the chosen values and shows the confirmation with the 24/7 notice", async () => {
+    getSupport.mockResolvedValue({ ...SUPPORT });
+    let resolveCall;
+    requestCallback.mockReturnValue(
+      new Promise((r) => {
+        resolveCall = r;
+      })
+    );
+    const el = build();
+    await flush();
+    pick(el, "who", "Admissions");
+    pick(el, "time", "Evening");
+    await typeNote(el, "x".repeat(600));
+    submit(el);
+    await flush();
+    const button = q(el, '[data-id="send"]');
+    expect(button.disabled).toBe(true);
+    expect(button.textContent.trim()).toBe("Sending…");
+    expect(requestCallback).toHaveBeenCalledWith({
+      sessionToken: "sess-1",
+      who: "Admissions",
+      bestTime: "Evening",
+      note: "x".repeat(500)
+    });
+    submit(el);
+    await flush();
+    expect(requestCallback).toHaveBeenCalledTimes(1);
+    resolveCall({ ok: true, error: null, alreadyRequested: false });
+    await flush();
+    const done = q(el, '[data-id="confirmation"]');
+    expect(done.textContent).toContain(
+      "Request sent. Someone will reach out during business hours. If you need help sooner, call or text 988."
+    );
+    expect(done.textContent).toContain("This app is not monitored 24/7.");
+    expect(q(el, '[data-id="callback-form"]')).toBeNull();
+    expect(el.shadowRoot.activeElement).toBe(
+      q(el, '[data-id="confirmation-title"]')
+    );
+  });
+
+  it("says we already have the request when today's limit is reached", async () => {
+    getSupport.mockResolvedValue({ ...SUPPORT });
+    requestCallback.mockResolvedValue({
+      ok: true,
+      error: null,
+      alreadyRequested: true
+    });
+    const el = build();
+    await flush();
+    submit(el);
+    await flush();
+    const done = q(el, '[data-id="confirmation"]');
+    expect(done.textContent).toContain("We already have your request.");
+    expect(done.textContent).toContain("call or text 988");
+    expect(q(el, '[data-id="send-error"]')).toBeNull();
+  });
+
+  it("a failed send keeps the inputs and shows the plain failure message with 988", async () => {
+    getSupport.mockResolvedValue({ ...SUPPORT });
+    requestCallback.mockResolvedValue({ ok: false, error: "UNAVAILABLE" });
+    const el = build();
+    await flush();
+    pick(el, "who", "Alumni team");
+    await typeNote(el, "please call");
+    submit(el);
+    await flush();
+    const error = q(el, '[data-id="send-error"]');
+    expect(error.textContent).toContain("We couldn't send your request");
+    expect(error.textContent).toContain("Call or text 988");
+    expect(q(el, 'input[name="who"][value="Alumni team"]').checked).toBe(true);
+    expect(q(el, '[data-id="note"]').value).toBe("please call");
+    expect(q(el, '[data-id="send"]').disabled).toBe(false);
+    expect(q(el, '[data-id="send"]').textContent.trim()).toBe("Try again");
+    expect(getToken()).toBe("sess-1");
+  });
+
+  it("a network error is a plain failure too", async () => {
+    getSupport.mockResolvedValue({ ...SUPPORT });
+    requestCallback.mockRejectedValue(new Error("offline"));
+    const el = build();
+    await flush();
+    submit(el);
+    await flush();
+    expect(q(el, '[data-id="send-error"]').textContent).toContain(
+      "We couldn't send your request"
+    );
+  });
+
+  it("SESSION_INVALID while sending shows the expired-link message", async () => {
+    getSupport.mockResolvedValue({ ...SUPPORT });
+    requestCallback.mockResolvedValue({ ok: false, error: "SESSION_INVALID" });
+    const el = build();
+    await flush();
+    submit(el);
+    await flush();
+    expect(getToken()).toBeNull();
+    const error = q(el, '[data-id="send-error"]');
+    expect(error.textContent).toContain("Your link has expired");
+    expect(error.textContent).toContain("Call or text 988");
+  });
+
+  it("SESSION_INVALID on load shows the expired message under the 988 panel", async () => {
+    getSupport.mockResolvedValue({ ok: false, error: "SESSION_INVALID" });
+    const el = build();
+    await flush();
+    expect(getToken()).toBeNull();
+    expectSupportPanelFirst(el);
+    expect(q(el, '[data-id="message"]').textContent).toContain(
+      "This link has expired"
+    );
+    expect(q(el, '[data-id="callback-form"]')).toBeNull();
+  });
+
+  it("a temporary load failure keeps the 988 panel and offers a retry", async () => {
+    getSupport.mockResolvedValueOnce({ ok: false, error: "UNAVAILABLE" });
+    const el = build();
+    await flush();
+    expectSupportPanelFirst(el);
+    getSupport.mockResolvedValueOnce({ ...SUPPORT });
+    q(el, '[data-id="retry"]').click();
+    await flush();
+    expect(q(el, '[data-id="coordinator"]')).not.toBeNull();
+  });
+
+  it("without a session shows the 988 panel and the expired message; unverified goes to /verify", async () => {
+    clearSession();
+    const el = build();
+    await flush();
+    expect(getSupport).not.toHaveBeenCalled();
+    expectSupportPanelFirst(el);
+    document.body.removeChild(el);
+    setToken("sess-2");
+    build();
+    await flush();
+    expect(navigate).toHaveBeenCalledWith("/verify");
+  });
+});
