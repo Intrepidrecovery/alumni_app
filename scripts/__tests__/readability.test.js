@@ -3,7 +3,9 @@ const {
   syllables,
   words,
   sentenceCount,
-  isSentence
+  isSentence,
+  extract,
+  report
 } = require("../readability");
 
 describe("scripts/readability.js", () => {
@@ -49,5 +51,19 @@ describe("scripts/readability.js", () => {
     expect(hard.grade).toBeGreaterThan(12);
     // A plain one stays low.
     expect(grade("Call or text 988, any time.").grade).toBeLessThan(4);
+  });
+
+  it("finds the app copy and meets the reading-level targets", () => {
+    const items = extract();
+    const sources = new Set(items.map((i) => i.source.split(" ")[0]));
+    expect([...sources].some((s) => s.includes("Alumni_Daily_Reading"))).toBe(
+      true
+    );
+    expect([...sources].some((s) => s.endsWith("alumniSupport.js"))).toBe(true);
+    const r = report(items);
+    expect(r.over.map((o) => o.text)).toEqual([]);
+    expect(r.overall).toBeLessThanOrEqual(6.5);
+    expect(r.mean).toBeLessThanOrEqual(6.5);
+    expect(r.wordsPerSentence).toBeLessThanOrEqual(14);
   });
 });

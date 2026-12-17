@@ -14,7 +14,7 @@
         <field>Body__c</field>
         <value
       xsi:type="xsd:string"
-    >Just for today, when I feel overwhelmed, I'll come back to the basics: eat, rest, reach out, and take the next small step.</value>
+    >Just for today, when I feel overwhelmed, I'll come back to the basics. I can eat, rest, reach out and take the next small step.</value>
     </values>
     <values>
         <field>Title__c</field>

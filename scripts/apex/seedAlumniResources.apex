@@ -4,12 +4,14 @@
 // Safe to re-run: a resource whose Title__c already exists is skipped.
 // Remove: delete the Alumni_Resource__c records with these titles (list view "Published").
 if (![SELECT IsSandbox FROM Organization LIMIT 1].IsSandbox) {
-  throw new IllegalArgumentException('Sandbox only: refusing to seed a production org.');
+  throw new IllegalArgumentException(
+    'Sandbox only: refusing to seed a production org.'
+  );
 }
 List<Alumni_Resource__c> wanted = new List<Alumni_Resource__c>{
   new Alumni_Resource__c(
     Title__c = '988 Suicide & Crisis Lifeline',
-    Description__c = 'Call or text 988, or chat online, any time, day or night. Free and confidential.',
+    Description__c = 'Call or text 988, or chat online, any time, day or night. It is free and private.',
     Category__c = 'Urgent help',
     Url__c = 'https://988lifeline.org',
     Phone__c = '988',
@@ -18,7 +20,7 @@ List<Alumni_Resource__c> wanted = new List<Alumni_Resource__c>{
   ),
   new Alumni_Resource__c(
     Title__c = 'SAMHSA National Helpline',
-    Description__c = 'Free, confidential treatment referral and information, 24/7, in English and Spanish.',
+    Description__c = 'Free and private help to find treatment. Open 24/7, in English and Spanish.',
     Category__c = 'Urgent help',
     Url__c = 'https://www.samhsa.gov/find-help/helplines/national-helpline',
     Phone__c = '1-800-662-4357',
@@ -27,7 +29,7 @@ List<Alumni_Resource__c> wanted = new List<Alumni_Resource__c>{
   ),
   new Alumni_Resource__c(
     Title__c = 'Find an AA meeting',
-    Description__c = 'Search in-person and online Alcoholics Anonymous meetings.',
+    Description__c = 'Find AA meetings in person or online.',
     Category__c = 'Community and meetings',
     Url__c = 'https://www.aa.org/find-aa',
     Sort_Order__c = 1,
@@ -35,7 +37,7 @@ List<Alumni_Resource__c> wanted = new List<Alumni_Resource__c>{
   ),
   new Alumni_Resource__c(
     Title__c = 'SMART Recovery meetings',
-    Description__c = 'Free in-person and online mutual-support meetings.',
+    Description__c = 'Free peer support meetings, in person or online.',
     Category__c = 'Community and meetings',
     Url__c = 'https://smartrecovery.org',
     Sort_Order__c = 2,
@@ -43,7 +45,7 @@ List<Alumni_Resource__c> wanted = new List<Alumni_Resource__c>{
   ),
   new Alumni_Resource__c(
     Title__c = '211',
-    Description__c = 'Local help with housing, food, utilities and other everyday needs.',
+    Description__c = 'Local help with housing, food, bills and other needs.',
     Category__c = 'Daily life',
     Url__c = 'https://www.211.org',
     Phone__c = '211',
@@ -52,7 +54,7 @@ List<Alumni_Resource__c> wanted = new List<Alumni_Resource__c>{
   ),
   new Alumni_Resource__c(
     Title__c = 'FindTreatment.gov',
-    Description__c = 'Find licensed treatment facilities near you.',
+    Description__c = 'Find treatment places near you.',
     Category__c = 'Daily life',
     Url__c = 'https://findtreatment.gov',
     Sort_Order__c = 2,
@@ -70,4 +72,10 @@ for (Alumni_Resource__c r : wanted) {
   }
 }
 insert toInsert;
-System.debug(LoggingLevel.WARN, 'SEED inserted=' + toInsert.size() + ' skipped=' + (wanted.size() - toInsert.size()));
+System.debug(
+  LoggingLevel.WARN,
+  'SEED inserted=' +
+    toInsert.size() +
+    ' skipped=' +
+    (wanted.size() - toInsert.size())
+);

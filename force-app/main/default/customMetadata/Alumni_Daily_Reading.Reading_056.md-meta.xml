@@ -14,7 +14,7 @@
         <field>Body__c</field>
         <value
       xsi:type="xsd:string"
-    >Just for today, I'll notice what helps me feel calm, a place, a song, a person, and make a little room for it.</value>
+    >Just for today, I'll notice what helps me feel calm. It might be a place, a song or a person. I'll make a little room for it.</value>
     </values>
     <values>
         <field>Title__c</field>

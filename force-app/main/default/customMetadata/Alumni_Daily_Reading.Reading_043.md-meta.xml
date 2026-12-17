@@ -14,7 +14,7 @@
         <field>Body__c</field>
         <value
       xsi:type="xsd:string"
-    >Just for today, I will notice the early signs that I'm tired, hungry, lonely or upset, and respond before they pile up.</value>
+    >Just for today, I will notice when I feel tired, hungry, lonely or upset. I can take care of it before it piles up.</value>
     </values>
     <values>
         <field>Title__c</field>

@@ -14,7 +14,7 @@
         <field>Body__c</field>
         <value
       xsi:type="xsd:string"
-    >Just for today, if something is bothering me, I'll talk about it with someone I trust instead of keeping it bottled up.</value>
+    >Just for today, if something is bothering me, I'll talk to someone I trust. I don't have to keep it bottled up.</value>
     </values>
     <values>
         <field>Title__c</field>

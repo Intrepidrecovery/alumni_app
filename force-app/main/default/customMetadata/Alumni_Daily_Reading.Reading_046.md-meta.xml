@@ -14,7 +14,7 @@
         <field>Body__c</field>
         <value
       xsi:type="xsd:string"
-    >Just for today, I will look for one hopeful thing, a sunrise, a message from a friend, a plan I'm looking forward to.</value>
+    >Just for today, I will look for one hopeful thing. It might be a sunrise, a note from a friend or a plan I look forward to.</value>
     </values>
     <values>
         <field>Title__c</field>

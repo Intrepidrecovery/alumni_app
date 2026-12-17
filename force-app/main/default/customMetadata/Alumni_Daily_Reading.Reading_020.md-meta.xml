@@ -14,7 +14,7 @@
         <field>Body__c</field>
         <value
       xsi:type="xsd:string"
-    >Just for today, I can say yes to something that lifts me up, like a walk with a friend, a meeting or a favorite song.</value>
+    >Just for today, I can say yes to something that lifts me up. A walk with a friend, a meeting or a song I love all count.</value>
     </values>
     <values>
         <field>Title__c</field>
