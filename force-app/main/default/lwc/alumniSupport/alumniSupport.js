@@ -27,16 +27,20 @@ const NOTE_MAX = 255;
 // requestCallback error when no Task could be created (AlumniAppController.CALLBACK_NOT_SENT).
 const NOT_SENT = "NOT_SENT";
 const BUSINESS_HOURS = "Mon–Fri, 8:00 AM–5:00 PM MT";
+const ICON_PHONE =
+  "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z";
+const ICON_TEXT = "M4 5h16v11H9l-5 4z";
+// Failure copy says plainly that nothing was sent; every message ends with the 988 line.
 const SEND_FAILED_MESSAGE =
-  "We couldn't send your request. Please try again. If it keeps failing, your link may have expired; ask your coordinator for a new one. Need help now? Call or text 988.";
+  "Your request was not sent. Please try again. If it keeps failing, your link may have run out. Ask your coordinator for a new one. Need help now? Call or text 988.";
 const SEND_EXPIRED_MESSAGE =
-  "We couldn't send your request. Your link has expired. Please ask your coordinator for a new one. Need help now? Call or text 988.";
+  "Your request was not sent because your link ran out. Please ask your coordinator for a new one. Need help now? Call or text 988.";
 const NOT_SENT_MESSAGE =
-  "We couldn't send your request right now, so no one has been asked to call you yet. If you need to talk to someone now, call or text 988.";
+  "Your request was not sent, so no one will call you yet. Please try again later. Need to talk now? Call or text 988.";
 const SENT_MESSAGE =
-  "Request sent. Someone will reach out during business hours. If you need help sooner, call or text 988.";
+  "Request sent. We will call you back during business hours. Need help sooner? Call or text 988.";
 const ALREADY_MESSAGE =
-  "We already have your request. Someone will reach out during business hours. If you need help sooner, call or text 988.";
+  "We already have your request. We will call you back during business hours. Need help sooner? Call or text 988.";
 
 function options(list, selected, name) {
   return list.map((o) => {
@@ -51,9 +55,9 @@ function options(list, selected, name) {
 }
 
 /**
- * My support: the 988 support panel (always first, same copy and style as the check-in one),
- * the alumnus's coordinator with business hours and Call / Text links when a work phone is
- * known, and a "Request a call back" form (requestCallback). "Request sent" is shown only when
+ * Support: the slim 988 / 911 help banner and the "not monitored 24/7" notice (always first),
+ * the alumnus's coordinator as a list row with business hours and Call / Text buttons when a
+ * work phone is known, and an "Ask for a call back" form (requestCallback). "Request sent" is shown only when
  * Apex says a Task was created (ok true). A failed send, including NOT_SENT (nobody could be
  * asked to call back), keeps every input and says plainly that nothing was sent; an expired
  * session says the link has expired.
@@ -164,6 +168,18 @@ export default class AlumniSupport extends LightningElement {
   }
   get hasPhone() {
     return !!this.phone;
+  }
+  get phoneIcon() {
+    return ICON_PHONE;
+  }
+  get textIcon() {
+    return ICON_TEXT;
+  }
+  get callLabel() {
+    return `Call ${this.contactName}`;
+  }
+  get textLabel() {
+    return `Text ${this.contactName}`;
   }
   get callHref() {
     return `tel:${this.phone}`;

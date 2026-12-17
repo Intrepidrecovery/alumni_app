@@ -66,21 +66,21 @@ function expectSupportPanelFirst(el) {
   const panel = q(el, '[data-id="support"]');
   expect(panel).not.toBeNull();
   expect(q(el, ".ir-page").querySelector("section")).toBe(panel);
-  expect(panel.textContent).toContain("Support is available right now");
-  expect(panel.textContent).toContain(
-    "You don't have to wait. Call or text 988, the Suicide & Crisis Lifeline, any time, day or night."
+  expect(panel.className).toContain("ir-help");
+  expect(panel.textContent).toContain("Need help now?");
+  expect(panel.textContent.replace(/\s+/g, " ")).toContain(
+    "Call or text 988, any time. In danger now? Call 911."
   );
   expect(panel.querySelector('a[href="tel:988"]').textContent).toBe("Call 988");
-  expect(panel.querySelector('a[href="sms:988"]').textContent).toBe("Text 988");
-  expect(panel.querySelector('a[href="tel:911"]')).not.toBeNull();
-  expect(panel.textContent.replace(/\s+/g, " ")).toContain(
-    "immediate danger, call 911."
-  );
-  const notice = panel.querySelector(".support__notice");
+  expect(panel.querySelector('a[href="sms:988"]').textContent).toBe("text 988");
+  expect(panel.querySelector('a[href="tel:911"]').textContent).toBe("911");
+  // The 24/7 notice sits right under the help banner.
+  const notice = q(el, '[data-id="notice"]');
+  expect(panel.nextElementSibling).toBe(notice);
   expect(notice.textContent.replace(/\s+/g, " ").trim()).toBe(
     "This app is not monitored 24/7. Our team responds during business hours, Mon–Fri 8:00 AM–5:00 PM MT. If you need help now, call or text 988."
   );
-  expect(panel.textContent).not.toMatch(
+  expect(el.shadowRoot.textContent).not.toMatch(
     /reads check-ins|coordinator (sees|will see)/i
   );
 }
@@ -104,7 +104,7 @@ describe("c-alumni-support", () => {
     await flush();
     expect(q(el, "c-alumni-shell").active).toBe("support");
     expect(getSupport).toHaveBeenCalledWith({ sessionToken: "sess-1" });
-    expect(q(el, "h1").textContent).toBe("My support");
+    expect(q(el, "h1").textContent).toBe("Support");
     expectSupportPanelFirst(el);
   });
 
@@ -120,7 +120,14 @@ describe("c-alumni-support", () => {
     expect(call.getAttribute("href")).toBe("tel:3035550142");
     expect(text.getAttribute("href")).toBe("sms:3035550142");
     expect(call.textContent).toContain("Call");
-    expect(call.textContent).toContain("Sample Coordinator");
+    expect(text.textContent).toContain("Text");
+    // Icon + short label; the accessible name keeps the coordinator's name.
+    expect(call.getAttribute("aria-label")).toBe("Call Sample Coordinator");
+    expect(text.getAttribute("aria-label")).toBe("Text Sample Coordinator");
+    expect(call.querySelector("svg").getAttribute("aria-hidden")).toBe("true");
+    // A list row under the "Your coordinator" group heading.
+    expect(card.className).toContain("ir-row");
+    expect(q(el, "h2.ir-group").textContent).toBe("Your coordinator");
   });
 
   it("has no Call or Text link without a phone, and a team card without a coordinator", async () => {
@@ -145,7 +152,7 @@ describe("c-alumni-support", () => {
     const groups = qa(el, "fieldset");
     expect(
       groups.map((g) => g.querySelector("legend").textContent.trim())
-    ).toEqual(["Who would you like to hear from?", "Best time to call"]);
+    ).toEqual(["Who should call you?", "Best time to call"]);
     expect(qa(el, 'input[name="who"]').map((i) => i.value)).toEqual([
       "Coordinator",
       "Alumni team",
@@ -208,10 +215,10 @@ describe("c-alumni-support", () => {
     await flush();
     const done = q(el, '[data-id="confirmation"]');
     expect(done.textContent).toContain(
-      "Request sent. Someone will reach out during business hours. If you need help sooner, call or text 988."
+      "Request sent. We will call you back during business hours. Need help sooner? Call or text 988."
     );
     expect(done.textContent.replace(/\s+/g, " ")).toContain(
-      "We respond to requests during business hours, Mon–Fri 8:00 AM–5:00 PM MT."
+      "We call back Mon–Fri, 8:00 AM–5:00 PM MT."
     );
     expect(done.textContent).not.toMatch(/Requests are read|reads check-ins/);
     expect(q(el, '[data-id="callback-form"]')).toBeNull();
@@ -233,7 +240,7 @@ describe("c-alumni-support", () => {
     await flush();
     const done = q(el, '[data-id="confirmation"]');
     expect(done.textContent).toContain("We already have your request.");
-    expect(done.textContent).toContain("call or text 988");
+    expect(done.textContent).toContain("Call or text 988");
     expect(q(el, '[data-id="send-error"]')).toBeNull();
   });
 
@@ -247,7 +254,7 @@ describe("c-alumni-support", () => {
     submit(el);
     await flush();
     const error = q(el, '[data-id="send-error"]');
-    expect(error.textContent).toContain("We couldn't send your request");
+    expect(error.textContent).toContain("Your request was not sent.");
     expect(error.textContent).toContain("Call or text 988");
     expect(q(el, 'input[name="who"][value="Alumni team"]').checked).toBe(true);
     expect(q(el, '[data-id="note"]').value).toBe("please call");
@@ -275,7 +282,7 @@ describe("c-alumni-support", () => {
       submit(el);
       await flush();
       expect(q(el, '[data-id="send-error"]').textContent).toBe(
-        "We couldn't send your request right now, so no one has been asked to call you yet. If you need to talk to someone now, call or text 988."
+        "Your request was not sent, so no one will call you yet. Please try again later. Need to talk now? Call or text 988."
       );
       expect(q(el, '[data-id="confirmation"]')).toBeNull();
       expect(el.shadowRoot.textContent).not.toContain("Request sent");
@@ -295,7 +302,7 @@ describe("c-alumni-support", () => {
     submit(el);
     await flush();
     expect(q(el, '[data-id="send-error"]').textContent).toContain(
-      "We couldn't send your request"
+      "Your request was not sent."
     );
   });
 
@@ -308,7 +315,9 @@ describe("c-alumni-support", () => {
     await flush();
     expect(getToken()).toBeNull();
     const error = q(el, '[data-id="send-error"]');
-    expect(error.textContent).toContain("Your link has expired");
+    expect(error.textContent).toContain(
+      "Your request was not sent because your link ran out."
+    );
     expect(error.textContent).toContain("Call or text 988");
   });
 
@@ -319,7 +328,7 @@ describe("c-alumni-support", () => {
     expect(getToken()).toBeNull();
     expectSupportPanelFirst(el);
     expect(q(el, '[data-id="message"]').textContent).toContain(
-      "This link has expired"
+      "This link ran out"
     );
     expect(q(el, '[data-id="callback-form"]')).toBeNull();
   });

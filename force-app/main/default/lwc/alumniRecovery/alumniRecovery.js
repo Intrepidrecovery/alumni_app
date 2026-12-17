@@ -27,16 +27,17 @@ function parseIsoDate(iso) {
   return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
 }
 
-/** "90-day" stays; "6 months" reads "6-month", "1 year" reads "1-year" before "milestone". */
+/** "90-day" reads "90 day", "6 months" reads "6 month", "1 year" stays, before "mark". */
 function milestoneNoun(label) {
   const text = String(label || "");
-  const unit = /^(\d+) (month|year)s?$/.exec(text);
-  return unit ? `${unit[1]}-${unit[2]}` : text;
+  const unit = /^(\d+)[ -](day|month|year)s?$/.exec(text);
+  return unit ? `${unit[1]} ${unit[2]}` : text;
 }
 
 /**
- * "My recovery": days in recovery (large ring), the 30/60/90-day, 6-month and 1-year milestones,
- * the last 30 days of check-ins as dots (dates only) and the sobriety date with "Change date".
+ * "My recovery": days in recovery (128px ring beside the next-mark line), the 30/60/90-day,
+ * 6-month and 1-year milestones as a compact checklist, the last 30 days of check-ins as dots
+ * (dates only) and the sobriety date as a list row with "Change" (opens the inline date form).
  * Data comes from getRecovery (session token only). The date form follows Home's rules: no
  * future dates, the plain save-failed message, and an expired session ends the page.
  */
@@ -147,16 +148,16 @@ export default class AlumniRecovery extends LightningElement {
   get toNext() {
     return Math.max(0, Number(this.data.daysToNextMilestone) || 0);
   }
-  /** "80 days until your 6-month milestone". */
+  /** "80 days until your 6 month mark." */
   get nextMilestoneText() {
     return `${plural(this.toNext, "day")} until your ${milestoneNoun(
       this.data.nextMilestoneLabel
-    )} milestone`;
+    )} mark.`;
   }
   get ringLabel() {
     let label = `${plural(this.days, "day")} in recovery.`;
     if (this.hasNext) {
-      label += ` ${this.nextMilestoneText}.`;
+      label += ` ${this.nextMilestoneText}`;
     }
     return label;
   }
@@ -199,7 +200,7 @@ export default class AlumniRecovery extends LightningElement {
           "ms__dot" +
           (m.reached ? " ms__dot--done" : "") +
           (stateName === "next" ? " ms__dot--next" : ""),
-        status: m.reached ? "Reached" : `In ${plural(away, "day")}`
+        status: m.reached ? "Done" : `In ${plural(away, "day")}`
       };
     });
   }
@@ -236,7 +237,7 @@ export default class AlumniRecovery extends LightningElement {
     );
   }
   get dotsCaption() {
-    return `${this.checkedCount} of ${this.windowDays} days checked in. Every check-in counts.`;
+    return `You checked in ${this.checkedCount} of ${this.windowDays} days.`;
   }
 
   get sobrietyDateText() {
@@ -257,15 +258,21 @@ export default class AlumniRecovery extends LightningElement {
   get showChangeButton() {
     return this.hasDays && !this.editingDate;
   }
-  /** "date-card" with a date; "empty" (the friendly add-date state) without one. */
+  /** "date-card" (a list row) with a date; "empty" (the friendly add-date card) without one. */
   get dateCardId() {
     return this.hasDays ? "date-card" : "empty";
   }
+  get dateBoxClass() {
+    return this.hasDays ? "ir-list date-box" : "ir-card date-box";
+  }
+  get dateHeadClass() {
+    return this.hasDays ? "ir-row" : "date-head";
+  }
   get dateTitle() {
-    return this.hasDays ? "Your sobriety date" : "Add your sobriety date";
+    return this.hasDays ? "Sobriety date" : "Add your sobriety date";
   }
   get dateTitleClass() {
-    return this.hasDays ? "ir-eyebrow" : "ir-card__title";
+    return "date-title " + (this.hasDays ? "ir-row__title" : "ir-card__title");
   }
   get canCancelDate() {
     return this.hasDays;

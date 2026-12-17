@@ -3,64 +3,18 @@
 .group {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   min-width: 0;
 }
-.res-list {
+/* A row with a link and a phone number: the link fills the row, Call sits at the end. */
+.res {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  align-items: center;
 }
-.res.ir-card {
-  gap: 6px;
-  padding: 16px;
+.res > .ir-row {
+  flex: 1;
+  min-width: 0;
 }
-.res__title {
-  margin: 0;
-  font-size: 17px;
-  line-height: 24px;
-  font-weight: 600;
-  color: var(--ir-navy);
-  overflow-wrap: anywhere;
-}
-.res__description {
-  margin: 0;
-  font-size: 15px;
-  line-height: 22px;
-  color: var(--ir-ink-muted);
-  overflow-wrap: anywhere;
-}
-.res__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 4px;
-}
-.res__btn.ir-btn {
-  padding: 8px 18px;
-  font-size: 15px;
-}
-/* Urgent help: the same navy and gold as the 988 support panel. */
-.res--urgent.ir-card {
-  border: 0;
-  border-left: 6px solid var(--ir-gold);
-  background: var(--ir-navy-deep);
-  color: var(--ir-on-navy);
-}
-.res--urgent .res__title,
-.res--urgent .res__description {
-  color: var(--ir-on-navy);
-}
-.res__btn--urgent.ir-btn {
-  background: var(--ir-surface);
-  color: var(--ir-navy-deep);
-}
-.res__btn--urgent.ir-btn:hover {
-  background: var(--ir-navy-tint);
-}
-.res--urgent a:focus-visible {
-  outline-color: var(--ir-gold-light);
+.res__call {
+  margin-right: 12px;
 }

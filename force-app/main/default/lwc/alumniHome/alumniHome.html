@@ -33,7 +33,7 @@
       <template lwc:if={isReady}>
         <header class="greeting">
           <h1 class="greeting__title">{greeting}</h1>
-          <p class="greeting__sub">Your recovery. Your community.</p>
+          <p class="greeting__sub">Good to see you today.</p>
           <template lwc:if={checkedInToday}>
             <p class="done" data-id="checked-in-today">
               <span class="done__icon" aria-hidden="true">✓</span>
@@ -119,7 +119,7 @@
                     data-id="date-cancel"
                     onclick={handleDateCancel}
                   >
-                    Back to home
+                    Cancel
                   </button>
                 </div>
               </form>
@@ -154,37 +154,21 @@
           </template>
         </div>
 
-        <section class="quick" aria-labelledby="quick-title">
-          <h2 id="quick-title" class="section-title">Quick access</h2>
-          <ul class="tiles">
-            <template for:each={tiles} for:item="t">
-              <li key={t.key}>
-                <template lwc:if={t.enabled}>
-                  <a class={t.className} data-id="tile" href={t.href}>
-                    <span class="tile__label">{t.label}</span>
-                  </a>
-                </template>
-                <template lwc:else>
-                  <a
-                    class={t.className}
-                    data-id="tile"
-                    role="link"
-                    aria-disabled="true"
-                  >
-                    <span class="tile__label">{t.label}</span>
-                    <span class="tile__note">{t.note}</span>
-                  </a>
-                </template>
-              </li>
-            </template>
-          </ul>
-        </section>
-
         <template lwc:if={coordinatorName}>
-          <section class="ir-card coordinator" aria-labelledby="coord-title">
-            <h2 id="coord-title" class="ir-eyebrow">Your coordinator</h2>
-            <p class="coordinator__name">{coordinatorName}</p>
-          </section>
+          <h2 id="coord-title" class="ir-group">Your coordinator</h2>
+          <ul class="ir-list" aria-labelledby="coord-title">
+            <li>
+              <div class="ir-row" data-id="coordinator">
+                <span class="ir-row__main">
+                  <span class="ir-row__title">{coordinatorName}</span>
+                  <span class="ir-row__desc">{businessHours}</span>
+                </span>
+                <a class="ir-icon-btn" data-id="contact" href={supportHref}
+                  >Contact<span class="ir-sr-only"> {coordinatorName}</span></a
+                >
+              </div>
+            </li>
+          </ul>
         </template>
 
         <div class="signout">

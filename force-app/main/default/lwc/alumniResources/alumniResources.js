@@ -11,7 +11,10 @@ import {
   TRY_AGAIN_MESSAGE
 } from "c/alumniSession";
 
-const URGENT = "Urgent help";
+const ICON_LINK =
+  "M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1";
+const ICON_PHONE =
+  "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z";
 
 /** Defence in depth: the server already sends https links only. */
 function safeLink(link) {
@@ -21,11 +24,13 @@ function safeLink(link) {
 }
 
 /**
- * Resources: a built-in "Need help right now?" 988 / 911 card that is ALWAYS shown first (also
+ * Resources: a built-in slim "Need help now?" 988 / 911 banner that is ALWAYS shown first (also
  * while loading, on errors and when the session has expired; it never comes from the database),
- * then the published resources from getResources grouped under their category headings in the
- * order the server sends (Urgent help first, in the navy support style). External links open in
- * a new tab with rel="noopener noreferrer"; phone numbers become tel: links.
+ * then the published resources from getResources as compact list rows grouped under their
+ * category headings in the order the server sends. The whole row is the tap target: an https
+ * link opens in a new tab with rel="noopener noreferrer"; a resource with only a phone number is
+ * a tel: row; one with both gets a small Call button at the end of its row; one with neither
+ * is shown as a plain row with nothing to open.
  */
 export default class AlumniResources extends LightningElement {
   state = "loading"; // loading | ready | expired | error
@@ -90,6 +95,9 @@ export default class AlumniResources extends LightningElement {
   get canRetry() {
     return this.state === "error";
   }
+  get phoneIcon() {
+    return ICON_PHONE;
+  }
   get hasResources() {
     return this.resources.length > 0;
   }
@@ -111,20 +119,20 @@ export default class AlumniResources extends LightningElement {
       }
       const url = safeLink(r.url);
       const digits = phoneDigits(r.phone);
-      const urgent = category === URGENT;
+      const tel = digits ? `tel:${digits}` : null;
       group.items.push({
         key: r.key || `resource-${index}`,
         title: r.title,
         description: r.description,
-        url,
-        tel: digits ? `tel:${digits}` : null,
-        className: "ir-card res" + (urgent ? " res--urgent" : ""),
-        openClass:
-          "ir-btn res__btn" +
-          (urgent ? " res__btn--urgent" : " ir-btn--outline"),
-        callClass:
-          "ir-btn res__btn" +
-          (urgent ? " res__btn--urgent" : " ir-btn--outline")
+        kind: url ? "open" : "call",
+        // No safe link and no phone: the row still shows, but there is nothing to open.
+        href: url || tel || null,
+        target: url ? "_blank" : null,
+        rel: url ? "noopener noreferrer" : null,
+        icon: url ? ICON_LINK : ICON_PHONE,
+        srHint: url ? " (opens in a new tab)" : ", call",
+        tel,
+        extraCall: !!(url && tel)
       });
     });
     return groups;

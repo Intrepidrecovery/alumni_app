@@ -7,7 +7,7 @@
 
       <template lwc:if={showMessage}>
         <section class="ir-card" aria-labelledby="msg-title">
-          <h1 id="msg-title" class="ir-card__title">Alumni events</h1>
+          <h1 id="msg-title" class="ir-card__title">Events</h1>
           <p class="ir-card__body" data-id="message" role="status">{message}</p>
           <template lwc:if={canRetry}>
             <button
@@ -24,8 +24,8 @@
 
       <template lwc:if={isReady}>
         <header>
-          <h1 class="ir-page-title">Alumni events</h1>
-          <p class="ir-page-sub">Connect with your alumni community.</p>
+          <h1 class="ir-page-title">Events</h1>
+          <p class="ir-page-sub">Meet up with other alumni.</p>
         </header>
 
         <template lwc:if={hasEvents}>
@@ -51,54 +51,77 @@
           </div>
           <p class="ir-sr-only" role="status" data-id="count">{countText}</p>
 
-          <ul class="events">
+          <ul class="ir-list events">
             <template for:each={visibleEvents} for:item="e">
-              <li key={e.key}>
-                <article class="ir-card ev" data-id="event">
-                  <div class="ev__date" aria-hidden="true">
-                    <span class="ev__month" data-id="month">{e.month}</span>
-                    <span class="ev__day" data-id="day">{e.day}</span>
-                  </div>
-                  <div class="ev__body">
-                    <h2 class="ev__title">{e.title}</h2>
-                    <p class="ev__meta" data-id="meta">
-                      <span class="ir-sr-only" data-id="when">{e.when}, </span
-                      ><span aria-hidden="true">{e.weekday}</span
-                      ><template lwc:if={e.metaRest}> · {e.metaRest}</template>
-                    </p>
-                    <template lwc:if={e.hasDetails}>
-                      <button
-                        type="button"
-                        class="ir-btn ir-btn--outline ev__toggle"
-                        data-id="details-toggle"
-                        data-key={e.key}
-                        aria-expanded={e.expandedText}
-                        onclick={handleToggle}
+              <li key={e.key} class="ev" data-id="event">
+                <template lwc:if={e.hasDetails}>
+                  <button
+                    type="button"
+                    class="ir-row ev__row"
+                    data-id="details-toggle"
+                    data-key={e.key}
+                    aria-expanded={e.expandedText}
+                    onclick={handleToggle}
+                  >
+                    <span class="ev__date" aria-hidden="true">
+                      <span class="ev__month" data-id="month">{e.month}</span>
+                      <span class="ev__day" data-id="day">{e.day}</span>
+                    </span>
+                    <span class="ir-row__main">
+                      <span class="ir-row__title ev__title">{e.title}</span>
+                      <span class="ev__meta" data-id="meta"
+                        ><span class="ir-sr-only" data-id="when"
+                          >{e.when}, </span
+                        ><span aria-hidden="true">{e.weekday}</span
+                        >{e.metaRest}</span
                       >
-                        {e.toggleLabel}
-                      </button>
-                      <template lwc:if={e.open}>
-                        <div class="ev__details" data-id="details">
-                          <template lwc:if={e.description}>
-                            <p class="ev__description">{e.description}</p>
-                          </template>
-                          <template lwc:if={e.link}>
-                            <a
-                              class="ev__link"
-                              data-id="learn-more"
-                              href={e.link}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              >Learn more<span class="ir-sr-only">
-                                about {e.title} (opens in a new tab)</span
-                              ></a
-                            >
-                          </template>
-                        </div>
+                    </span>
+                    <svg
+                      class={e.chevronClass}
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M6 9l6 6 6-6"></path>
+                    </svg>
+                  </button>
+                  <template lwc:if={e.open}>
+                    <div class="ev__details" data-id="details">
+                      <template lwc:if={e.description}>
+                        <p class="ev__description">{e.description}</p>
                       </template>
-                    </template>
+                      <template lwc:if={e.link}>
+                        <a
+                          class="ev__link"
+                          data-id="learn-more"
+                          href={e.link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          >Learn more<span class="ir-sr-only">
+                            about {e.title} (opens in a new tab)</span
+                          ></a
+                        >
+                      </template>
+                    </div>
+                  </template>
+                </template>
+                <template lwc:else>
+                  <div class="ir-row ev__row">
+                    <span class="ev__date" aria-hidden="true">
+                      <span class="ev__month" data-id="month">{e.month}</span>
+                      <span class="ev__day" data-id="day">{e.day}</span>
+                    </span>
+                    <span class="ir-row__main">
+                      <span class="ir-row__title ev__title">{e.title}</span>
+                      <span class="ev__meta" data-id="meta"
+                        ><span class="ir-sr-only" data-id="when"
+                          >{e.when}, </span
+                        ><span aria-hidden="true">{e.weekday}</span
+                        >{e.metaRest}</span
+                      >
+                    </span>
                   </div>
-                </article>
+                </template>
               </li>
             </template>
           </ul>
@@ -112,7 +135,7 @@
         </template>
 
         <p class="ir-hint footnote">
-          Ask your coordinator about events you'd like to see.
+          Want a new kind of event? Tell your coordinator.
         </p>
       </template>
     </div>

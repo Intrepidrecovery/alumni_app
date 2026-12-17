@@ -48,7 +48,7 @@ describe("c-alumni-start", () => {
     await flush();
     const msg = el.shadowRoot.querySelector('[data-id="message"]');
     expect(msg.textContent).toContain(
-      "This link has expired or isn't valid. Please ask your coordinator for a new one."
+      "This link ran out or doesn't work. Please ask your coordinator for a new link."
     );
     expect(navigate).not.toHaveBeenCalled();
     expect(getToken()).toBeNull();
@@ -81,7 +81,7 @@ describe("c-alumni-start", () => {
     expect(redeemLink).not.toHaveBeenCalled();
     expect(
       el.shadowRoot.querySelector('[data-id="message"]').textContent
-    ).toContain("This link has expired or isn't valid.");
+    ).toContain("This link ran out or doesn't work.");
   });
 
   it("alumniStart shows the neutral try-again message when redeemLink throws", async () => {

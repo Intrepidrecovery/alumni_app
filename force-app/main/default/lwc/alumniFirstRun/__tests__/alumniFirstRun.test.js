@@ -36,6 +36,22 @@ describe("c-alumni-first-run", () => {
     jest.clearAllMocks();
   });
 
+  it("states every consent fact: private, who can see check-ins, why, and stopping any time", async () => {
+    const el = createElement("c-alumni-first-run", { is: AlumniFirstRun });
+    document.body.appendChild(el);
+    await flush();
+    const text = el.shadowRoot
+      .querySelector('[data-id="consent-text"]')
+      .textContent.replace(/\s+/g, " ")
+      .trim();
+    expect(text).toBe(
+      "Your check-ins are private. Only your alumni coordinator and the Intrepid Recovery alumni team can see them. They use them to support you. You can stop using the app at any time."
+    );
+    expect(el.shadowRoot.querySelector(".check label").textContent.trim()).toBe(
+      "I understand and agree to share my check-ins with the alumni team."
+    );
+  });
+
   it("requires consent and sends date and reminder preference", async () => {
     completeFirstRun.mockResolvedValue({ ok: true, error: null });
     const el = createElement("c-alumni-first-run", { is: AlumniFirstRun });
@@ -99,7 +115,7 @@ describe("c-alumni-first-run", () => {
     await flush();
     expect(
       el.shadowRoot.querySelector('[data-id="message"]').textContent
-    ).toContain("This link has expired or isn't valid.");
+    ).toContain("This link ran out or doesn't work.");
     expect(getToken()).toBeNull();
     expect(navigate).not.toHaveBeenCalled();
   });

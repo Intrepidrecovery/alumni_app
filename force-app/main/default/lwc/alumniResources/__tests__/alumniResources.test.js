@@ -73,14 +73,15 @@ function expectCrisisCardFirst(el) {
   // Directly after the page header (or first when there is no header).
   const firstCard = page.querySelector("section");
   expect(firstCard).toBe(crisis);
-  expect(crisis.className).toContain("support");
-  expect(crisis.textContent).toContain("Need help right now?");
+  expect(crisis.className).toContain("ir-help");
+  expect(crisis.textContent).toContain("Need help now?");
+  expect(crisis.textContent).toContain("any time");
   const call = crisis.querySelector('a[href="tel:988"]');
   const text = crisis.querySelector('a[href="sms:988"]');
   const nine = crisis.querySelector('a[href="tel:911"]');
   expect(call.textContent).toContain("Call 988");
-  expect(text.textContent).toContain("Text 988");
-  expect(nine).not.toBeNull();
+  expect(text.textContent).toContain("text 988");
+  expect(nine.textContent).toBe("911");
 }
 
 describe("c-alumni-resources", () => {
@@ -110,7 +111,7 @@ describe("c-alumni-resources", () => {
     expectCrisisCardFirst(el);
   });
 
-  it("groups resources under headings in the order given, urgent help in the support style", async () => {
+  it("groups resources as compact list rows under headings in the order given", async () => {
     getResources.mockResolvedValue({
       ok: true,
       error: null,
@@ -125,17 +126,23 @@ describe("c-alumni-resources", () => {
       "Daily life",
       "Other"
     ]);
-    const urgent = groups[0].querySelector('[data-id="resource"]');
-    expect(urgent.className).toContain("res--urgent");
-    const normal = groups[1].querySelector('[data-id="resource"]');
-    expect(normal.className).not.toContain("res--urgent");
-    expect(urgent.querySelector("h3").textContent).toBe(
+    groups.forEach((g) => {
+      expect(g.querySelector("h2").className).toContain("ir-group");
+      expect(g.querySelector("ul").className).toContain("ir-list");
+    });
+    const first = groups[0].querySelector('[data-id="resource"]');
+    expect(first.querySelector(".ir-row__title").textContent).toBe(
       "SAMHSA National Helpline"
     );
-    expect(urgent.textContent).toContain("Free, confidential");
+    expect(first.querySelector(".ir-row__desc").textContent).toContain(
+      "Free, confidential"
+    );
+    // No big cards and no "Open" buttons.
+    expect(qa(el, ".ir-card.res")).toHaveLength(0);
+    expect(el.shadowRoot.textContent).not.toMatch(/\bOpen\b/);
   });
 
-  it("Open opens https links in a new tab; Call uses a tel: link", async () => {
+  it("the whole row opens https links in a new tab; phone rows are tel: links", async () => {
     getResources.mockResolvedValue({
       ok: true,
       error: null,
@@ -143,23 +150,33 @@ describe("c-alumni-resources", () => {
     });
     const el = build();
     await flush();
-    const cards = qa(el, '[data-id="resource"]');
-    const open = cards[0].querySelector('[data-id="open"]');
+    const rows = qa(el, '[data-id="resource"]');
+    const open = rows[0].querySelector('[data-id="open"]');
+    expect(open.tagName).toBe("A");
+    expect(open.className).toContain("ir-row");
     expect(open.getAttribute("href")).toBe(RESOURCES[0].url);
     expect(open.getAttribute("target")).toBe("_blank");
     expect(open.getAttribute("rel")).toBe("noopener noreferrer");
-    expect(open.textContent).toContain("Open");
+    expect(open.textContent).toContain("SAMHSA National Helpline");
     expect(open.textContent).toContain("opens in a new tab");
-    const call = cards[0].querySelector('[data-id="call"]');
+    // A link and a phone number: a small Call button at the end of the row.
+    const call = rows[0].querySelector('[data-id="call"]');
     expect(call.getAttribute("href")).toBe("tel:18006624357");
     expect(call.textContent).toContain("Call");
-    expect(cards[1].querySelector('[data-id="call"]')).toBeNull();
-    expect(cards[2].querySelector('[data-id="open"]')).toBeNull();
-    expect(
-      cards[2].querySelector('[data-id="call"]').getAttribute("href")
-    ).toBe("tel:211");
-    // A non-https link is never rendered.
-    expect(cards[3].querySelector('[data-id="open"]')).toBeNull();
+    expect(call.querySelector(".ir-sr-only").textContent).toContain(
+      "SAMHSA National Helpline"
+    );
+    expect(rows[1].querySelector('[data-id="call"]')).toBeNull();
+    // Phone only: the row itself is the tel: link, in the same tab.
+    expect(rows[2].querySelector('[data-id="open"]')).toBeNull();
+    const phoneRow = rows[2].querySelector("a.ir-row");
+    expect(phoneRow.getAttribute("href")).toBe("tel:211");
+    expect(phoneRow.hasAttribute("target")).toBe(false);
+    // A non-https link is never rendered: the row shows with nothing to open.
+    expect(rows[3].querySelector("a")).toBeNull();
+    expect(rows[3].querySelector('[data-id="info"]').textContent).toContain(
+      "Odd link"
+    );
   });
 
   it("with no published resources still shows the crisis card and a short note", async () => {
@@ -178,7 +195,7 @@ describe("c-alumni-resources", () => {
     expect(getToken()).toBeNull();
     expectCrisisCardFirst(el);
     expect(q(el, '[data-id="message"]').textContent).toContain(
-      "This link has expired"
+      "This link ran out"
     );
   });
 

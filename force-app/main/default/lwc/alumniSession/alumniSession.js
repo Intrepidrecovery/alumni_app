@@ -139,7 +139,7 @@ export function isSessionInvalid(result) {
 }
 
 export const LINK_EXPIRED_MESSAGE =
-  "This link has expired or isn't valid. Please ask your coordinator for a new one.";
+  "This link ran out or doesn't work. Please ask your coordinator for a new link.";
 export const TRY_AGAIN_MESSAGE =
   "Something went wrong on our side. Please try again in a moment.";
 

@@ -1,13 +1,23 @@
 @import "c/alumniTheme";
 
-.ring-card {
+/* Ring left, eyebrow and next-mark line right; stacked and centred under 360px. */
+.ring-card.ir-card {
+  flex-direction: row;
   align-items: center;
-  text-align: center;
+  gap: 16px;
+}
+.ring-card__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 .ring {
   position: relative;
-  width: 168px;
-  height: 168px;
+  flex: none;
+  width: 128px;
+  height: 128px;
   max-width: 100%;
 }
 .ring svg {
@@ -40,55 +50,54 @@
   justify-content: center;
 }
 .ring__days {
-  font-size: 44px;
-  line-height: 48px;
+  font-size: 34px;
+  line-height: 38px;
   font-weight: 700;
   color: var(--ir-navy);
 }
 .ring__unit {
-  font-size: 15px;
-  line-height: 20px;
+  font-size: 13px;
+  line-height: 18px;
   color: var(--ir-ink-muted);
 }
 .ring__next {
   margin: 0;
-  font-size: 16px;
-  line-height: 24px;
+  font-size: 15px;
+  line-height: 22px;
   font-weight: 500;
-  color: var(--ir-gold-dark);
+  color: var(--ir-ink);
   overflow-wrap: anywhere;
 }
+@media (max-width: 359px) {
+  .ring-card.ir-card {
+    flex-direction: column;
+    text-align: center;
+  }
+}
 
-.ms {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/* Milestones: a compact checklist, 44px rows. */
+.ms.ir-list {
+  padding: 0 12px;
 }
 .ms__item {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 48px;
-  border-top: 1px solid var(--ir-border);
-}
-.ms__item:first-child {
-  border-top: 0;
+  min-height: 44px;
 }
 .ms__dot {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: none;
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   box-sizing: border-box;
   border-radius: 50%;
   border: 2px solid var(--ir-border-strong);
   background: var(--ir-surface);
   color: var(--ir-ink-muted);
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1;
 }
 .ms__dot--done {
@@ -127,7 +136,7 @@
 .dots {
   display: grid;
   grid-template-columns: repeat(10, minmax(0, 1fr));
-  gap: 6px;
+  gap: 4px;
   padding: 3px;
 }
 .dot {
@@ -146,31 +155,36 @@
   outline-offset: 1px;
 }
 
-.date-row {
+/* Sobriety date row: the heading is focused after a save, so it keeps a visible ring. */
+.date-title {
+  margin: 0;
+}
+.date-title:focus {
+  outline: none;
+}
+.date-title:focus-visible {
+  outline: 2px solid var(--ir-navy);
+  outline-offset: 2px;
+}
+.date-value {
+  margin: 0;
+}
+.ir-list .date-form-wrap {
+  padding: 0 12px 12px;
+}
+.date-head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.date-row__text {
-  min-width: 0;
-}
-.date-row__value {
-  margin: 4px 0 0;
-  font-size: 18px;
-  line-height: 26px;
-  font-weight: 600;
-  color: var(--ir-navy);
+  flex-direction: column;
+  gap: 6px;
 }
 .date-form {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
+  gap: 6px;
+  margin-top: 4px;
 }
 .date-form__label {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--ir-ink);
 }
@@ -186,8 +200,8 @@
 .date-form__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 8px;
+  gap: 8px;
+  margin-top: 4px;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -112,7 +112,7 @@ describe("c-alumni-home", () => {
     // Under the greeting.
     expect(q(el, "header.greeting").contains(done)).toBe(true);
     expect(q(el, ".page").classList.contains("page--fab")).toBe(false);
-    // The old Daily check-in card is gone; the quick-access tile stays.
+    // The old Daily check-in card is gone.
     expect(q(el, '[data-id="checkin-card"]')).toBeNull();
   });
 
@@ -204,7 +204,7 @@ describe("c-alumni-home", () => {
     expect(el.shadowRoot.querySelector('[data-id="date-form"]')).not.toBeNull();
     expect(
       el.shadowRoot.querySelector('[data-id="date-cancel"]').textContent
-    ).toContain("Back to home");
+    ).toContain("Cancel");
   });
 
   it("alumniHome clears the session when getHome returns SESSION_INVALID", async () => {
@@ -213,7 +213,7 @@ describe("c-alumni-home", () => {
     await flush();
     expect(
       el.shadowRoot.querySelector('[data-id="message"]').textContent
-    ).toContain("This link has expired or isn't valid.");
+    ).toContain("This link ran out or doesn't work.");
     expect(getToken()).toBeNull();
   });
 
@@ -243,31 +243,34 @@ describe("c-alumni-home", () => {
     expect(navigate).toHaveBeenCalledWith("/welcome");
   });
 
-  it("every quick access tile links to its page", async () => {
+  it("has no quick access tiles; the coordinator row links to Support", async () => {
     getHome.mockResolvedValue({ ...HOME });
     const el = build();
     await flush();
-    const tiles = Array.from(
-      el.shadowRoot.querySelectorAll('[data-id="tile"]')
+    expect(el.shadowRoot.querySelectorAll('[data-id="tile"]')).toHaveLength(0);
+    expect(el.shadowRoot.textContent).not.toContain("Quick access");
+    const heading = q(el, "h2.ir-group");
+    expect(heading.textContent).toBe("Your coordinator");
+    const row = q(el, '[data-id="coordinator"]');
+    expect(row.textContent).toContain("Jordan Lee");
+    expect(row.textContent).toContain("Mon–Fri, 8:00 AM–5:00 PM MT");
+    const contact = q(el, '[data-id="contact"]');
+    expect(contact.tagName).toBe("A");
+    expect(contact.getAttribute("href")).toBe("/connect/support");
+    expect(contact.textContent.replace(/\s+/g, " ").trim()).toBe(
+      "Contact Jordan Lee"
     );
-    expect(tiles.map((t) => t.textContent.trim())).toEqual([
-      "My recovery",
-      "Check-in",
-      "Alumni events",
-      "Resources",
-      "My support"
-    ]);
-    expect(tiles.map((t) => t.getAttribute("href"))).toEqual([
-      "/connect/recovery",
-      "/connect/check-in",
-      "/connect/events",
-      "/connect/resources",
-      "/connect/support"
-    ]);
-    tiles.forEach((t) => {
-      expect(t.hasAttribute("aria-disabled")).toBe(false);
-      expect(t.textContent).not.toContain("Coming soon");
-    });
+    expect(contact.querySelector(".ir-sr-only").textContent.trim()).toBe(
+      "Jordan Lee"
+    );
+  });
+
+  it("leaves the coordinator row out when there is no coordinator", async () => {
+    getHome.mockResolvedValue({ ...HOME, coordinatorName: null });
+    const el = build();
+    await flush();
+    expect(q(el, '[data-id="coordinator"]')).toBeNull();
+    expect(el.shadowRoot.textContent).not.toContain("Your coordinator");
   });
 
   it("sign out clears the session", async () => {
@@ -359,7 +362,7 @@ describe("c-alumni-home", () => {
     await flush();
     expect(
       el.shadowRoot.querySelector('[data-id="message"]').textContent
-    ).toContain("This link has expired or isn't valid.");
+    ).toContain("This link ran out or doesn't work.");
     expect(getToken()).toBeNull();
   });
 
@@ -385,8 +388,8 @@ describe("c-alumni-home", () => {
     expect(inRecovery(el, "svg").getAttribute("aria-label")).toBe(
       "87 days in recovery. 3 days until your 90-day milestone."
     );
-    // Above quick access.
-    expect(stats.nextElementSibling).toBe(q(el, "section.quick"));
+    // Above the coordinator heading.
+    expect(stats.nextElementSibling).toBe(q(el, "h2.ir-group"));
   });
 
   it("alumniHome shows the ring at 0 for someone with no check-ins yet", async () => {

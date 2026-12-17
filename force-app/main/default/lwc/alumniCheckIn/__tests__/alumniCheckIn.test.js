@@ -1,7 +1,7 @@
 import { createElement } from "lwc";
 
 const SAVE_FAILED =
-  "We couldn't save your check-in, so your coordinator hasn't seen it yet. Please try again. If it keeps failing, your link may have expired; ask your coordinator for a new one. Need help now? Call or text 988.";
+  "We couldn't save your check-in. Nothing was sent. Please try again. If it keeps failing, your link may have run out. Ask your coordinator for a new one. Need help now? Call or text 988.";
 import AlumniCheckIn from "c/alumniCheckIn";
 import submitCheckIn from "@salesforce/apex/AlumniAppController.submitCheckIn";
 import {
@@ -111,6 +111,12 @@ describe("c-alumni-check-in", () => {
     expect(q(el, 'a[href="tel:988"]')).not.toBeNull();
     expect(q(el, 'a[href="sms:988"]')).not.toBeNull();
     expect(q(el, 'a[href="tel:911"]')).not.toBeNull();
+    expect(panel.querySelector("h2").textContent).toBe(
+      "Help is here right now"
+    );
+    expect(panel.textContent.replace(/\s+/g, " ")).toContain(
+      "If you are in danger right now, call 911."
+    );
   });
 
   it("alumniCheckIn does not show the support panel when showSupport is false", async () => {
@@ -237,8 +243,10 @@ describe("c-alumni-check-in", () => {
     await flush();
     await fillAndSubmit(el, "Struggling", "High", "Hard day");
     const err = q(el, '[data-id="error"]').textContent;
-    expect(err).toContain("Your link has expired.");
+    expect(err).toContain("Nothing was sent.");
+    expect(err).toContain("Your link ran out.");
     expect(err).toContain("ask your coordinator for a new one");
+    expect(err).not.toMatch(/coordinator (hasn't seen|sees|will see)/);
     expect(err).toContain("988");
     expect(err).not.toBe(SAVE_FAILED);
     expect(q(el, '[data-id="support"]')).not.toBeNull();

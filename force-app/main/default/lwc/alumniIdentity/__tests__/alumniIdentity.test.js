@@ -147,7 +147,7 @@ describe("c-alumni-identity", () => {
     await submitDate(el);
     expect(
       el.shadowRoot.querySelector('[data-id="message"]').textContent
-    ).toContain("This link has expired or isn't valid.");
+    ).toContain("This link ran out or doesn't work.");
     expect(el.shadowRoot.querySelector('[data-id="error"]')).toBeNull();
     expect(getToken()).toBeNull();
     expect(navigate).not.toHaveBeenCalled();

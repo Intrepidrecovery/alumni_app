@@ -20,12 +20,12 @@ const MOODS = [
 ];
 const CRAVINGS = ["None", "Mild", "Moderate", "High"];
 const NOTE_MAX = 2000;
-// Says plainly that nothing reached the coordinator. Used for UNAVAILABLE (temporary failure)
-// and network errors; the server returns SESSION_INVALID when the link itself has expired.
+// Says plainly that nothing was saved or sent. Used for UNAVAILABLE (temporary failure) and
+// network errors; the server returns SESSION_INVALID when the link itself has run out.
 const SAVE_FAILED_MESSAGE =
-  "We couldn't save your check-in, so your coordinator hasn't seen it yet. Please try again. If it keeps failing, your link may have expired; ask your coordinator for a new one. Need help now? Call or text 988.";
+  "We couldn't save your check-in. Nothing was sent. Please try again. If it keeps failing, your link may have run out. Ask your coordinator for a new one. Need help now? Call or text 988.";
 const SESSION_EXPIRED_SAVE_MESSAGE =
-  "We couldn't save your check-in, so your coordinator hasn't seen it yet. Your link has expired. Please ask your coordinator for a new one. Need help now? Call or text 988.";
+  "We couldn't save your check-in. Nothing was sent. Your link ran out. Please ask your coordinator for a new one. Need help now? Call or text 988.";
 
 /** Daily check-in: mood, cravings, optional note, follow-up request, then confirmation. */
 export default class AlumniCheckIn extends LightningElement {

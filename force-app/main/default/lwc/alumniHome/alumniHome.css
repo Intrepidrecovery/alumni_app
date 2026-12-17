@@ -3,46 +3,49 @@
 .page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 .status {
   color: var(--ir-ink-muted);
 }
 .greeting__title {
-  margin: 8px 0 0;
-  font-size: 28px;
-  line-height: 36px;
+  margin: 4px 0 0;
+  font-size: 24px;
+  line-height: 32px;
   font-weight: 600;
   color: var(--ir-navy);
 }
 .greeting__sub {
-  margin: 4px 0 0;
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 20px;
   color: var(--ir-ink-muted);
 }
 .reading.ir-card {
-  gap: 4px;
+  gap: 2px;
+  padding: 14px 16px;
   border: 0;
   background: linear-gradient(135deg, var(--ir-navy-deep), var(--ir-navy));
   color: var(--ir-on-navy);
 }
 .reading__date {
   margin: 0;
-  font-size: 13px;
+  font-size: 12px;
   line-height: 20px;
   color: var(--ir-on-navy-muted);
 }
 .reading__title {
-  margin: 8px 0 0;
-  font-size: 20px;
-  line-height: 28px;
+  margin: 4px 0 0;
+  font-size: 17px;
+  line-height: 24px;
   font-weight: 600;
   color: var(--ir-on-navy);
   overflow-wrap: anywhere;
 }
 .reading__body {
   margin: 0;
-  font-size: 16px;
-  line-height: 26px;
+  font-size: 15px;
+  line-height: 22px;
   color: var(--ir-on-navy);
   overflow-wrap: anywhere;
 }
@@ -55,7 +58,7 @@
   gap: 8px;
 }
 .date-form__label {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--ir-ink);
 }
@@ -74,14 +77,14 @@
 .date-form__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 8px;
+  gap: 8px;
+  margin-top: 4px;
 }
 .done {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 8px 0 0;
+  margin: 4px 0 0;
   font-weight: 600;
   color: var(--ir-success);
 }
@@ -89,34 +92,37 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
   background: var(--ir-success);
   color: var(--ir-on-navy);
-  font-size: 14px;
+  font-size: 12px;
 }
-/* Floating check-in button: 10px above the 74px bottom tab bar on phones. */
+/*
+ * Floating check-in button: 48px, 11px above the 57px bottom tab bar on phones (68px from the
+ * bottom edge). On desktop the tabs are at the top, so it sits 20px from the corner.
+ */
 .fab {
   position: fixed;
   right: 16px;
-  bottom: calc(84px + env(safe-area-inset-bottom));
+  bottom: calc(68px + env(safe-area-inset-bottom));
   z-index: 20;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  min-height: 56px;
+  min-height: 48px;
   box-sizing: border-box;
-  padding: 0 20px;
+  padding: 0 16px;
   border-radius: 999px;
   border: 2px solid var(--ir-on-navy);
   background: var(--ir-navy);
   color: var(--ir-on-navy);
-  font-size: 16px;
-  line-height: 24px;
+  font-size: 15px;
+  line-height: 22px;
   font-weight: 600;
   text-decoration: none;
-  box-shadow: 0 6px 18px rgba(15, 46, 69, 0.35);
+  box-shadow: 0 4px 14px rgba(15, 46, 69, 0.3);
 }
 .fab:hover {
   background: var(--ir-navy-dark);
@@ -126,8 +132,8 @@
   outline-offset: 2px;
 }
 .fab__icon {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   flex: none;
   fill: none;
   stroke: currentColor;
@@ -135,75 +141,23 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-/* Room under the last item so the floating button never covers it. */
+/*
+ * Room under the last item so the floating button never covers it: the button's top is
+ * 116px above the bottom edge and the shell leaves 77px, so 56px more keeps an 8px+ gap.
+ */
 .page--fab {
-  padding-bottom: 80px;
-}
-.section-title {
-  margin: 8px 0;
-  font-size: 18px;
-  line-height: 26px;
-  font-weight: 600;
-  color: var(--ir-navy);
-}
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.tiles li {
-  display: flex;
-}
-.tile {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 2px;
-  min-height: 72px;
-  padding: 12px 16px;
-  border-radius: var(--ir-radius-md);
-  border: 1px solid var(--ir-border);
-  background: var(--ir-surface);
-  text-decoration: none;
-  color: var(--ir-navy);
-  font-weight: 600;
-}
-a.tile[href]:hover {
-  background: var(--ir-navy-tint);
-}
-.tile--disabled {
-  color: var(--ir-ink-muted);
-  background: var(--ir-gold-tint);
-  cursor: not-allowed;
-}
-.tile__note {
-  font-size: 13px;
-  font-weight: 400;
-  color: var(--ir-ink-muted);
-}
-.coordinator__name {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-  color: var(--ir-navy);
+  padding-bottom: 56px;
 }
 .signout {
   display: flex;
   justify-content: center;
-  padding: 8px 0;
+  padding: 4px 0;
 }
 
 @media (min-width: 900px) {
-  .tiles {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
   /* The tab bar is at the top on desktop. */
   .fab {
     right: 24px;
-    bottom: 24px;
+    bottom: 20px;
   }
 }

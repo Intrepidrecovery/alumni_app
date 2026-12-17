@@ -3,26 +3,26 @@
     <div class="ir-page">
       <header>
         <h1 class="ir-page-title">Resources</h1>
-        <p class="ir-page-sub">Help, community and tools, all in one place.</p>
+        <p class="ir-page-sub">Help and tools in one place.</p>
       </header>
 
-      <section class="support" data-id="crisis" aria-labelledby="crisis-title">
-        <h2 id="crisis-title" class="support__title">Need help right now?</h2>
-        <p class="support__body">
-          Call or text 988, the Suicide &amp; Crisis Lifeline, any time, day or
-          night.
+      <section class="ir-help" data-id="crisis" aria-labelledby="crisis-title">
+        <p class="ir-help__text">
+          <span id="crisis-title" class="ir-help__title">Need help now?</span>
+          <span class="ir-help__body"
+            >Call or&nbsp;<a
+              class="ir-help__link"
+              data-id="text-988"
+              href="sms:988"
+              >text 988</a
+            >, any time. In danger now? Call&nbsp;<a
+              class="ir-help__link"
+              href="tel:911"
+              >911</a
+            >.</span
+          >
         </p>
-        <div class="support__actions">
-          <a class="ir-btn support__btn" href="tel:988">Call 988</a>
-          <a class="ir-btn support__btn" href="sms:988">Text 988</a>
-        </div>
-        <p class="support__body">
-          If you're in immediate danger, call&nbsp;<a
-            class="support__link"
-            href="tel:911"
-            >911</a
-          >.
-        </p>
+        <a class="ir-btn" data-id="call-988" href="tel:988">Call 988</a>
       </section>
 
       <template lwc:if={isLoading}>
@@ -55,35 +55,67 @@
               data-id="group"
               aria-labelledby={g.headingId}
             >
-              <h2 id={g.headingId} class="ir-section-title">{g.category}</h2>
-              <ul class="res-list">
+              <h2 id={g.headingId} class="ir-group">{g.category}</h2>
+              <ul class="ir-list">
                 <template for:each={g.items} for:item="r">
-                  <li key={r.key}>
-                    <article class={r.className} data-id="resource">
-                      <h3 class="res__title">{r.title}</h3>
-                      <template lwc:if={r.description}>
-                        <p class="res__description">{r.description}</p>
-                      </template>
-                      <div class="res__actions">
-                        <template lwc:if={r.url}>
-                          <a
-                            class={r.openClass}
-                            data-id="open"
-                            href={r.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            >Open<span class="ir-sr-only">
-                              {r.title} (opens in a new tab)</span
-                            ></a
-                          >
-                        </template>
-                        <template lwc:if={r.tel}>
-                          <a class={r.callClass} data-id="call" href={r.tel}
-                            >Call<span class="ir-sr-only"> {r.title}</span></a
-                          >
-                        </template>
+                  <li key={r.key} class="res" data-id="resource">
+                    <template lwc:if={r.href}>
+                      <a
+                        class="ir-row"
+                        data-id={r.kind}
+                        href={r.href}
+                        target={r.target}
+                        rel={r.rel}
+                      >
+                        <span class="ir-row__icon" aria-hidden="true"
+                          ><svg viewBox="0 0 24 24" focusable="false">
+                            <path d={r.icon}></path></svg
+                        ></span>
+                        <span class="ir-row__main">
+                          <span class="ir-row__title">{r.title}</span>
+                          <template lwc:if={r.description}>
+                            <span class="ir-row__desc">{r.description}</span>
+                          </template>
+                        </span>
+                        <span class="ir-sr-only">{r.srHint}</span>
+                        <svg
+                          class="ir-row__chevron"
+                          viewBox="0 0 24 24"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d="M9 6l6 6-6 6"></path>
+                        </svg>
+                      </a>
+                    </template>
+                    <template lwc:else>
+                      <div class="ir-row" data-id="info">
+                        <span class="ir-row__icon" aria-hidden="true"
+                          ><svg viewBox="0 0 24 24" focusable="false">
+                            <path d={r.icon}></path></svg
+                        ></span>
+                        <span class="ir-row__main">
+                          <span class="ir-row__title">{r.title}</span>
+                          <template lwc:if={r.description}>
+                            <span class="ir-row__desc">{r.description}</span>
+                          </template>
+                        </span>
                       </div>
-                    </article>
+                    </template>
+                    <template lwc:if={r.extraCall}>
+                      <a
+                        class="ir-icon-btn res__call"
+                        data-id="call"
+                        href={r.tel}
+                        ><svg
+                          viewBox="0 0 24 24"
+                          aria-hidden="true"
+                          focusable="false"
+                        >
+                          <path d={phoneIcon}></path></svg
+                        >Call<span class="ir-sr-only"> {r.title}</span></a
+                      >
+                    </template>
                   </li>
                 </template>
               </ul>

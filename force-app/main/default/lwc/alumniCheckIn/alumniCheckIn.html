@@ -13,7 +13,7 @@
       <template lwc:if={showForm}>
         <header class="intro">
           <h1 class="intro__title">Daily check-in</h1>
-          <p class="intro__sub">A quick, private check-in for your recovery.</p>
+          <p class="intro__sub">A quick, private check-in. Just for you.</p>
         </header>
 
         <form class="ir-card form" onsubmit={handleSubmit} novalidate>
@@ -69,7 +69,7 @@
               >Anything else to share?</label
             >
             <p class="hint" id="note-hint">
-              Optional. Wins, challenges or something on your mind.
+              Optional. Share a win, a worry or anything else.
             </p>
             <textarea
               id="note"
@@ -93,9 +93,7 @@
               checked={wantsFollowUp}
               onchange={handleFollowUp}
             />
-            <label for="follow-up"
-              >I'd like a follow-up from my coordinator</label
-            >
+            <label for="follow-up">Please have my coordinator reach out</label>
           </div>
 
           <div aria-live="assertive" role="alert">
@@ -137,7 +135,7 @@
           aria-labelledby="support-title"
         >
           <h2 id="support-title" class="support__title">
-            Support is available right now
+            Help is here right now
           </h2>
           <p class="support__body">
             You don't have to wait. Call or text 988, the Suicide &amp; Crisis
@@ -148,7 +146,7 @@
             <a class="ir-btn support__btn" href="sms:988">Text 988</a>
           </div>
           <p class="support__body">
-            If you're in immediate danger, call&nbsp;<a
+            If you are in danger right now, call&nbsp;<a
               class="support__link"
               href="tel:911"
               >911</a

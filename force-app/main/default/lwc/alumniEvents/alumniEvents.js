@@ -39,9 +39,10 @@ function safeLink(link) {
 }
 
 /**
- * Alumni events: published upcoming events from getEvents (session token only), with filter
- * chips, a date block per card, the time in the alumnus's own locale and time zone (labelled
- * with the zone abbreviation) and an inline Details section. Text is rendered as text only.
+ * Events: published upcoming events from getEvents (session token only), with filter chips and
+ * a compact list row per event (date chip, title, "Sat 10:00 AM MST · Place" in the alumnus's
+ * own locale and time zone). Tapping a row that has more to show toggles an inline details
+ * region under it (description and a safe "Learn more" link). Text is rendered as text only.
  */
 export default class AlumniEvents extends LightningElement {
   state = "loading"; // loading | ready | expired | error
@@ -151,7 +152,7 @@ export default class AlumniEvents extends LightningElement {
         : timeOf(start, true);
     }
     const weekday = start
-      ? start.toLocaleDateString(undefined, { weekday: "long" })
+      ? start.toLocaleDateString(undefined, { weekday: "short" })
       : "";
     const details = e.description || null;
     const link = safeLink(e.link);
@@ -171,13 +172,16 @@ export default class AlumniEvents extends LightningElement {
           })
         : "",
       weekday,
-      metaRest: [time, e.location].filter((x) => !!x).join(" · "),
+      // "Sat" (hidden from screen readers, who hear the full date) then " 10:00 AM MST · Place".
+      metaRest:
+        (time ? ` ${time}` : "") + (e.location ? ` · ${e.location}` : ""),
       hasDetails: !!(details || link),
       description: details,
       link,
       open,
       expandedText: String(open),
-      toggleLabel: open ? "Hide details" : "Details"
+      chevronClass:
+        "ir-row__chevron ev__chevron" + (open ? " ev__chevron--open" : "")
     };
   }
 

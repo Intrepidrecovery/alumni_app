@@ -2,13 +2,13 @@
 
 .panel {
   max-width: 480px;
-  margin: 24px auto 0;
+  margin: 12px auto 0;
 }
 form {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  margin-top: 8px;
+  margin-top: 6px;
 }
 .dob {
   margin: 0;
@@ -17,15 +17,15 @@ form {
 }
 .field-label {
   padding: 0;
-  margin-bottom: 8px;
-  font-size: 16px;
+  margin-bottom: 6px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--ir-ink);
 }
 .dob__row {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px 12px;
 }
 .dob__part {
   display: flex;
@@ -44,7 +44,8 @@ form {
   }
 }
 .sub-label {
-  font-size: 14px;
+  font-size: 13px;
+  line-height: 18px;
   color: var(--ir-ink-muted);
 }
 .ir-input {

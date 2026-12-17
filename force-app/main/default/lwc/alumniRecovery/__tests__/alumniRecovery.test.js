@@ -111,12 +111,12 @@ describe("c-alumni-recovery", () => {
     await flush();
     expect(q(el, '[data-id="days"]').textContent).toBe("100");
     expect(q(el, '[data-id="next-milestone"]').textContent.trim()).toBe(
-      "80 days until your 6-month milestone"
+      "80 days until your 6 month mark."
     );
     const svg = q(el, '[data-id="ring"]');
     expect(svg.getAttribute("role")).toBe("img");
     expect(svg.getAttribute("aria-label")).toBe(
-      "100 days in recovery. 80 days until your 6-month milestone."
+      "100 days in recovery. 80 days until your 6 month mark."
     );
   });
 
@@ -133,10 +133,11 @@ describe("c-alumni-recovery", () => {
       "future"
     ]);
     expect(items[0].textContent).toContain("30 days");
-    expect(items[0].textContent).toContain("Reached");
+    expect(items[0].textContent).toContain("Done");
     expect(items[3].textContent).toContain("6 months");
     expect(items[3].textContent).toContain("In 80 days");
-    expect(items[3].textContent).toContain("Next milestone");
+    expect(items[3].textContent).toContain(", next milestone");
+    expect(items[3].querySelector(".ms__tag").textContent).toBe("Next");
     expect(items[4].textContent).toContain("In 265 days");
     expect(items[0].querySelector(".ms__dot").getAttribute("aria-hidden")).toBe(
       "true"
@@ -252,7 +253,7 @@ describe("c-alumni-recovery", () => {
     await flush();
     expect(getToken()).toBeNull();
     expect(q(el, '[data-id="message"]').textContent).toContain(
-      "This link has expired"
+      "This link ran out"
     );
   });
 
@@ -284,7 +285,7 @@ describe("c-alumni-recovery", () => {
     await flush();
     expect(getToken()).toBeNull();
     expect(q(el, '[data-id="message"]').textContent).toContain(
-      "This link has expired"
+      "This link ran out"
     );
     expect(q(el, '[data-id="retry"]')).toBeNull();
   });
@@ -317,7 +318,7 @@ describe("c-alumni-recovery", () => {
     await flush();
     expect(getRecovery).not.toHaveBeenCalled();
     expect(q(el, '[data-id="message"]').textContent).toContain(
-      "This link has expired"
+      "This link ran out"
     );
   });
 

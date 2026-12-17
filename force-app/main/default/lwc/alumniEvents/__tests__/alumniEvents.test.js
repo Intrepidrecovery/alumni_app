@@ -91,7 +91,7 @@ describe("c-alumni-events", () => {
     await flush();
     expect(q(el, "c-alumni-shell").active).toBe("events");
     expect(getEvents).toHaveBeenCalledWith({ sessionToken: "sess-1" });
-    expect(q(el, "h1").textContent).toBe("Alumni events");
+    expect(q(el, "h1").textContent).toBe("Events");
   });
 
   it("renders a card per event with a date block, title and a time line labelled with the zone", async () => {
@@ -108,10 +108,18 @@ describe("c-alumni-events", () => {
     expect(first.querySelector('[data-id="day"]').textContent).toBe(
       String(start.getDate())
     );
-    expect(first.querySelector("h2").textContent).toBe("Alumni coffee meet-up");
+    expect(first.querySelector(".ev__title").textContent).toBe(
+      "Alumni coffee meet-up"
+    );
+    // The whole row is the details toggle.
+    expect(
+      first
+        .querySelector('[data-id="details-toggle"]')
+        .classList.contains("ir-row")
+    ).toBe(true);
     const meta = first.querySelector('[data-id="meta"]').textContent;
     expect(meta).toContain(
-      start.toLocaleDateString(undefined, { weekday: "long" })
+      start.toLocaleDateString(undefined, { weekday: "short" })
     );
     expect(meta).toContain(timeText(EVENTS[0].startAt, false));
     expect(meta).toContain(timeText(EVENTS[0].endAt, true));
@@ -222,7 +230,7 @@ describe("c-alumni-events", () => {
     expect(after[2].getAttribute("aria-pressed")).toBe("true");
     const cards = qa(el, '[data-id="event"]');
     expect(cards).toHaveLength(1);
-    expect(cards[0].querySelector("h2").textContent).toBe(
+    expect(cards[0].querySelector(".ev__title").textContent).toBe(
       "Alumni coffee meet-up"
     );
     expect(q(el, '[data-id="count"]').textContent).toBe("Showing 1 event");
@@ -247,7 +255,7 @@ describe("c-alumni-events", () => {
     await flush();
     expect(getToken()).toBeNull();
     expect(q(el, '[data-id="message"]').textContent).toContain(
-      "This link has expired"
+      "This link ran out"
     );
   });
 
@@ -268,7 +276,7 @@ describe("c-alumni-events", () => {
     await flush();
     expect(getEvents).not.toHaveBeenCalled();
     expect(q(el, '[data-id="message"]').textContent).toContain(
-      "This link has expired"
+      "This link ran out"
     );
     document.body.removeChild(el);
     setToken("sess-2");

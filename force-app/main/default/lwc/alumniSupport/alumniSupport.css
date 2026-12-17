@@ -1,28 +1,29 @@
 @import "c/alumniTheme";
 
-.contact__name {
-  margin: 0;
-  font-size: 18px;
-  line-height: 26px;
-  font-weight: 600;
-  color: var(--ir-navy);
-  overflow-wrap: anywhere;
+.notice {
+  margin-top: -4px;
 }
-.contact__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 4px;
+.contact.ir-row {
+  gap: 8px;
 }
-.contact__btn {
-  flex: 1 1 120px;
+.contact .ir-row__main {
+  margin-right: 4px;
+}
+/* At 360px and below the buttons become 44px icon squares so the name has room. */
+@media (max-width: 360px) {
+  .contact__label {
+    display: none;
+  }
+  .contact__btn {
+    padding: 0;
+  }
 }
 
 .cb-form {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  margin-top: 8px;
+  gap: 16px;
+  margin-top: 6px;
 }
 .group {
   display: flex;
@@ -64,12 +65,12 @@
   gap: 6px;
   min-height: var(--ir-touch);
   box-sizing: border-box;
-  padding: 0 16px;
+  padding: 0 14px;
   border: 1px solid var(--ir-border-strong);
   border-radius: 999px;
   background: var(--ir-surface);
   color: var(--ir-ink);
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 500;
   cursor: pointer;
 }
@@ -115,6 +116,6 @@
   outline-offset: 2px;
 }
 .confirmation__notice {
-  padding-top: 8px;
+  padding-top: 6px;
   border-top: 1px solid var(--ir-border);
 }

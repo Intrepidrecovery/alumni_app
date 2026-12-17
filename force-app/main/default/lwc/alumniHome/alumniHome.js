@@ -15,13 +15,8 @@ import {
   todayIso
 } from "c/alumniSession";
 
-const TILES = [
-  { key: "recovery", label: "My recovery", enabled: true, path: "/recovery" },
-  { key: "checkin", label: "Check-in", enabled: true, path: "/check-in" },
-  { key: "events", label: "Alumni events", enabled: true, path: "/events" },
-  { key: "resources", label: "Resources", enabled: true, path: "/resources" },
-  { key: "support", label: "My support", enabled: true, path: "/support" }
-];
+/** Same hours the Support page shows (getHome does not send them). */
+const BUSINESS_HOURS = "Mon–Fri, 8:00 AM–5:00 PM MT";
 
 /** "Thursday, December 17" for an ISO date (YYYY-MM-DD) read as a calendar date, else today. */
 function readingDateLabel(iso) {
@@ -161,6 +156,13 @@ export default class AlumniHome extends LightningElement {
     return this.data.coordinatorName;
   }
 
+  get businessHours() {
+    return BUSINESS_HOURS;
+  }
+  get supportHref() {
+    return sitePath("/support");
+  }
+
   get checkInHref() {
     return sitePath("/check-in");
   }
@@ -175,15 +177,6 @@ export default class AlumniHome extends LightningElement {
   }
   get dateSaveLabel() {
     return this.savingDate ? "Saving…" : "Save date";
-  }
-
-  get tiles() {
-    return TILES.map((t) => ({
-      ...t,
-      href: t.enabled ? sitePath(t.path) : null,
-      className: "tile" + (t.enabled ? "" : " tile--disabled"),
-      note: t.enabled ? "" : "Coming soon"
-    }));
   }
 
   handleAddDate() {
