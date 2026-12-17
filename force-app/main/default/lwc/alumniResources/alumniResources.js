@@ -17,7 +17,7 @@ const BUILT_IN_988 = {
   key: "built-in-988",
   builtIn: true,
   title: "988 Suicide & Crisis Lifeline",
-  description: "Call or text, day or night.",
+  description: "Call 988, day or night.",
   category: URGENT,
   url: null,
   phone: "988"
@@ -27,6 +27,15 @@ const ICON_LINK =
 const ICON_PHONE =
   "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z";
 
+/** A published resource for the 988 Lifeline: the built-in row already covers it. */
+function is988(r) {
+  return (
+    phoneDigits(r.phone) === "988" ||
+    /\b988\b/.test(r.title || "") ||
+    /(^|[/.])988lifeline\.org/i.test(r.url || "")
+  );
+}
+
 /** Defence in depth: the server already sends https links only. */
 function safeLink(link) {
   return typeof link === "string" && /^https:\/\/\S+$/i.test(link.trim())
@@ -35,13 +44,10 @@ function safeLink(link) {
 }
 
 /**
- * Resources: the published resources from getResources as compact list rows grouped under their
- * category headings in the order the server sends, then an "Urgent help" group LAST with a
- * built-in 988 row that is ALWAYS shown (also while loading, on errors and when the link has run
- * out; it never comes from the database), followed by any published urgent resources. The whole row is the tap target: an https
- * link opens in a new tab with rel="noopener noreferrer"; a resource with only a phone number is
- * a tel: row; one with both gets a small Call button at the end of its row; one with neither
- * is shown as a plain row with nothing to open.
+ * Resources: published resources as list rows under their category headings, then an "Urgent
+ * help" group LAST that always starts with a built-in 988 row (shown while loading, on errors
+ * and when the link has run out too). An https row opens in a new tab; a phone-only row is a
+ * tel: link; a row with both gets a small Call button; a row with neither has nothing to open.
  */
 export default class AlumniResources extends LightningElement {
   state = "loading"; // loading | ready | expired | error
@@ -120,7 +126,7 @@ export default class AlumniResources extends LightningElement {
   /**
    * The published groups (ready only, Urgent help taken out), then the Urgent help group LAST
    * and ALWAYS: the built-in 988 row first, then any published urgent resources (a published
-   * 988 row is not repeated).
+   * 988 resource, matched on phone, title or 988lifeline.org link, is not repeated).
    */
   get allGroups() {
     const published = this.isReady ? this.resources : [];
@@ -129,10 +135,7 @@ export default class AlumniResources extends LightningElement {
     );
     const urgent = this.groupsOf(
       [BUILT_IN_988].concat(
-        published.filter(
-          (r) =>
-            (r.category || "Other") === URGENT && phoneDigits(r.phone) !== "988"
-        )
+        published.filter((r) => (r.category || "Other") === URGENT && !is988(r))
       ),
       groups.length
     );

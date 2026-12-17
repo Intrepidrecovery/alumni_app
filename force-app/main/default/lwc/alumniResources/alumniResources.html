@@ -62,7 +62,9 @@
                     <span class="ir-row__main">
                       <span class="ir-row__title">{r.title}</span>
                       <template lwc:if={r.description}>
-                        <span class="ir-row__desc">{r.description}</span>
+                        <span class="ir-row__desc ir-row__desc--wrap"
+                          >{r.description}</span
+                        >
                       </template>
                     </span>
                     <span class="ir-sr-only">{r.srHint}</span>
@@ -85,7 +87,9 @@
                     <span class="ir-row__main">
                       <span class="ir-row__title">{r.title}</span>
                       <template lwc:if={r.description}>
-                        <span class="ir-row__desc">{r.description}</span>
+                        <span class="ir-row__desc ir-row__desc--wrap"
+                          >{r.description}</span
+                        >
                       </template>
                     </span>
                   </div>

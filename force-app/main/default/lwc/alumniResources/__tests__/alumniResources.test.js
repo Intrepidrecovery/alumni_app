@@ -81,6 +81,11 @@ function expectCrisisRowLast(el) {
   expect(link.getAttribute("href")).toBe("tel:988");
   expect(link.hasAttribute("target")).toBe(false);
   expect(link.textContent).toContain("988 Suicide & Crisis Lifeline");
+  // Call only: the row says "Call 988" and offers no text option.
+  expect(link.querySelector(".ir-row__desc").textContent).toBe(
+    "Call 988, day or night."
+  );
+  expect(row.querySelector('a[href^="sms:"]')).toBeNull();
 }
 
 describe("c-alumni-resources", () => {
@@ -168,6 +173,61 @@ describe("c-alumni-resources", () => {
     // Only urgent help published: the short note shows too.
     expect(q(el, '[data-id="empty"]')).not.toBeNull();
     expectCrisisRowLast(el);
+  });
+
+  it("a published 988 resource with a link but no phone is not repeated either", async () => {
+    getResources.mockResolvedValue({
+      ok: true,
+      error: null,
+      resources: [
+        {
+          key: "r988web",
+          title: "Lifeline chat",
+          description: "Chat online.",
+          category: "Urgent help",
+          url: "https://988lifeline.org/chat",
+          phone: null
+        },
+        {
+          key: "r988title",
+          title: "988 Lifeline",
+          description: "Any time.",
+          category: "Urgent help",
+          url: "https://example.org/help",
+          phone: null
+        },
+        {
+          key: "samhsa",
+          title: "SAMHSA National Helpline",
+          description: "Free and confidential help.",
+          category: "Urgent help",
+          url: null,
+          phone: "1-800-662-4357"
+        }
+      ]
+    });
+    const el = build();
+    await flush();
+    const rows = qa(el, '[data-id="group"]').pop().querySelectorAll("li");
+    expect(Array.from(rows).map((r) => r.dataset.id)).toEqual([
+      "crisis-988",
+      "resource"
+    ]);
+    expect(el.shadowRoot.textContent).not.toContain("Lifeline chat");
+    expect(el.shadowRoot.textContent).not.toContain("988 Lifeline");
+  });
+
+  it("descriptions wrap in full instead of being cut to one line", async () => {
+    getResources.mockResolvedValue({
+      ok: true,
+      error: null,
+      resources: RESOURCES
+    });
+    const el = build();
+    await flush();
+    const descs = qa(el, ".ir-row__desc");
+    expect(descs.length).toBeGreaterThan(0);
+    descs.forEach((d) => expect(d.className).toContain("ir-row__desc--wrap"));
   });
 
   it("the whole row opens https links in a new tab; phone rows are tel: links", async () => {
