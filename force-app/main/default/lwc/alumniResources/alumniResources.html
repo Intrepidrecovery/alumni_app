@@ -1,0 +1,101 @@
+<template>
+  <c-alumni-shell active="resources">
+    <div class="ir-page">
+      <header>
+        <h1 class="ir-page-title">Resources</h1>
+        <p class="ir-page-sub">Help, community and tools, all in one place.</p>
+      </header>
+
+      <section class="support" data-id="crisis" aria-labelledby="crisis-title">
+        <h2 id="crisis-title" class="support__title">Need help right now?</h2>
+        <p class="support__body">
+          Call or text 988, the Suicide &amp; Crisis Lifeline, any time, day or
+          night.
+        </p>
+        <div class="support__actions">
+          <a class="ir-btn support__btn" href="tel:988">Call 988</a>
+          <a class="ir-btn support__btn" href="sms:988">Text 988</a>
+        </div>
+        <p class="support__body">
+          If you're in immediate danger, call
+          <a class="support__link" href="tel:911">911</a>.
+        </p>
+      </section>
+
+      <template lwc:if={isLoading}>
+        <p class="ir-status" role="status">Loading…</p>
+      </template>
+
+      <template lwc:if={showMessage}>
+        <section class="ir-card" aria-labelledby="msg-title">
+          <h2 id="msg-title" class="ir-card__title">More resources</h2>
+          <p class="ir-card__body" data-id="message" role="status">{message}</p>
+          <template lwc:if={canRetry}>
+            <button
+              type="button"
+              class="ir-btn ir-btn--outline"
+              data-id="retry"
+              onclick={handleRetry}
+            >
+              Try again
+            </button>
+          </template>
+        </section>
+      </template>
+
+      <template lwc:if={isReady}>
+        <template lwc:if={hasResources}>
+          <template for:each={groups} for:item="g">
+            <section
+              key={g.key}
+              class="group"
+              data-id="group"
+              aria-labelledby={g.headingId}
+            >
+              <h2 id={g.headingId} class="ir-section-title">{g.category}</h2>
+              <ul class="res-list">
+                <template for:each={g.items} for:item="r">
+                  <li key={r.key}>
+                    <article class={r.className} data-id="resource">
+                      <h3 class="res__title">{r.title}</h3>
+                      <template lwc:if={r.description}>
+                        <p class="res__description">{r.description}</p>
+                      </template>
+                      <div class="res__actions">
+                        <template lwc:if={r.url}>
+                          <a
+                            class={r.openClass}
+                            data-id="open"
+                            href={r.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            >Open<span class="ir-sr-only">
+                              {r.title} (opens in a new tab)</span
+                            ></a
+                          >
+                        </template>
+                        <template lwc:if={r.tel}>
+                          <a class={r.callClass} data-id="call" href={r.tel}
+                            >Call<span class="ir-sr-only"> {r.title}</span></a
+                          >
+                        </template>
+                      </div>
+                    </article>
+                  </li>
+                </template>
+              </ul>
+            </section>
+          </template>
+        </template>
+        <template lwc:else>
+          <section class="ir-card">
+            <p class="ir-card__body" data-id="empty">
+              More resources are on the way. Your coordinator can also point you
+              to help near you.
+            </p>
+          </section>
+        </template>
+      </template>
+    </div>
+  </c-alumni-shell>
+</template>
