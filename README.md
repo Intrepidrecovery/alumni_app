@@ -148,6 +148,36 @@ metadata type `Alumni_Daily_Reading__mdt` (Title, Body, Active); 60 original see
   fields), so later deploys never undo staff edits. The same applies to deploying the
   `customMetadata` folder, which also holds `Alumni_App_Setting.Default` (see above).
 
+## Reading level
+
+Alumni-facing copy is kept at about a grade 7 reading level or lower. To check it:
+
+```
+node scripts/readability.js          # summary, plus any sentence above grade 7
+node scripts/readability.js --all    # every string with its grade
+node scripts/readability.js --check  # exit code 1 if a target is missed
+```
+
+The script (Node only, no network, no dependencies) collects the alumni-facing strings from the LWC
+templates and copy constants, the 60 daily readings, the alumni-facing Apex text (invite email and
+text message) and the resource seed script, then prints a Flesch-Kincaid grade per string and
+overall. Syllables are counted with a simple heuristic described at the top of the script, so the
+numbers are for comparing versions, not exact. A Jest test checks the grader and the targets.
+
+Targets: every sentence at grade 7.0 or lower, the app average at 6.5 or lower, and 14 words or
+fewer per sentence on average. Results on 2026-12-17:
+
+|                                     | Before    | After     |
+| ----------------------------------- | --------- | --------- |
+| Strings found / graded as sentences | 309 / 128 | 306 / 125 |
+| Overall grade (pooled)              | 3.93      | 3.14      |
+| Mean grade per sentence             | 4.49      | 3.25      |
+| Words per sentence                  | 9.8       | 9.0       |
+| Sentences above grade 7             | 21        | 0         |
+
+The resource seed text was updated in the script only; resources already in an org keep their
+text until staff edit them.
+
 ## Alumni events and resources
 
 Both are staff-managed records (tabs **Alumni Events** and **Alumni Resources**, available to
@@ -177,7 +207,7 @@ site guest has no access to either object.
   `sf apex run --target-org sbx --file scripts/apex/seedAlumniResources.apex`. It is not
   metadata and not in the manifest. No events are seeded.
 
-## Call back requests (My support)
+## Call back requests (Support)
 
 `requestCallback` creates one Normal-priority Task, subject "Alumni app call back requested", due
 today (America/Denver), related to the alumni record. The Task Comments (Description) hold only
