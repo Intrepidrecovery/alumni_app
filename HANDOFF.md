@@ -1,5 +1,23 @@
 # Intrepid Connect: handoff (2026-12-17)
 
+## Start here (instructions for the next session)
+
+You were told to read this file. Do this, in order:
+
+1. Read this whole file, then `README.md`. Skim `docs/test-log.md` and `docs/handoff/rulings-and-deferred.md`.
+2. **Hard rules (the owner set these):**
+   - Use only the Developer sandbox for every `sf` command: `--target-org sbx` (user `kyle@apexwellness.com.alumniapp`).
+   - Production alias `main` (Apex Wellness Group) is the CLI default. **Never deploy or write to it without the owner's explicit approval.** Read-only at most.
+   - No real SMS or email to alumni. `Sms_Enabled__c` stays false. Synthetic test data only; clean up test data.
+   - Dry-run (`--dry-run`) before every real deploy. Never use `git commit --no-verify`.
+   - Do not publish a production site without the owner's approval. Compliance (HIPAA, 42 CFR Part 2) sign-off is needed before any real alumni get a link.
+   - Never put personal details (owner email, names, phone numbers) in requests to outside services.
+3. **Check access first:** run `sf org list` and confirm `sbx` is connected. If not, tell the owner and stop; do not reconnect to production.
+4. Confirm the repo is at the latest commit (`git log --oneline | head`) and run `npm test` (Jest) before changing anything.
+5. Then ask the owner what they want to do today. Likely next steps: prepare the production dry run and deploy steps (README "Deploying to production"), decide the 988 "Text" button, refresh the static preview, verify that Salesforce changes show in the app and that the daily status job ran, get a fresh demo link.
+6. The owner needs to supply: the real Admissions and Alumni team phone numbers, compliance's answer on the consent text, and the production site URL.
+7. Work on a feature branch and push there unless the owner says to use `main`. Do not open a pull request unless asked.
+
 Alumni app for Intrepid Recovery on Salesforce Experience Cloud (LWR). Alumni are not Salesforce users. Each gets a personal expiring link. Read `README.md` first for setup and the production deploy hazards.
 
 ## State
