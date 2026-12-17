@@ -12,11 +12,9 @@ import {
   TRY_AGAIN_MESSAGE,
   DATE_FUTURE_MESSAGE,
   DATE_SAVE_FAILED_MESSAGE,
-  todayIso
+  todayIso,
+  BUSINESS_HOURS
 } from "c/alumniSession";
-
-/** Same hours the Support page shows (getHome does not send them). */
-const BUSINESS_HOURS = "Mon–Fri, 8:00 AM–5:00 PM MT";
 
 /** "Thursday, December 17" for an ISO date (YYYY-MM-DD) read as a calendar date, else today. */
 function readingDateLabel(iso) {

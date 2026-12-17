@@ -138,6 +138,9 @@ export function isSessionInvalid(result) {
   return !!result && result.error === SESSION_INVALID;
 }
 
+/** Team hours shown in the app; matches AlumniAppController.BUSINESS_HOURS. */
+export const BUSINESS_HOURS = "Mon–Fri, 8:00 AM–5:00 PM MT";
+
 export const LINK_EXPIRED_MESSAGE =
   "This link ran out or doesn't work. Please ask your coordinator for a new link.";
 export const TRY_AGAIN_MESSAGE =

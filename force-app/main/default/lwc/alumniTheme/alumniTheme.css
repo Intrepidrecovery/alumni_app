@@ -412,7 +412,7 @@ button.ir-row:focus-visible {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* Information that must not be cut off (business hours): wraps instead. */
+/* Information that must not be cut off (hours, resource details): wraps instead. */
 .ir-row__desc--wrap {
   overflow: visible;
   white-space: normal;
@@ -474,59 +474,6 @@ button.ir-row:focus-visible {
 }
 .ir-icon-btn:hover {
   background: var(--ir-navy-tint);
-}
-
-/* Slim "Need help now?" 988 banner: first on Resources and Support. */
-.ir-help {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
-  border-radius: var(--ir-radius-md);
-  border-left: 6px solid var(--ir-gold);
-  background: var(--ir-navy-deep);
-  color: var(--ir-on-navy);
-}
-.ir-help__text {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-}
-.ir-help__title {
-  display: block;
-  margin: 0;
-  font-size: 16px;
-  line-height: 22px;
-  font-weight: 600;
-  color: var(--ir-on-navy);
-}
-.ir-help__body {
-  display: block;
-  margin: 0;
-  font-size: 14px;
-  line-height: 20px;
-  color: var(--ir-on-navy);
-}
-/* Crisis links are 44px tall even inside a sentence. */
-.ir-help__link {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--ir-touch);
-  color: var(--ir-on-navy);
-  font-weight: 700;
-  text-decoration: underline;
-}
-.ir-help .ir-btn {
-  flex: none;
-  padding: 6px 16px;
-  background: var(--ir-surface);
-  color: var(--ir-navy-deep);
-}
-.ir-help .ir-btn:hover {
-  background: var(--ir-navy-tint);
-}
-.ir-help a:focus-visible {
-  outline-color: var(--ir-gold-light);
 }
 
 /* Visually hidden, still read by screen readers. */
