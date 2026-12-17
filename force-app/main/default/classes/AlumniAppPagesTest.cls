@@ -842,9 +842,12 @@ private class AlumniAppPagesTest {
   static void getSupport_returnsAdmissionsAndAlumniTeamLinesWhenSet() {
     Alumni__c a = makeAlumnus('ZZ Support Lines', null);
     String session = signInAsGuest(a, true);
-    AlumniAppController.setSupportPhonesForTest(
-      '(303) 555-0142',
-      '303-555-0143 x12'
+    AlumniAppController.setSupportSettingForTest(
+      new Alumni_App_Setting__mdt(
+        DeveloperName = AlumniAppController.SETTING_RECORD,
+        Admissions_Phone__c = '(303) 555-0142',
+        Alumni_Team_Phone__c = '303-555-0143 x12'
+      )
     );
     AlumniAppController.SupportData d;
     System.runAs(guest()) {
@@ -859,7 +862,13 @@ private class AlumniAppPagesTest {
   static void getSupport_returnsNullLinesWhenBlank() {
     Alumni__c a = makeAlumnus('ZZ Support No Lines', null);
     String session = signInAsGuest(a, true);
-    AlumniAppController.setSupportPhonesForTest('  ', null);
+    AlumniAppController.setSupportSettingForTest(
+      new Alumni_App_Setting__mdt(
+        DeveloperName = AlumniAppController.SETTING_RECORD,
+        Admissions_Phone__c = '  ',
+        Alumni_Team_Phone__c = null
+      )
+    );
     AlumniAppController.SupportData d;
     System.runAs(guest()) {
       d = AlumniAppController.getSupport(session);
@@ -870,28 +879,36 @@ private class AlumniAppPagesTest {
   }
 
   @IsTest
-  static void getSupport_readsTheLinesFromTheDefaultSetting() {
-    Alumni__c a = makeAlumnus('ZZ Support Setting', null);
+  static void getSupport_withNoSettingRecordReturnsNoLines() {
+    Alumni__c a = makeAlumnus('ZZ Support No Setting', null);
     String session = signInAsGuest(a, true);
-    Alumni_App_Setting__mdt setting = Alumni_App_Setting__mdt.getInstance(
-      AlumniAppController.SETTING_RECORD
-    );
+    AlumniAppController.setSupportSettingForTest(null);
     AlumniAppController.SupportData d;
     System.runAs(guest()) {
       d = AlumniAppController.getSupport(session);
     }
     Assert.isTrue(d.ok);
-    Assert.areEqual(
-      setting == null || String.isBlank(setting.Admissions_Phone__c)
-        ? null
-        : setting.Admissions_Phone__c,
-      d.admissionsPhone
+    Assert.isNull(d.admissionsPhone);
+    Assert.isNull(d.alumniTeamPhone);
+    Assert.areEqual('Mon–Fri, 8:00 AM–5:00 PM MT', d.businessHours);
+  }
+
+  @IsTest
+  static void getSupport_withTheOrgSettingNeverReturnsABlankLine() {
+    // No override: the real Default record of the org. Whatever it holds, a line is either
+    // null or has text, so the page never gets an empty number to show.
+    Alumni__c a = makeAlumnus('ZZ Support Org Setting', null);
+    String session = signInAsGuest(a, true);
+    AlumniAppController.SupportData d;
+    System.runAs(guest()) {
+      d = AlumniAppController.getSupport(session);
+    }
+    Assert.isTrue(d.ok);
+    Assert.isTrue(
+      d.admissionsPhone == null || String.isNotBlank(d.admissionsPhone)
     );
-    Assert.areEqual(
-      setting == null || String.isBlank(setting.Alumni_Team_Phone__c)
-        ? null
-        : setting.Alumni_Team_Phone__c,
-      d.alumniTeamPhone
+    Assert.isTrue(
+      d.alumniTeamPhone == null || String.isNotBlank(d.alumniTeamPhone)
     );
   }
 

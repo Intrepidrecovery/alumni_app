@@ -110,18 +110,16 @@ public without sharing class AlumniAppController {
   private static Boolean alertOwnerOverridden = false;
   private static String alertOwnerOverride;
 
-  private static Boolean supportPhonesOverridden = false;
-  private static String admissionsPhoneOverride;
-  private static String alumniTeamPhoneOverride;
+  private static Boolean supportSettingOverridden = false;
+  private static Alumni_App_Setting__mdt supportSettingOverride;
 
+  /** Tests: use this in-memory setting record (or null for none) instead of the org's Default. */
   @TestVisible
-  private static void setSupportPhonesForTest(
-    String admissionsPhone,
-    String alumniTeamPhone
+  private static void setSupportSettingForTest(
+    Alumni_App_Setting__mdt setting
   ) {
-    supportPhonesOverridden = true;
-    admissionsPhoneOverride = admissionsPhone;
-    alumniTeamPhoneOverride = alumniTeamPhone;
+    supportSettingOverridden = true;
+    supportSettingOverride = setting;
   }
 
   @TestVisible
@@ -1006,17 +1004,13 @@ public without sharing class AlumniAppController {
       ];
       SupportData d = new SupportData();
       d.businessHours = BUSINESS_HOURS;
-      if (supportPhonesOverridden && Test.isRunningTest()) {
-        d.admissionsPhone = blankToNull(admissionsPhoneOverride);
-        d.alumniTeamPhone = blankToNull(alumniTeamPhoneOverride);
-      } else {
-        Alumni_App_Setting__mdt setting = Alumni_App_Setting__mdt.getInstance(
-          SETTING_RECORD
-        );
-        if (setting != null) {
-          d.admissionsPhone = blankToNull(setting.Admissions_Phone__c);
-          d.alumniTeamPhone = blankToNull(setting.Alumni_Team_Phone__c);
-        }
+      Alumni_App_Setting__mdt setting = supportSettingOverridden &&
+        Test.isRunningTest()
+        ? supportSettingOverride
+        : Alumni_App_Setting__mdt.getInstance(SETTING_RECORD);
+      if (setting != null) {
+        d.admissionsPhone = blankToNull(setting.Admissions_Phone__c);
+        d.alumniTeamPhone = blankToNull(setting.Alumni_Team_Phone__c);
       }
       User coordinator = a.Alumni_Coordinator__r;
       if (coordinator != null) {
