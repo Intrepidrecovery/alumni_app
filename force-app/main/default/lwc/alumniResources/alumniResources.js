@@ -17,7 +17,7 @@ const BUILT_IN_988 = {
   key: "built-in-988",
   builtIn: true,
   title: "988 Suicide & Crisis Lifeline",
-  description: "Call or text 988, any time, day or night.",
+  description: "Call or text, day or night.",
   category: URGENT,
   url: null,
   phone: "988"
