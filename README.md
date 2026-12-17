@@ -98,7 +98,8 @@ Layout`), and the four new site pages (`/recovery`, `/events`, `/resources`, `/s
    live values (links stop being sent, alerts lose the configured owner). Create or edit the
    record in Setup > Custom Metadata Types > Alumni App Setting > Manage Records: `Default`,
    `Site_Base_Url__c` = that org's site URL, `Alert_Owner_Id__c` = the owner-chosen user or queue
-   Id, `Sms_Enabled__c` unchecked. Do not deploy `force-app/main/default/customMetadata` to an org
+   Id, `Sms_Enabled__c` unchecked, and optionally `Admissions_Phone__c` and
+   `Alumni_Team_Phone__c` (see "Call back requests (Support)"). Do not deploy `force-app/main/default/customMetadata` to an org
    where the record is already set up.
 4. **Share the report and dashboard folders with staff.** The `Alumni App` report and dashboard
    folders deploy as Public, read-only, shared with the whole organization (folder shares cannot
@@ -169,10 +170,10 @@ fewer per sentence on average. Results on 2026-12-17:
 
 |                                     | Before    | After     |
 | ----------------------------------- | --------- | --------- |
-| Strings found / graded as sentences | 309 / 128 | 306 / 125 |
-| Overall grade (pooled)              | 3.93      | 3.14      |
-| Mean grade per sentence             | 4.49      | 3.25      |
-| Words per sentence                  | 9.8       | 9.0       |
+| Strings found / graded as sentences | 309 / 128 | 312 / 125 |
+| Overall grade (pooled)              | 3.93      | 3.20      |
+| Mean grade per sentence             | 4.49      | 3.28      |
+| Words per sentence                  | 9.8       | 9.1       |
 | Sentences above grade 7             | 21        | 0         |
 
 The resource seed text was updated in the script only; resources already in an org keep their
@@ -198,9 +199,11 @@ site guest has no access to either object.
   Category (Urgent help, Community and meetings, Daily life, Other), URL (shown as an "Open"
   button only for `https://` links; opens in a new tab), Phone (shown as a "Call" button) and
   Sort Order (lowest first within its category; blank goes last). Tick **Published**. The page
-  shows Urgent help first in the navy crisis style, then the other categories in that order, at
-  most 100 (the limit is applied after the category order, so Urgent help is never cut). A built-in 988 / 911 "Need help right now?" card is always shown at the top, even
-  with no records.
+  lists the other categories in that order and Urgent help last, at most 100 (the limit is
+  applied after the category order, so Urgent help is never cut). The Urgent help group always
+  starts with a built-in "988 Suicide & Crisis Lifeline" row (tel:988), even with no records or
+  while the page is loading; a published resource with phone 988 is not repeated. There is no
+  help banner at the top of the page.
 - **Sample data (sandbox only).** `scripts/apex/seedAlumniResources.apex` inserts six generic
   public resources (988 Lifeline, SAMHSA National Helpline, AA meeting finder, SMART Recovery,
   211, FindTreatment.gov). It refuses to run in production and skips titles that already exist:
@@ -232,8 +235,19 @@ records who and when only) or logs.
   "We already have your request". Completing one of the day's Tasks frees a slot. Requests that
   could not be routed create no Task, so they do not count toward the limit: they are uncapped,
   but each one still needs a valid, identity-verified session and is audited.
-- The Support page shows the coordinator's name and, when the coordinator is an active user with
-  a work Phone on their User record, Call and Text links to that number.
+- The Support page shows, in this order: the coordinator's name and hours (with Call and Text
+  links when the coordinator is an active user with a work Phone on their User record), an
+  **Admissions** row and an **Alumni team** row, the call back form, and last a quiet "In an
+  emergency" section (Call or text 988, Call 911 if you are in danger) above the notice that the
+  app is not monitored 24/7.
+- **Admissions and Alumni team numbers.** Set them per org by hand in Setup > Custom Metadata
+  Types > Alumni App Setting > Manage Records > `Default`: **Admissions Phone**
+  (`Admissions_Phone__c`) and **Alumni Team Phone** (`Alumni_Team_Phone__c`), both optional.
+  `getSupport` returns them as `admissionsPhone` / `alumniTeamPhone` (null when blank). A row is
+  shown only when its number has digits, so the app never shows a Call button without a number.
+  The repo copy of the `Default` record leaves both blank, and the record is not in the manifest
+  (see "Deploying to production"), so a deploy never sets or clears them. The two fields themselves are in
+  `manifest/package-app.xml`.
 
 ## Revoking app access
 
