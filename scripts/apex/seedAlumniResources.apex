@@ -11,7 +11,7 @@ if (![SELECT IsSandbox FROM Organization LIMIT 1].IsSandbox) {
 List<Alumni_Resource__c> wanted = new List<Alumni_Resource__c>{
   new Alumni_Resource__c(
     Title__c = '988 Suicide & Crisis Lifeline',
-    Description__c = 'Call or text 988, or chat online, any time, day or night. It is free and private.',
+    Description__c = 'Call or text 988, or chat online, any time, day or night. It is free and confidential.',
     Category__c = 'Urgent help',
     Url__c = 'https://988lifeline.org',
     Phone__c = '988',
@@ -20,7 +20,7 @@ List<Alumni_Resource__c> wanted = new List<Alumni_Resource__c>{
   ),
   new Alumni_Resource__c(
     Title__c = 'SAMHSA National Helpline',
-    Description__c = 'Free and private help to find treatment. Open 24/7, in English and Spanish.',
+    Description__c = 'Free and confidential help to find treatment. Open 24/7, in English and Spanish.',
     Category__c = 'Urgent help',
     Url__c = 'https://www.samhsa.gov/find-help/helplines/national-helpline',
     Phone__c = '1-800-662-4357',
@@ -54,7 +54,7 @@ List<Alumni_Resource__c> wanted = new List<Alumni_Resource__c>{
   ),
   new Alumni_Resource__c(
     Title__c = 'FindTreatment.gov',
-    Description__c = 'Find treatment places near you.',
+    Description__c = 'Find licensed treatment centers near you.',
     Category__c = 'Daily life',
     Url__c = 'https://findtreatment.gov',
     Sort_Order__c = 2,

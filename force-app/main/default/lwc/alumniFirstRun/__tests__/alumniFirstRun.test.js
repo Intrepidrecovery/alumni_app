@@ -45,7 +45,7 @@ describe("c-alumni-first-run", () => {
       .textContent.replace(/\s+/g, " ")
       .trim();
     expect(text).toBe(
-      "Your check-ins are private. Only your alumni coordinator and the Intrepid Recovery alumni team can see them. They use them to support you. You can stop using the app at any time."
+      "Intrepid Connect keeps your check-ins private. Only your alumni coordinator and the Intrepid Recovery alumni team can see them. They see them so they can support you. You can stop using the app at any time."
     );
     expect(el.shadowRoot.querySelector(".check label").textContent.trim()).toBe(
       "I understand and agree to share my check-ins with the alumni team."
