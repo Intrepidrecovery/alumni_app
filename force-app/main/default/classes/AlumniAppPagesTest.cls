@@ -136,6 +136,7 @@ private class AlumniAppPagesTest {
       WHERE
         WhatId = :alumniId
         AND Subject = :AlumniAppController.CALLBACK_SUBJECT
+      WITH SYSTEM_MODE
       ORDER BY CreatedDate, Id
     ];
   }

@@ -22,7 +22,12 @@
     </flowAccesses>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Activity.App_Callback_Note__c</field>
+        <field>Event.App_Callback_Note__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>false</editable>
+        <field>Task.App_Callback_Note__c</field>
         <readable>true</readable>
     </fieldPermissions>
     <fieldPermissions>
