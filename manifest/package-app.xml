@@ -10,6 +10,9 @@
   - Layout "Alumni__c-Alumni Layout": a production layout edited by this project (Send App Link
     and Revoke app access actions, Alumni Check-Ins related list). Merge those three changes by
     hand in production (or retrieve the production layout, apply them, then deploy that copy).
+  - Layout "Task-Task Layout": the existing Task layout (repo copy retrieved from sbx) with the
+    read-only App Call Back Note field added under Comments. Add that one field by hand in
+    production (or retrieve the production Task layout, add it, then deploy that copy).
   - CustomMetadata Alumni_App_Setting.Default: deploying the repo copy blanks Site_Base_Url__c and
     Alert_Owner_Id__c. Create/maintain the record in Setup in each org (README).
 -->
@@ -40,6 +43,7 @@
         <name>ApexClass</name>
     </types>
     <types>
+        <members>Activity.App_Callback_Note__c</members>
         <members>Alumni_App_Session__c.Alumni__c</members>
         <members>Alumni_App_Session__c.Expires_At__c</members>
         <members>Alumni_App_Session__c.Identity_Verified__c</members>

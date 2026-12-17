@@ -185,6 +185,12 @@ PermissionSetAssignment WHERE AssigneeId = '005kI000000ZOWLQA4'`): exactly 1 row
 - That the LWCs call these Apex methods with the same arguments the tests use (covered only by
   Jest with mocked Apex).
 - **Screenshots**: none exist; none could be taken.
+- **Site index page `FileNotFound`** (changed from `CommunitiesLanding` so the manifest
+  `GuestAccessTest` passes): check once after publishing that the site root still behaves as
+  expected (the app pages are reached by their own routes).
+- **Call back Task email content**: that the assignment email for a call back Task shows only the
+  neutral Comments and not the App Call Back Note field (custom fields are not part of the
+  standard notification, but this was not seen in a real inbox).
 
 ## Final review fix wave (2026-12-16)
 

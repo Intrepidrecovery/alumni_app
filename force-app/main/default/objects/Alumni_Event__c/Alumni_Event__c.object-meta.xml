@@ -21,6 +21,6 @@
         <type>AutoNumber</type>
     </nameField>
     <pluralLabel>Alumni Events</pluralLabel>
-    <sharingModel>ReadWrite</sharingModel>
+    <sharingModel>Read</sharingModel>
     <visibility>Public</visibility>
 </CustomObject>

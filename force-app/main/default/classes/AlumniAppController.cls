@@ -72,7 +72,8 @@ public without sharing class AlumniAppController {
   public static final String CALLBACK_SUBJECT = 'Alumni app call back requested';
   /** Open call-back Tasks allowed per alumnus per America/Denver day. */
   public static final Integer CALLBACK_DAILY_MAX = 3;
-  public static final Integer CALLBACK_NOTE_MAX = 500;
+  /** Task.App_Callback_Note__c is a Text Area (255): activities do not allow long text. */
+  public static final Integer CALLBACK_NOTE_MAX = 255;
   public static final String BUSINESS_HOURS = 'Mon–Fri, 8:00 AM–5:00 PM MT';
   public static final Integer EVENTS_LIMIT = 50;
   public static final Integer RESOURCES_LIMIT = 100;
@@ -82,11 +83,13 @@ public without sharing class AlumniAppController {
     'Alumni team',
     'Admissions'
   };
+  /** Business-hours slots only (no Evening: requests are handled Mon–Fri, 8 AM–5 PM MT). */
   private static final List<String> CALLBACK_TIME_VALUES = new List<String>{
     'Morning',
-    'Afternoon',
-    'Evening'
+    'Afternoon'
   };
+  /** requestCallback error when no Task could be created (nobody to route to, or the insert failed). */
+  public static final String CALLBACK_NOT_SENT = 'NOT_SENT';
   /** Resources page section order (Urgent help first); unknown categories go last. */
   @TestVisible
   private static final List<String> RESOURCE_CATEGORIES = new List<String>{
@@ -94,14 +97,6 @@ public without sharing class AlumniAppController {
     'Community and meetings',
     'Daily life',
     'Other'
-  };
-  /** Milestones listed on the Recovery page: 30/60/90 days, 6 months (180), 1 year (365). */
-  private static final List<Integer> RECOVERY_PAGE_MILESTONES = new List<Integer>{
-    30,
-    60,
-    90,
-    180,
-    365
   };
   public static final String SETTING_RECORD = 'Default';
 
@@ -331,8 +326,10 @@ public without sharing class AlumniAppController {
   }
 
   /**
-   * requestCallback result. alreadyRequested is true (with ok true) when today's limit of open
-   * call-back requests is reached: nothing new was created, the earlier requests stand.
+   * requestCallback result. alreadyRequested is true (with ok true) when the limit of call-back
+   * requests due today and still open is reached: nothing new was created, the earlier requests
+   * stand. ok is true only when a Task exists for the request; error CALLBACK_NOT_SENT means no
+   * Task could be created (staff are alerted through the record flag).
    */
   public class CallbackResult {
     @AuraEnabled
@@ -818,8 +815,9 @@ public without sharing class AlumniAppController {
   }
 
   /**
-   * Published events that start today (America/Denver) or later, soonest first, at most
-   * EVENTS_LIMIT. Plain text only; the description is capped at 2,000 characters and the link is
+   * Published events that have not ended yet, soonest first, at most EVENTS_LIMIT: an event with
+   * an end time is kept until it ends (so one in progress still shows); one without an end time
+   * is kept for the whole America/Denver day it starts on. Plain text only; the description is capped at 2,000 characters and the link is
    * returned only when it starts with https://. No record Ids leave the server.
    */
   @AuraEnabled
@@ -830,6 +828,7 @@ public without sharing class AlumniAppController {
       alumniId = AlumniSessionService.validate(sessionToken);
       faultPoint();
       Datetime startFrom = denverStartOfDay(denverToday());
+      Datetime now = System.now();
       EventsData d = new EventsData();
       d.events = new List<EventItem>();
       for (Alumni_Event__c e : [
@@ -842,7 +841,11 @@ public without sharing class AlumniAppController {
           Description__c,
           Link__c
         FROM Alumni_Event__c
-        WHERE Published__c = TRUE AND Start__c >= :startFrom
+        WHERE
+          Published__c = TRUE
+          AND (End__c >= :now
+          OR (End__c = NULL
+          AND Start__c >= :startFrom))
         WITH SYSTEM_MODE
         ORDER BY Start__c ASC, Title__c ASC
         LIMIT :EVENTS_LIMIT
@@ -876,7 +879,7 @@ public without sharing class AlumniAppController {
   /**
    * Published resources, at most RESOURCES_LIMIT, grouped in the fixed category order (Urgent
    * help first; blank or unknown categories count as Other), then Sort_Order__c (blank last),
-   * then title. url only when it starts with https://. No record Ids leave the server.
+   * then title. The limit applies after the category order, so Urgent help is never cut. url only when it starts with https://. No record Ids leave the server.
    */
   @AuraEnabled
   public static ResourcesData getResources(String sessionToken) {
@@ -889,14 +892,44 @@ public without sharing class AlumniAppController {
       for (String c : RESOURCE_CATEGORIES) {
         byCategory.put(c, new List<ResourceItem>());
       }
-      for (Alumni_Resource__c res : [
-        SELECT Title__c, Description__c, Category__c, Url__c, Phone__c
-        FROM Alumni_Resource__c
-        WHERE Published__c = TRUE
-        WITH SYSTEM_MODE
-        ORDER BY Sort_Order__c ASC NULLS LAST, Title__c ASC
-        LIMIT :RESOURCES_LIMIT
-      ]) {
+      // One query per category in page order, so the limit can never cut Urgent help in favour
+      // of a later section; the last query takes blank and unknown categories (Other).
+      List<String> known = new List<String>(RESOURCE_CATEGORIES);
+      known.remove(known.indexOf('Other'));
+      List<Alumni_Resource__c> rows = new List<Alumni_Resource__c>();
+      for (String c : RESOURCE_CATEGORIES) {
+        Integer room = RESOURCES_LIMIT - rows.size();
+        if (room <= 0) {
+          break;
+        }
+        if (c == 'Other') {
+          rows.addAll(
+            [
+              SELECT Title__c, Description__c, Category__c, Url__c, Phone__c
+              FROM Alumni_Resource__c
+              WHERE
+                Published__c = TRUE
+                AND (Category__c = NULL
+                OR Category__c NOT IN :known)
+              WITH SYSTEM_MODE
+              ORDER BY Sort_Order__c ASC NULLS LAST, Title__c ASC
+              LIMIT :room
+            ]
+          );
+        } else {
+          rows.addAll(
+            [
+              SELECT Title__c, Description__c, Category__c, Url__c, Phone__c
+              FROM Alumni_Resource__c
+              WHERE Published__c = TRUE AND Category__c = :c
+              WITH SYSTEM_MODE
+              ORDER BY Sort_Order__c ASC NULLS LAST, Title__c ASC
+              LIMIT :room
+            ]
+          );
+        }
+      }
+      for (Alumni_Resource__c res : rows) {
         ResourceItem item = new ResourceItem();
         item.title = res.Title__c;
         item.description = blankToNull(res.Description__c);
@@ -974,15 +1007,19 @@ public without sharing class AlumniAppController {
 
   /**
    * Asks for a call back. who: Coordinator | Alumni team | Admissions; bestTime: Morning |
-   * Afternoon | Evening (anything else is refused: UNAVAILABLE). note is optional alumnus-written
-   * plain text, cut at 500 characters; it goes ONLY into the Task description, never into the
-   * subject, audit rows or logs. Creates one Normal-priority Task, subject CALLBACK_SUBJECT, due
-   * today (Denver), routed exactly like the check-in alerts (active coordinator, then active
-   * record owner, then Alumni_App_Setting__mdt.Default.Alert_Owner_Id__c; nobody: the record is
-   * flagged App_Alert_Unrouted__c). Admissions and Alumni team requests go through the same
-   * chain; the description says who was asked for. At most CALLBACK_DAILY_MAX open call-back
-   * Tasks per alumnus per Denver day: past that nothing is created and the result is ok with
-   * alreadyRequested = true.
+   * Afternoon (anything else is refused: UNAVAILABLE). note is optional alumnus-written plain
+   * text, cut at 255 characters; it goes ONLY into Task.App_Callback_Note__c (not the
+   * Description, which the assignment email may include), never into the subject, audit rows or
+   * logs. Creates one Normal-priority Task, subject CALLBACK_SUBJECT, due today (Denver), with a
+   * neutral Description ("Call back requested: <who>, best time <time>"), routed exactly like the
+   * check-in alerts (active coordinator, then active record owner, then
+   * Alumni_App_Setting__mdt.Default.Alert_Owner_Id__c). Admissions and Alumni team requests go
+   * through the same chain. At most CALLBACK_DAILY_MAX call-back Tasks due today and still open
+   * per alumnus: past that nothing is created and the result is ok with alreadyRequested = true.
+   * When no Task can be created (nobody to route to, or the insert failed), the record is
+   * flagged App_Alert_Unrouted__c and audited, and the result is ok = false with error
+   * CALLBACK_NOT_SENT so the screen never says the request was sent. These misses create nothing
+   * that counts toward the daily limit (still needs a valid session for each attempt).
    */
   @AuraEnabled
   public static CallbackResult requestCallback(
@@ -1015,17 +1052,17 @@ public without sharing class AlumniAppController {
         ? null
         : note.left(CALLBACK_NOTE_MAX);
       String description =
-        'Call back requested from: ' +
+        'Call back requested: ' +
         w +
-        '\nBest time: ' +
-        t +
-        (cleanNote == null ? '' : '\nNote from the alumnus: ' + cleanNote);
+        ', best time ' +
+        t.toLowerCase();
       String alert = raiseAlert(
         a,
         today,
         CALLBACK_SUBJECT,
         'Normal',
         description,
+        cleanNote,
         CALLBACK_DAILY_MAX
       );
       faultPoint();
@@ -1039,6 +1076,11 @@ public without sharing class AlumniAppController {
           'CALLBACK_REQUESTED',
           choice + '; noteGiven=' + (cleanNote != null) + '; alert=' + alert
         );
+        if (alert == 'unrouted' || alert == 'failed') {
+          // Flag and audits stay (no rollback); the alumnus is told nothing was sent.
+          r.error = CALLBACK_NOT_SENT;
+          return r;
+        }
       }
       r.ok = true;
       r.error = null;
@@ -1105,12 +1147,14 @@ public without sharing class AlumniAppController {
     String subject,
     String priority
   ) {
-    return raiseAlert(a, today, subject, priority, null, 1);
+    return raiseAlert(a, today, subject, priority, null, null, 1);
   }
 
   /**
-   * As above with a Task description (may be null) and the number of open Tasks with this
-   * subject due today that may exist before a new one is refused ('alreadyOpen').
+   * As above with a neutral Task description (may be null), the alumnus's call-back note for
+   * Task.App_Callback_Note__c (may be null; kept out of the description and so out of the
+   * assignment email) and the number of open Tasks with this subject due today that may exist
+   * before a new one is refused ('alreadyOpen').
    */
   private static String raiseAlert(
     Alumni__c a,
@@ -1118,6 +1162,7 @@ public without sharing class AlumniAppController {
     String subject,
     String priority,
     String description,
+    String callbackNote,
     Integer maxOpen
   ) {
     Integer open = [
@@ -1154,6 +1199,7 @@ public without sharing class AlumniAppController {
       try {
         Task t = buildTask(a.Id, ownerId, subject, priority, today);
         t.Description = description;
+        t.App_Callback_Note__c = callbackNote;
         if (forcedTaskFailures > 0) {
           forcedTaskFailures--;
           throw new InjectedFaultException('injected');
@@ -1343,11 +1389,22 @@ public without sharing class AlumniAppController {
     return days;
   }
 
-  /** The Recovery page milestones for a day count (labels like the Home ones: "90 days", "6 months"). */
+  /**
+   * The Recovery page milestones for a day count, from the same list as nextMilestone: 30, 60, 90
+   * days, 6 months, 9 months, 1 year, then every yearly anniversary up to and including the next
+   * one not yet reached. The first unreached item is always nextMilestone(days). Labels like the
+   * Home ones: "90 days", "6 months", "2 years".
+   */
   @TestVisible
   private static List<MilestoneItem> recoveryMilestones(Integer days) {
+    List<Integer> marks = new List<Integer>(MILESTONES);
+    Integer last = marks[marks.size() - 1];
+    while (last <= days) {
+      last += 365;
+      marks.add(last);
+    }
     List<MilestoneItem> items = new List<MilestoneItem>();
-    for (Integer m : RECOVERY_PAGE_MILESTONES) {
+    for (Integer m : marks) {
       MilestoneItem item = new MilestoneItem();
       item.days = m;
       item.label = milestoneLabel(m).replace('-day', ' days');

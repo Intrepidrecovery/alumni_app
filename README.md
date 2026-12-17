@@ -76,8 +76,11 @@ Intrepid Alumni Hub network and site). Deploying those copies would overwrite pr
    `Alumni_Event__c` and `Alumni_Resource__c` with their fields, tabs, list views
    (`Published upcoming`, `Published`) and page layouts (`Alumni Event Layout`, `Alumni Resource
 Layout`), and the four new site pages (`/recovery`, `/events`, `/resources`, `/support`,
-   inside the `site/Intrepid_Connect1` bundle). Events and resource records are data, not
-   metadata: nothing is deployed for them (see "Alumni events and resources").
+   inside the `site/Intrepid_Connect1` bundle), and the Task (Activity) field
+   `App_Callback_Note__c` (read-only for `Alumni_App_Staff`). Events and resource records are
+   data, not metadata: nothing is deployed for them (see "Alumni events and resources"). Both
+   objects are Public Read Only internally (external Private); staff edit them through the
+   permission set's View All / Modify All.
 
 2. **Alumni Layout: merge by hand.** `Alumni__c-Alumni Layout` is an existing production layout
    that this project edited, so it is still not in the manifest (the two new layouts for the new
@@ -86,6 +89,10 @@ Layout`), and the four new site pages (`/recovery`, `/events`, `/resources`, `/s
    (Check-In Number, Check-In Date, Mood, Cravings, Wants Follow-Up, Note; sorted by date, newest
    first; no New button). Alternatively retrieve the production layout, apply those three changes
    and deploy that copy.
+   **Task Layout: merge by hand too.** The repo's `Task-Task Layout` is the sandbox copy with one
+   change: the read-only **App Call Back Note** field under Comments. It is not in the manifest;
+   in production add that field to the Task layout(s) staff use (Setup > Object Manager >
+   Task > Page Layouts), read-only.
 3. **Custom metadata `Alumni_App_Setting.Default` is not in the manifest.** The repo copy has
    `Site_Base_Url__c` and `Alert_Owner_Id__c` blank on purpose, so deploying it would blank the
    live values (links stop being sent, alerts lose the configured owner). Create or edit the
@@ -151,7 +158,9 @@ site guest has no access to either object.
   End, Location, Category (Meeting, Social, Workshop or Other; drives the filter chips),
   Description (plain text, up to 2,000 characters, shown under Details) and Link (shown as
   "Learn more" only when it starts with `https://`). Tick **Published** when it is ready: only
-  published events that start today (America/Denver) or later appear, soonest first, at most 50.
+  published events that have not ended appear, soonest first, at most 50: an event with an End
+  stays until it ends (so one in progress still shows); one without an End stays for the whole
+  America/Denver day it starts on.
   Times are stored in UTC as usual; each alumnus sees them in their own browser's time zone,
   labelled with the zone (for example "6:30 PM MST"). The **Published upcoming** list view shows
   what alumni currently see. Untick Published to take an event down.
@@ -160,7 +169,7 @@ site guest has no access to either object.
   button only for `https://` links; opens in a new tab), Phone (shown as a "Call" button) and
   Sort Order (lowest first within its category; blank goes last). Tick **Published**. The page
   shows Urgent help first in the navy crisis style, then the other categories in that order, at
-  most 100. A built-in 988 / 911 "Need help right now?" card is always shown at the top, even
+  most 100 (the limit is applied after the category order, so Urgent help is never cut). A built-in 988 / 911 "Need help right now?" card is always shown at the top, even
   with no records.
 - **Sample data (sandbox only).** `scripts/apex/seedAlumniResources.apex` inserts six generic
   public resources (988 Lifeline, SAMHSA National Helpline, AA meeting finder, SMART Recovery,
@@ -171,20 +180,28 @@ site guest has no access to either object.
 ## Call back requests (My support)
 
 `requestCallback` creates one Normal-priority Task, subject "Alumni app call back requested", due
-today (America/Denver), related to the alumni record. The Task description holds only who the
-alumnus asked to hear from (Coordinator, Alumni team or Admissions), the best time (Morning,
-Afternoon, Evening) and their optional note (up to 500 characters). The note never goes in the
-subject, the audit trail (`ALUMNI_APP_CALLBACK_REQUESTED` records who and when only) or logs.
+today (America/Denver), related to the alumni record. The Task Comments (Description) hold only
+neutral facts, for example "Call back requested: Admissions, best time morning" (choices:
+Coordinator, Alumni team or Admissions; Morning or Afternoon, both within business hours). The
+alumnus's optional note (up to 255 characters) goes only in the Task field **App Call Back Note**
+(`App_Callback_Note__c`, read-only for staff), because the Task assignment email can include the
+Comments. Activities do not allow long text area fields, so the field is a Text Area (255). The
+note never goes in the subject, the Comments, the audit trail (`ALUMNI_APP_CALLBACK_REQUESTED`
+records who and when only) or logs.
 
 - **Routing is the same as check-in alerts** for all three choices: the active coordinator, then
   the active record owner, then `Alumni_App_Setting__mdt.Default.Alert_Owner_Id__c`; when nobody
-  can take it, no Task is created and the record's App Alert Unrouted flag is set (audit
-  `ALERT_UNROUTED`). Admissions and Alumni team requests therefore also go to the coordinator
+  can take it (or the Task insert fails, audit `ALERT_FAILED`), no Task is created, the record's
+  App Alert Unrouted flag is set (audit `ALERT_UNROUTED`), and the alumnus is told plainly that
+  the request was not sent and no one has been asked to call yet, with 988 for help now. The
+  screen says "Request sent" only when a Task exists. Admissions and Alumni team requests therefore also go to the coordinator
   first; the description says who was asked for, so the coordinator can pass it on. A separate
   configurable queue per choice is not built yet.
-- **Limit.** At most three open (not completed) call-back Tasks per alumnus per Denver day. A
-  further request creates nothing, audits `ALUMNI_APP_CALLBACK_LIMITED` and tells the alumnus
-  "We already have your request". Completing one of the day's Tasks frees a slot.
+- **Limit.** At most three call-back Tasks due today (America/Denver) and still open per
+  alumnus. A further request creates nothing, audits `ALUMNI_APP_CALLBACK_LIMITED` and tells the alumnus
+  "We already have your request". Completing one of the day's Tasks frees a slot. Requests that
+  could not be routed create no Task, so they do not count toward the limit: they are uncapped,
+  but each one still needs a valid, identity-verified session and is audited.
 - The Support page shows the coordinator's name and, when the coordinator is an active user with
   a work Phone on their User record, Call and Text links to that number.
 

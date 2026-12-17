@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>App_Callback_Note__c</fullName>
+    <description
+  >Optional note the alumnus wrote when asking for a call back in the Intrepid Connect app (plain text, up to 255 characters). Kept out of the Task Comments so it is not included in the assignment email. Read only for staff. Text Area (255) because activities do not allow long text area fields.</description>
+    <inlineHelpText
+  >Note from the alumnus with their call back request in the alumni app.</inlineHelpText>
+    <label>App Call Back Note</label>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>TextArea</type>
+</CustomField>

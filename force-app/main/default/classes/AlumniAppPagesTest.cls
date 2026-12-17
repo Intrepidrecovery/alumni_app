@@ -129,6 +129,7 @@ private class AlumniAppPagesTest {
         Priority,
         ActivityDate,
         Description,
+        App_Callback_Note__c,
         Status,
         IsClosed
       FROM Task
@@ -220,15 +221,22 @@ private class AlumniAppPagesTest {
       days.add(m.days);
     }
     Assert.areEqual(
-      new List<String>{ '30 days', '60 days', '90 days', '6 months', '1 year' },
+      new List<String>{
+        '30 days',
+        '60 days',
+        '90 days',
+        '6 months',
+        '9 months',
+        '1 year'
+      },
       labels
     );
-    Assert.areEqual(new List<Integer>{ 30, 60, 90, 180, 365 }, days);
+    Assert.areEqual(new List<Integer>{ 30, 60, 90, 180, 270, 365 }, days);
     Assert.areEqual(
-      new List<Boolean>{ true, true, true, false, false },
+      new List<Boolean>{ true, true, true, false, false, false },
       reached
     );
-    Assert.areEqual(new List<Integer>{ 0, 0, 0, 80, 265 }, away);
+    Assert.areEqual(new List<Integer>{ 0, 0, 0, 80, 170, 265 }, away);
 
     Assert.areEqual(30, r.checkInDays.size());
     Assert.areEqual(today.addDays(-29), r.checkInDays[0].day, 'oldest first');
@@ -320,22 +328,103 @@ private class AlumniAppPagesTest {
     }
   }
 
-  @IsTest
-  static void recoveryMilestones_beyondOneYearAreAllReached() {
+  /** The first milestone not reached in the list is always the ring's next milestone. */
+  private static void assertListMatchesRing(Integer daysSober) {
     List<AlumniAppController.MilestoneItem> items = AlumniAppController.recoveryMilestones(
+      daysSober
+    );
+    AlumniAppController.Milestone ring = AlumniAppController.nextMilestone(
+      daysSober
+    );
+    AlumniAppController.MilestoneItem firstOpen;
+    for (AlumniAppController.MilestoneItem m : items) {
+      Assert.areEqual(daysSober >= m.days, m.reached, 'reached at ' + m.days);
+      Assert.areEqual(Math.max(0, m.days - daysSober), m.daysAway);
+      if (!m.reached && firstOpen == null) {
+        firstOpen = m;
+      }
+    }
+    Assert.isNotNull(
+      firstOpen,
+      'the next milestone is always listed: ' + daysSober
+    );
+    Assert.areEqual(ring.daysTo, firstOpen.daysAway, 'day ' + daysSober);
+    Assert.areEqual(
+      ring.label.replace('-day', ' days'),
+      firstOpen.label,
+      'day ' + daysSober
+    );
+    Assert.isFalse(
+      items[items.size() - 1].reached,
+      'the list ends at the next milestone'
+    );
+  }
+
+  @IsTest
+  static void recoveryMilestones_listAndRingAgreeBeforeAndAfterOneYear() {
+    for (
+      Integer d : new List<Integer>{
+        0,
+        29,
+        30,
+        200,
+        269,
+        270,
+        364,
+        365,
+        400,
+        800
+      }
+    ) {
+      assertListMatchesRing(d);
+    }
+    List<AlumniAppController.MilestoneItem> at200 = AlumniAppController.recoveryMilestones(
+      200
+    );
+    Assert.areEqual('9 months', at200[4].label);
+    Assert.areEqual(70, at200[4].daysAway);
+    Assert.areEqual(6, at200.size());
+
+    List<AlumniAppController.MilestoneItem> at400 = AlumniAppController.recoveryMilestones(
       400
     );
-    for (AlumniAppController.MilestoneItem m : items) {
-      Assert.isTrue(m.reached);
-      Assert.areEqual(0, m.daysAway);
-    }
-    List<AlumniAppController.MilestoneItem> first = AlumniAppController.recoveryMilestones(
-      0
+    Assert.areEqual(7, at400.size());
+    Assert.areEqual('1 year', at400[5].label);
+    Assert.isTrue(at400[5].reached);
+    Assert.areEqual('2 years', at400[6].label);
+    Assert.areEqual(730, at400[6].days);
+    Assert.areEqual(330, at400[6].daysAway);
+
+    List<AlumniAppController.MilestoneItem> at800 = AlumniAppController.recoveryMilestones(
+      800
     );
-    Assert.areEqual(30, first[0].daysAway);
-    Assert.isFalse(first[0].reached);
-    Assert.areEqual(30, AlumniAppController.recoveryMilestones(30)[0].days);
-    Assert.isTrue(AlumniAppController.recoveryMilestones(30)[0].reached);
+    Assert.areEqual('3 years', at800[at800.size() - 1].label);
+    Assert.isTrue(at800[at800.size() - 2].reached, '2 years reached');
+  }
+
+  @IsTest
+  static void getRecovery_atDay200ShowsNineMonthsInRingAndList() {
+    Alumni__c a = makeAlumnus('ZZ Recovery 200', null);
+    update new Alumni__c(
+      Id = a.Id,
+      App_Sobriety_Date__c = denverToday().addDays(-200)
+    );
+    String session = signInAsGuest(a, true);
+    AlumniAppController.RecoveryData r;
+    System.runAs(guest()) {
+      r = AlumniAppController.getRecovery(session);
+    }
+    Assert.areEqual(200, r.daysSober);
+    Assert.areEqual('9 months', r.nextMilestoneLabel);
+    Assert.areEqual(70, r.daysToNextMilestone);
+    AlumniAppController.MilestoneItem firstOpen;
+    for (AlumniAppController.MilestoneItem m : r.milestones) {
+      if (!m.reached && firstOpen == null) {
+        firstOpen = m;
+      }
+    }
+    Assert.areEqual('9 months', firstOpen.label);
+    Assert.areEqual(70, firstOpen.daysAway);
   }
 
   // ---------- session checks for every new method ----------
@@ -480,6 +569,64 @@ private class AlumniAppPagesTest {
     ) {
       Assert.isFalse(payload.contains(String.valueOf(e.Id)), 'no record Ids');
     }
+  }
+
+  @IsTest
+  static void getEvents_keepsEventsUntilTheyEnd() {
+    Alumni__c a = makeAlumnus('ZZ Events End', null);
+    Datetime now = System.now();
+    Datetime dayStart = AlumniAppController.denverStartOfDay(denverToday());
+    Alumni_Event__c ended = event('ZZ Ended', now.addHours(-3), true);
+    ended.End__c = now.addMinutes(-1);
+    Alumni_Event__c inProgress = event(
+      'ZZ In progress',
+      now.addHours(-2),
+      true
+    );
+    inProgress.End__c = now.addHours(1);
+    Alumni_Event__c multiDay = event(
+      'ZZ Multi-day',
+      dayStart.addDays(-2),
+      true
+    );
+    multiDay.End__c = now.addDays(1);
+    Alumni_Event__c noEndToday = event('ZZ No end today', dayStart, true);
+    Alumni_Event__c noEndYesterday = event(
+      'ZZ No end yesterday',
+      dayStart.addMinutes(-1),
+      true
+    );
+    Alumni_Event__c endedYesterday = event(
+      'ZZ Ended yesterday',
+      dayStart.addHours(-5),
+      true
+    );
+    endedYesterday.End__c = dayStart.addHours(-4);
+    insert new List<Alumni_Event__c>{
+      ended,
+      inProgress,
+      multiDay,
+      noEndToday,
+      noEndYesterday,
+      endedYesterday
+    };
+    String session = signInAsGuest(a, true);
+
+    AlumniAppController.EventsData d;
+    System.runAs(guest()) {
+      d = AlumniAppController.getEvents(session);
+    }
+
+    Set<String> titles = new Set<String>();
+    for (AlumniAppController.EventItem e : d.events) {
+      titles.add(e.title);
+    }
+    Assert.areEqual(
+      new Set<String>{ 'ZZ In progress', 'ZZ Multi-day', 'ZZ No end today' },
+      titles,
+      'ended events drop out; in-progress and no-end-time events from today stay'
+    );
+    Assert.areEqual('ZZ Multi-day', d.events[0].title, 'soonest start first');
   }
 
   @IsTest
@@ -629,6 +776,31 @@ private class AlumniAppPagesTest {
     );
   }
 
+  @IsTest
+  static void getResources_limitNeverCutsUrgentHelp() {
+    Alumni__c a = makeAlumnus('ZZ Resources Many', null);
+    List<Alumni_Resource__c> rows = new List<Alumni_Resource__c>();
+    for (Integer i = 0; i < AlumniAppController.RESOURCES_LIMIT + 5; i++) {
+      rows.add(resource('ZZ Daily ' + i, 'Daily life', 1, true));
+    }
+    rows.add(resource('ZZ Urgent last by sort', 'Urgent help', null, true));
+    rows.add(resource('ZZ Blank last', null, 1, true));
+    insert rows;
+    String session = signInAsGuest(a, true);
+
+    AlumniAppController.ResourcesData d;
+    System.runAs(guest()) {
+      d = AlumniAppController.getResources(session);
+    }
+
+    Assert.areEqual(AlumniAppController.RESOURCES_LIMIT, d.resources.size());
+    Assert.areEqual('ZZ Urgent last by sort', d.resources[0].title);
+    Assert.areEqual('Urgent help', d.resources[0].category);
+    for (Integer i = 1; i < d.resources.size(); i++) {
+      Assert.areEqual('Daily life', d.resources[i].category);
+    }
+  }
+
   // ---------- getSupport ----------
 
   @IsTest
@@ -679,7 +851,7 @@ private class AlumniAppPagesTest {
       r = AlumniAppController.requestCallback(
         session,
         'alumni TEAM',
-        'Evening',
+        'afternoon',
         longNote
       );
     }
@@ -695,20 +867,25 @@ private class AlumniAppPagesTest {
     Assert.areEqual('Alumni app call back requested', t.Subject);
     Assert.areEqual('Normal', t.Priority);
     Assert.areEqual(denverToday(), t.ActivityDate);
-    Assert.isTrue(
-      t.Description.contains('Call back requested from: Alumni team')
+    Assert.areEqual(
+      'Call back requested: Alumni team, best time afternoon',
+      t.Description,
+      'neutral facts only in the Description (it can go out in the assignment email)'
     );
-    Assert.isTrue(t.Description.contains('Best time: Evening'));
-    Assert.isTrue(t.Description.contains(SECRET_NOTE), 'note kept in the body');
-    Assert.isTrue(
-      t.Description.contains(longNote.left(500)) &&
-      !t.Description.contains(longNote.left(501)),
-      'note cut at 500 characters'
+    Assert.areEqual(
+      longNote.left(AlumniAppController.CALLBACK_NOTE_MAX),
+      t.App_Callback_Note__c,
+      'note kept in its own field, cut at 255 characters'
+    );
+    Assert.areEqual(255, AlumniAppController.CALLBACK_NOTE_MAX);
+    Assert.isFalse(
+      t.Description.contains(SECRET_NOTE),
+      'note not in Description'
     );
     Assert.isFalse(t.Subject.contains(SECRET_NOTE));
     Assert.areEqual(1, auditCount('ALUMNI_APP_CALLBACK_REQUESTED'));
     String audits = allAuditText();
-    Assert.isTrue(audits.contains('who=Alumni team; bestTime=Evening'));
+    Assert.isTrue(audits.contains('who=Alumni team; bestTime=Afternoon'));
     Assert.isFalse(audits.contains(SECRET_NOTE), 'note never audited');
   }
 
@@ -805,12 +982,16 @@ private class AlumniAppPagesTest {
       r3 = AlumniAppController.requestCallback(
         s3,
         'Coordinator',
-        'Evening',
+        'Afternoon',
         SECRET_NOTE
       );
     }
 
-    Assert.isTrue(r1.ok && r2.ok && r3.ok);
+    Assert.isTrue(r1.ok && r2.ok, 'routed: a Task exists, so ok');
+    Assert.isNull(r1.error);
+    Assert.isFalse(r3.ok, 'nobody to route to: never reported as sent');
+    Assert.areEqual(AlumniAppController.CALLBACK_NOT_SENT, r3.error);
+    Assert.isFalse(r3.alreadyRequested);
     Assert.areEqual(
       UserInfo.getUserId(),
       callbackTasks(ownerRouted.Id)[0].OwnerId
@@ -829,6 +1010,51 @@ private class AlumniAppPagesTest {
     Assert.areEqual(1, auditCount('ALUMNI_APP_ALERT_UNROUTED'));
     Assert.isTrue(allAuditText().contains('alert=unrouted'));
     Assert.isFalse(allAuditText().contains(SECRET_NOTE));
+  }
+
+  @IsTest
+  static void requestCallback_failedInsertIsNotReportedAsSent() {
+    User coordinator = makeUser('cbfail', null);
+    Alumni__c a = makeAlumnus('ZZ Callback Fail', coordinator.Id);
+    String session = signInAsGuest(a, true);
+
+    AlumniAppController.CallbackResult failed;
+    AlumniAppController.CallbackResult later;
+    System.runAs(guest()) {
+      AlumniAppController.setAlertOwnerForTest(null);
+      AlumniAppController.forcedTaskFailures = 5;
+      failed = AlumniAppController.requestCallback(
+        session,
+        'Coordinator',
+        'Morning',
+        SECRET_NOTE
+      );
+      AlumniAppController.forcedTaskFailures = 0;
+      later = AlumniAppController.requestCallback(
+        session,
+        'Coordinator',
+        'Morning',
+        SECRET_NOTE
+      );
+    }
+
+    Assert.isFalse(failed.ok, 'no Task: never reported as sent');
+    Assert.areEqual(AlumniAppController.CALLBACK_NOT_SENT, failed.error);
+    Assert.isFalse(failed.alreadyRequested);
+    Assert.isTrue(
+      [SELECT App_Alert_Unrouted__c FROM Alumni__c WHERE Id = :a.Id]
+      .App_Alert_Unrouted__c,
+      'flag kept for staff (not rolled back)'
+    );
+    Assert.areEqual(1, auditCount('ALUMNI_APP_ALERT_FAILED'));
+    Assert.isTrue(allAuditText().contains('alert=failed'));
+    Assert.isTrue(later.ok, 'a later attempt that creates a Task is ok');
+    Assert.isNull(later.error);
+    List<Task> tasks = callbackTasks(a.Id);
+    Assert.areEqual(1, tasks.size(), 'only the successful attempt made a Task');
+    Assert.areEqual(coordinator.Id, tasks[0].OwnerId);
+    Assert.areEqual(SECRET_NOTE, tasks[0].App_Callback_Note__c);
+    Assert.isFalse(allAuditText().contains(SECRET_NOTE), 'note never audited');
   }
 
   @IsTest
@@ -851,6 +1077,14 @@ private class AlumniAppPagesTest {
       results.add(
         AlumniAppController.requestCallback(session, null, null, SECRET_NOTE)
       );
+      results.add(
+        AlumniAppController.requestCallback(
+          session,
+          'Coordinator',
+          'Evening',
+          null
+        )
+      );
     }
     for (AlumniAppController.CallbackResult r : results) {
       Assert.isFalse(r.ok);
@@ -858,7 +1092,7 @@ private class AlumniAppPagesTest {
       Assert.isFalse(r.alreadyRequested);
     }
     Assert.areEqual(0, [SELECT COUNT() FROM Task WHERE WhatId = :a.Id]);
-    Assert.areEqual(3, auditCount('ALUMNI_APP_CALLBACK_REJECTED'));
+    Assert.areEqual(4, auditCount('ALUMNI_APP_CALLBACK_REJECTED'));
     Assert.isFalse(allAuditText().contains(SECRET_NOTE));
   }
 

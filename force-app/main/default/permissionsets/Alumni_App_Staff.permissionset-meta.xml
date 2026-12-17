@@ -3,7 +3,7 @@
     <hasActivationRequired>false</hasActivationRequired>
     <label>Alumni App Staff</label>
     <description
-  >Staff access to Intrepid Connect alumni app data (invites, sessions, check-ins) and management of alumni events and resources. Check-ins and invite status, expiry and lockout counter are read-only.</description>
+  >Staff access to Intrepid Connect alumni app data (invites, sessions, check-ins) and management of alumni events and resources. Check-ins, call back notes and invite status, expiry and lockout counter are read-only.</description>
     <classAccesses>
         <apexClass>AlumniInviteInvocable</apexClass>
         <enabled>true</enabled>
@@ -20,6 +20,11 @@
         <enabled>true</enabled>
         <flow>Send_Alumni_App_Link</flow>
     </flowAccesses>
+    <fieldPermissions>
+        <editable>false</editable>
+        <field>Activity.App_Callback_Note__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
         <field>Alumni_App_Session__c.Alumni__c</field>
