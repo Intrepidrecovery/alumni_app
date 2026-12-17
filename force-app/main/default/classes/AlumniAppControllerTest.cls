@@ -1474,4 +1474,240 @@ private class AlumniAppControllerTest {
       [SELECT App_Status__c FROM Alumni__c WHERE Id = :a.Id].App_Status__c
     );
   }
+
+  // ---------- check-in KPI stats ----------
+
+  /** Synthetic past check-ins, one per day, N days before the Denver today. */
+  private static void seedCheckIns(Id alumniId, List<Integer> daysAgo) {
+    Date today = denverToday();
+    List<Alumni_Check_In__c> rows = new List<Alumni_Check_In__c>();
+    for (Integer n : daysAgo) {
+      Date d = today.addDays(-n);
+      rows.add(
+        new Alumni_Check_In__c(
+          Alumni__c = alumniId,
+          Alumni_Day_Key__c = AlumniAppController.dayKey(alumniId, d),
+          Check_In_Date__c = d,
+          Mood__c = 'Good',
+          Cravings__c = 'None'
+        )
+      );
+    }
+    insert rows;
+  }
+
+  @IsTest
+  static void checkInStats_countsDaysInWindowWithDay29InAndDay30Out() {
+    Alumni__c a = makeAlumnus('Riley', null);
+    String session = signIn(a);
+    // 1 and 2 days ago extend today's streak; 29 is the window's oldest day; 30, 45 and
+    // tomorrow (-1) are outside it.
+    seedCheckIns(a.Id, new List<Integer>{ 1, 2, 29, 30, 45, -1 });
+
+    AlumniAppController.CheckInResult r = AlumniAppController.submitCheckIn(
+      session,
+      'Good',
+      'None',
+      null,
+      false
+    );
+
+    Assert.isTrue(r.ok);
+    Assert.isNotNull(r.stats, 'stats on a saved check-in');
+    Assert.areEqual(4, r.stats.completedLast30, 'today, 1, 2 and 29 days ago');
+    Assert.areEqual(30, r.stats.windowDays);
+    Assert.areEqual(3, r.stats.streakDays, 'today, yesterday, 2 days ago');
+
+    AlumniAppController.HomeData h = AlumniAppController.getHome(session);
+    Assert.isTrue(h.ok);
+    Assert.areEqual(4, h.stats.completedLast30);
+    Assert.areEqual(3, h.stats.streakDays);
+  }
+
+  @IsTest
+  static void checkInStats_streakEndingYesterdayCountsBeforeTodaysCheckIn() {
+    Alumni__c a = makeAlumnus('Riley', null);
+    String session = signIn(a);
+    seedCheckIns(a.Id, new List<Integer>{ 1, 2, 3, 10 });
+
+    AlumniAppController.HomeData h = AlumniAppController.getHome(session);
+
+    Assert.isTrue(h.ok);
+    Assert.isFalse(h.checkedInToday);
+    Assert.areEqual(4, h.stats.completedLast30);
+    Assert.areEqual(3, h.stats.streakDays, 'yesterday back to 3 days ago');
+  }
+
+  @IsTest
+  static void checkInStats_brokenStreakIsZeroAndNoCheckInsIsZero() {
+    Alumni__c a = makeAlumnus('Riley', null);
+    String session = signIn(a);
+
+    AlumniAppController.HomeData empty = AlumniAppController.getHome(session);
+    Assert.areEqual(0, empty.stats.completedLast30);
+    Assert.areEqual(0, empty.stats.streakDays);
+    Assert.areEqual(30, empty.stats.windowDays);
+
+    seedCheckIns(a.Id, new List<Integer>{ 2, 3, 4 });
+    AlumniAppController.HomeData broken = AlumniAppController.getHome(session);
+    Assert.areEqual(3, broken.stats.completedLast30);
+    Assert.areEqual(
+      0,
+      broken.stats.streakDays,
+      'no check-in today or yesterday'
+    );
+
+    AlumniAppController.CheckInResult r = AlumniAppController.submitCheckIn(
+      session,
+      'Okay',
+      'Mild',
+      null,
+      false
+    );
+    Assert.areEqual(4, r.stats.completedLast30);
+    Assert.areEqual(1, r.stats.streakDays, 'a new streak starts today');
+  }
+
+  @IsTest
+  static void checkInStats_sameDayResubmitIsCountedOnce() {
+    Alumni__c a = makeAlumnus('Riley', null);
+    String session = signIn(a);
+    seedCheckIns(a.Id, new List<Integer>{ 1 });
+
+    AlumniAppController.CheckInResult first = AlumniAppController.submitCheckIn(
+      session,
+      'Good',
+      'None',
+      null,
+      false
+    );
+    AlumniAppController.CheckInResult second = AlumniAppController.submitCheckIn(
+      session,
+      'Okay',
+      'Mild',
+      'Later today',
+      false
+    );
+
+    Assert.areEqual(2, first.stats.completedLast30);
+    Assert.isTrue(second.ok);
+    Assert.isNotNull(second.stats, 'stats after the same-day update');
+    Assert.areEqual(2, second.stats.completedLast30);
+    Assert.areEqual(2, second.stats.streakDays);
+  }
+
+  @IsTest
+  static void checkInStats_onlyCountTheTokenResolvedAlumnus() {
+    Alumni__c mine = makeAlumnus('Riley', null);
+    Alumni__c other = makeAlumnus('Sam', null);
+    String session = signIn(mine);
+    seedCheckIns(other.Id, new List<Integer>{ 0, 1, 2, 3, 4, 5 });
+
+    AlumniAppController.HomeData h = AlumniAppController.getHome(session);
+    Assert.areEqual(0, h.stats.completedLast30);
+    Assert.areEqual(0, h.stats.streakDays);
+
+    AlumniAppController.CheckInResult r = AlumniAppController.submitCheckIn(
+      session,
+      'Good',
+      'None',
+      null,
+      false
+    );
+    Assert.areEqual(1, r.stats.completedLast30);
+    Assert.areEqual(1, r.stats.streakDays);
+  }
+
+  @IsTest
+  static void checkInStats_failureNeverBreaksTheCheckInOrAlert() {
+    Id coordinator = otherActiveUserId();
+    Alumni__c a = makeAlumnus('Riley', coordinator);
+    String session = signIn(a);
+    AlumniAppController.forceStatsFailure = true;
+
+    AlumniAppController.CheckInResult r = AlumniAppController.submitCheckIn(
+      session,
+      'Struggling',
+      'High',
+      'Hard day',
+      false
+    );
+
+    Assert.isTrue(r.ok, 'check-in still saved');
+    Assert.isNull(r.error);
+    Assert.isTrue(r.showSupport, 'crisis info still shown');
+    Assert.isNull(r.stats, 'no stats when the stats query fails');
+    Assert.areEqual(
+      1,
+      [SELECT COUNT() FROM Alumni_Check_In__c WHERE Alumni__c = :a.Id]
+    );
+    Assert.areEqual(
+      1,
+      [
+        SELECT COUNT()
+        FROM Task
+        WHERE
+          WhatId = :a.Id
+          AND Subject = :TASK_SUBJECT
+          AND Priority = 'High'
+          AND OwnerId = :coordinator
+      ],
+      'alert Task still raised'
+    );
+    Assert.areEqual(0, auditCount('ALUMNI_APP_CONTROLLER_ERROR'));
+
+    AlumniAppController.HomeData h = AlumniAppController.getHome(session);
+    Assert.isTrue(h.ok, 'Home still loads');
+    Assert.isTrue(h.checkedInToday);
+    Assert.isNull(h.stats);
+  }
+
+  @IsTest
+  static void checkInStats_carryOnlyCountsNoMoodOrNote() {
+    Alumni__c a = makeAlumnus('Riley', null);
+    String session = signIn(a);
+
+    AlumniAppController.CheckInResult r = AlumniAppController.submitCheckIn(
+      session,
+      'Need support',
+      'High',
+      'Private note zq7',
+      true
+    );
+
+    String payload = JSON.serialize(r.stats);
+    Map<String, Object> fields = (Map<String, Object>) JSON.deserializeUntyped(
+      payload
+    );
+    Assert.areEqual(
+      new Set<String>{ 'completedLast30', 'windowDays', 'streakDays' },
+      fields.keySet(),
+      'aggregate counts only: ' + payload
+    );
+    for (String phi : new List<String>{ 'Need support', 'High', 'zq7' }) {
+      Assert.isFalse(payload.contains(phi), 'no answers in stats: ' + payload);
+    }
+    String home = JSON.serialize(AlumniAppController.getHome(session).stats);
+    Assert.isFalse(home.contains('zq7'));
+    Assert.isFalse(home.contains('Need support'));
+  }
+
+  @IsTest
+  static void checkInStats_absentFromFailedResults() {
+    Alumni__c a = makeAlumnus('Riley', null);
+    String session = signIn(a);
+
+    Assert.isNull(AlumniAppController.getHome('unknown').stats);
+    Assert.isNull(
+      AlumniAppController.submitCheckIn(
+          session,
+          'Ecstatic',
+          'None',
+          null,
+          false
+        )
+        .stats,
+      'refused input carries no stats'
+    );
+  }
 }

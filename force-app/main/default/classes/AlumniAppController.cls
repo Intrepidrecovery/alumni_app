@@ -33,6 +33,7 @@ public without sharing class AlumniAppController {
   public static final String NOT_CONFIRMED = 'NOT_CONFIRMED';
   public static final String TIME_ZONE = 'America/Denver';
   public static final Integer NOTE_MAX = 2000;
+  public static final Integer STATS_WINDOW_DAYS = 30;
   public static final String TASK_SUBJECT = 'Alumni app check-in needs follow-up';
 
   private static final List<String> MOOD_VALUES = new List<String>{
@@ -70,6 +71,8 @@ public without sharing class AlumniAppController {
   private static Integer forcedTaskFailures = 0;
   @TestVisible
   private static Boolean forceUnexpectedError = false;
+  @TestVisible
+  private static Boolean forceStatsFailure = false;
   private static Boolean alertOwnerOverridden = false;
   private static String alertOwnerOverride;
 
@@ -116,6 +119,25 @@ public without sharing class AlumniAppController {
     public String coordinatorName;
     @AuraEnabled
     public Boolean needsFirstRun;
+    /** Null when the stats could not be read; Home still loads. */
+    @AuraEnabled
+    public CheckInStats stats;
+  }
+
+  /**
+   * Check-in KPI for the signed-in alumnus: aggregate counts only (no mood, note or other answers).
+   * completedLast30 = days with a check-in among the last WINDOW_DAYS America/Denver days
+   * (today and the 29 before it). streakDays = consecutive days with a check-in ending today, or
+   * ending yesterday when there is none yet today; it is read from the same window, so it is
+   * at most WINDOW_DAYS.
+   */
+  public class CheckInStats {
+    @AuraEnabled
+    public Integer completedLast30 = 0;
+    @AuraEnabled
+    public Integer windowDays = STATS_WINDOW_DAYS;
+    @AuraEnabled
+    public Integer streakDays = 0;
   }
 
   /** Result of confirmIdentity, completeFirstRun and updateSobrietyDate. */
@@ -133,6 +155,9 @@ public without sharing class AlumniAppController {
     public Boolean showSupport = false;
     @AuraEnabled
     public String error = SESSION_ERROR;
+    /** Set only on ok:true; null when the stats could not be read (the check-in still counts). */
+    @AuraEnabled
+    public CheckInStats stats;
   }
 
   public class Milestone {
@@ -367,6 +392,7 @@ public without sharing class AlumniAppController {
           WHERE Alumni_Day_Key__c = :key AND Alumni__c = :alumniId
           WITH SYSTEM_MODE
         ] > 0;
+      h.stats = checkInStats(alumniId, today);
       return h;
     } catch (AlumniAppException e) {
       HomeData failed = new HomeData();
@@ -500,6 +526,8 @@ public without sharing class AlumniAppController {
       );
       r.ok = true;
       r.error = null;
+      // Read after the save, alert and audit: never part of the safety path.
+      r.stats = checkInStats(alumniId, today);
       return r;
     } catch (AlumniAppException e) {
       r.error = errorFor(e);
@@ -753,6 +781,47 @@ public without sharing class AlumniAppController {
         : null;
     }
     return null;
+  }
+
+  /**
+   * One query (dates only, last STATS_WINDOW_DAYS Denver days, token-resolved alumnus only).
+   * Never throws: on any failure returns null so the caller's result is unaffected.
+   */
+  private static CheckInStats checkInStats(Id alumniId, Date today) {
+    try {
+      if (forceStatsFailure && Test.isRunningTest()) {
+        throw new InjectedFaultException('injected');
+      }
+      Date windowStart = today.addDays(1 - STATS_WINDOW_DAYS);
+      Set<Date> days = new Set<Date>();
+      for (Alumni_Check_In__c c : [
+        SELECT Check_In_Date__c
+        FROM Alumni_Check_In__c
+        WHERE
+          Alumni__c = :alumniId
+          AND Check_In_Date__c >= :windowStart
+          AND Check_In_Date__c <= :today
+        WITH SYSTEM_MODE
+        ORDER BY Check_In_Date__c DESC
+        LIMIT 31
+      ]) {
+        days.add(c.Check_In_Date__c);
+      }
+      CheckInStats s = new CheckInStats();
+      s.completedLast30 = days.size();
+      Date d = days.contains(today) ? today : today.addDays(-1);
+      while (days.contains(d)) {
+        s.streakDays++;
+        d = d.addDays(-1);
+      }
+      return s;
+    } catch (Exception e) {
+      System.debug(
+        LoggingLevel.ERROR,
+        'AlumniAppController.checkInStats failed: ' + e.getTypeName()
+      );
+      return null;
+    }
   }
 
   private static void faultPoint() {
