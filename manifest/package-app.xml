@@ -50,7 +50,9 @@
         <members>Alumni_App_Session__c.Last_Seen__c</members>
         <members>Alumni_App_Session__c.Revoked__c</members>
         <members>Alumni_App_Session__c.Token_Hash__c</members>
+        <members>Alumni_App_Setting__mdt.Admissions_Phone__c</members>
         <members>Alumni_App_Setting__mdt.Alert_Owner_Id__c</members>
+        <members>Alumni_App_Setting__mdt.Alumni_Team_Phone__c</members>
         <members>Alumni_App_Setting__mdt.Site_Base_Url__c</members>
         <members>Alumni_App_Setting__mdt.Sms_Enabled__c</members>
         <members>Alumni_Daily_Reading__mdt.Active__c</members>

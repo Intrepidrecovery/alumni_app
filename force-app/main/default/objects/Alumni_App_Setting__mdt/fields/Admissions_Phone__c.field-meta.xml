@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Admissions_Phone__c</fullName>
+    <description
+  >Public direct line for the admissions team, shown on the alumni app Support page as a Call row. Leave blank to hide the row.</description>
+    <externalId>false</externalId>
+    <fieldManageability>SubscriberControlled</fieldManageability>
+    <inlineHelpText
+  >A public business phone number. Leave blank to hide it in the app.</inlineHelpText>
+    <label>Admissions Phone</label>
+    <required>false</required>
+    <type>Phone</type>
+    <unique>false</unique>
+</CustomField>

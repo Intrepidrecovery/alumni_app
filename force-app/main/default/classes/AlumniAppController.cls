@@ -110,6 +110,20 @@ public without sharing class AlumniAppController {
   private static Boolean alertOwnerOverridden = false;
   private static String alertOwnerOverride;
 
+  private static Boolean supportPhonesOverridden = false;
+  private static String admissionsPhoneOverride;
+  private static String alumniTeamPhoneOverride;
+
+  @TestVisible
+  private static void setSupportPhonesForTest(
+    String admissionsPhone,
+    String alumniTeamPhone
+  ) {
+    supportPhonesOverridden = true;
+    admissionsPhoneOverride = admissionsPhone;
+    alumniTeamPhoneOverride = alumniTeamPhone;
+  }
+
   @TestVisible
   private static void setAlertOwnerForTest(Id ownerId) {
     alertOwnerOverridden = true;
@@ -323,6 +337,12 @@ public without sharing class AlumniAppController {
     public String coordinatorPhone;
     @AuraEnabled
     public String businessHours;
+    /** Public admissions direct line (Alumni_App_Setting Default); null when not set. */
+    @AuraEnabled
+    public String admissionsPhone;
+    /** Public alumni team line (Alumni_App_Setting Default); null when not set. */
+    @AuraEnabled
+    public String alumniTeamPhone;
   }
 
   /**
@@ -963,8 +983,9 @@ public without sharing class AlumniAppController {
 
   /**
    * Support page: the alumnus's own coordinator name (as on Home) and, when the coordinator is an
-   * active user with a work phone, that phone. Staff contact details only; nothing about the
-   * alumnus is returned.
+   * active user with a work phone, that phone; plus the public admissions and alumni team lines
+   * from Alumni_App_Setting__mdt Default (null when blank). Staff and business contact details
+   * only; nothing about the alumnus is returned.
    */
   @AuraEnabled
   public static SupportData getSupport(String sessionToken) {
@@ -985,6 +1006,18 @@ public without sharing class AlumniAppController {
       ];
       SupportData d = new SupportData();
       d.businessHours = BUSINESS_HOURS;
+      if (supportPhonesOverridden && Test.isRunningTest()) {
+        d.admissionsPhone = blankToNull(admissionsPhoneOverride);
+        d.alumniTeamPhone = blankToNull(alumniTeamPhoneOverride);
+      } else {
+        Alumni_App_Setting__mdt setting = Alumni_App_Setting__mdt.getInstance(
+          SETTING_RECORD
+        );
+        if (setting != null) {
+          d.admissionsPhone = blankToNull(setting.Admissions_Phone__c);
+          d.alumniTeamPhone = blankToNull(setting.Alumni_Team_Phone__c);
+        }
+      }
       User coordinator = a.Alumni_Coordinator__r;
       if (coordinator != null) {
         d.coordinatorName = coordinator.Name;

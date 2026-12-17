@@ -838,6 +838,63 @@ private class AlumniAppPagesTest {
     Assert.areEqual(AlumniAppController.BUSINESS_HOURS, d3.businessHours);
   }
 
+  @IsTest
+  static void getSupport_returnsAdmissionsAndAlumniTeamLinesWhenSet() {
+    Alumni__c a = makeAlumnus('ZZ Support Lines', null);
+    String session = signInAsGuest(a, true);
+    AlumniAppController.setSupportPhonesForTest(
+      '(303) 555-0142',
+      '303-555-0143 x12'
+    );
+    AlumniAppController.SupportData d;
+    System.runAs(guest()) {
+      d = AlumniAppController.getSupport(session);
+    }
+    Assert.isTrue(d.ok);
+    Assert.areEqual('(303) 555-0142', d.admissionsPhone);
+    Assert.areEqual('303-555-0143 x12', d.alumniTeamPhone);
+  }
+
+  @IsTest
+  static void getSupport_returnsNullLinesWhenBlank() {
+    Alumni__c a = makeAlumnus('ZZ Support No Lines', null);
+    String session = signInAsGuest(a, true);
+    AlumniAppController.setSupportPhonesForTest('  ', null);
+    AlumniAppController.SupportData d;
+    System.runAs(guest()) {
+      d = AlumniAppController.getSupport(session);
+    }
+    Assert.isTrue(d.ok);
+    Assert.isNull(d.admissionsPhone);
+    Assert.isNull(d.alumniTeamPhone);
+  }
+
+  @IsTest
+  static void getSupport_readsTheLinesFromTheDefaultSetting() {
+    Alumni__c a = makeAlumnus('ZZ Support Setting', null);
+    String session = signInAsGuest(a, true);
+    Alumni_App_Setting__mdt setting = Alumni_App_Setting__mdt.getInstance(
+      AlumniAppController.SETTING_RECORD
+    );
+    AlumniAppController.SupportData d;
+    System.runAs(guest()) {
+      d = AlumniAppController.getSupport(session);
+    }
+    Assert.isTrue(d.ok);
+    Assert.areEqual(
+      setting == null || String.isBlank(setting.Admissions_Phone__c)
+        ? null
+        : setting.Admissions_Phone__c,
+      d.admissionsPhone
+    );
+    Assert.areEqual(
+      setting == null || String.isBlank(setting.Alumni_Team_Phone__c)
+        ? null
+        : setting.Alumni_Team_Phone__c,
+      d.alumniTeamPhone
+    );
+  }
+
   // ---------- requestCallback ----------
 
   @IsTest
