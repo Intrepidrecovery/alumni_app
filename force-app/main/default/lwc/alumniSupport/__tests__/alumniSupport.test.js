@@ -73,6 +73,9 @@ function expectSupportPanelFirst(el) {
   expect(panel.querySelector('a[href="tel:988"]').textContent).toBe("Call 988");
   expect(panel.querySelector('a[href="sms:988"]').textContent).toBe("Text 988");
   expect(panel.querySelector('a[href="tel:911"]')).not.toBeNull();
+  expect(panel.textContent.replace(/\s+/g, " ")).toContain(
+    "immediate danger, call 911."
+  );
   expect(panel.textContent).toContain("This app is not monitored 24/7.");
 }
 
