@@ -40,7 +40,7 @@ The project requires the existing org class `CTMService` (present in sandbox and
 
 ## Guest profile / production deploy prerequisites
 
-The site guest user's profile is `Intrepid Connect Profile` (the guest of Site `Intrepid_Connect1`, path `/connect`). It may run `AlumniAppController` only. It has no object or field access, and the only Visualforce pages it can open are the five error pages. `GuestAccessTest` enforces all of this. Before deploying to any org, especially production:
+The site guest user's profile is `Intrepid Connect Profile` (the guest of Site `Intrepid_Connect1`, path `/connect`). It may run `AlumniAppController` only, which exposes exactly eleven @AuraEnabled methods (`redeemLink`, `confirmIdentity`, `completeFirstRun`, `updateSobrietyDate`, `getHome`, `submitCheckIn`, `getRecovery`, `getEvents`, `getResources`, `getSupport`, `requestCallback`; `GuestAccessTest.alumniAppController_exposesExactlyTheElevenGuestMethods` reads the class source and fails if that list changes). Every one takes only the session token (never an alumni Id). The guest has no object or field access (events, resources and check-ins are read only through the controller, in system mode), and the only Visualforce pages it can open are the five error pages. `GuestAccessTest` enforces all of this. Before deploying to any org, especially production:
 
 1. **The site must exist first.** `GuestAccessTest` and `AlumniAppControllerTest.submitCheckIn_worksAsAlumniSiteGuestUser` look up the guest through `Site.Name = 'Intrepid_Connect1'`, and they expect the profile name `Intrepid Connect Profile`. In an org without that site (scratch org, CI validation) these tests fail by design. Create the Experience Cloud site before deploying with tests.
 2. **Always dry-run against production before a real deploy, and only with the owner's approval.** For example: `sf project deploy start --target-org <prod-alias> --manifest manifest/package-app.xml --dry-run --test-level RunSpecifiedTests --tests GuestAccessTest ...` (`<prod-alias>` is whatever alias the owner uses for production; nothing in this repo assumes one). The profile file lists about 1,069 fields as `readable=false, editable=false`, and that list was taken from the sandbox. A deploy fails if any of those fields does not exist in the target org, so remove only the entries the dry run reports missing in the target org before the real deploy. The real deploy also needs the owner's approval.
@@ -54,7 +54,8 @@ The site guest user's profile is `Intrepid Connect Profile` (the guest of Site `
 
 4. **New fields are not covered automatically.** The explicit-false list only covers fields that existed when it was generated. A custom field created later can default to guest-visible. `GuestAccessTest` is the guard: run it after adding fields, and add an explicit-false entry, or remove the access, for any field it reports.
 5. **Set `Site_Base_Url__c` in each org.** `Alumni_App_Setting__mdt.Default.Site_Base_Url__c` is blank in the repo on purpose, so that a sandbox URL never reaches production. Set it in each org to that org's site URL, which you can find from `SELECT Domain.Domain, PathPrefix FROM DomainSite WHERE Site.Name = 'Intrepid_Connect1'` (the sandbox value is `https://apxwellnessgrp--alumniapp.sandbox.my.site.com/connect`). Invites are refused while the field is blank. Redeploying `customMetadata` from the repo blanks it again.
-6. **Login, registration and password routes stay.** LWR will not delete the login, self-register, forgot-password or check-password routes, or make them private. Their views show the neutral start screen (`c:alumniStart`) instead of any form.
+6. **The companion Visualforce site's index page is `FileNotFound`.** The `Intrepid_Connect` CustomSite used `CommunitiesLanding` as its index page; deploying the site with that value gives the guest profile access to `CommunitiesLanding` (whatever the profile file says), which failed `GuestAccessTest.guestProfile_hasNoLoginOrRegistrationPages` in a manifest check-only with tests. The index page is now the `FileNotFound` error page, which the guest may already open. Do not change it back in Setup.
+7. **Login, registration and password routes stay.** LWR will not delete the login, self-register, forgot-password or check-password routes, or make them private. Their views show the neutral start screen (`c:alumniStart`) instead of any form.
 
 ## Deploying to production
 
@@ -67,14 +68,20 @@ Intrepid Alumni Hub network and site). Deploying those copies would overwrite pr
    changed. Dry-run first (`<prod-alias>` is the owner's production alias):
 
    ```
-   sf project deploy start --target-org <prod-alias> --manifest manifest/package-app.xml --dry-run --test-level RunSpecifiedTests --tests GuestAccessTest --tests AlumniAppControllerTest --tests AlumniAppEndToEndTest --tests AlumniSessionServiceTest --tests AlumniTokenServiceTest --tests AlumniInviteInvocableTest --tests AlumniRevokeAccessInvocableTest --tests AlumniAuditServiceTest --tests AlumniAppStatusRefreshTest --tests AlumniCtmSmsSenderTest
+   sf project deploy start --target-org <prod-alias> --manifest manifest/package-app.xml --dry-run --test-level RunSpecifiedTests --tests GuestAccessTest --tests AlumniAppControllerTest --tests AlumniAppEndToEndTest --tests AlumniSessionServiceTest --tests AlumniTokenServiceTest --tests AlumniInviteInvocableTest --tests AlumniRevokeAccessInvocableTest --tests AlumniAuditServiceTest --tests AlumniAppStatusRefreshTest --tests AlumniCtmSmsSenderTest --tests AlumniAppPagesTest
    ```
 
    Fix only what the dry run reports (see the guest-profile prerequisites above), then run the
-   same command without `--dry-run`.
+   same command without `--dry-run`. The manifest now also creates the staff-managed objects
+   `Alumni_Event__c` and `Alumni_Resource__c` with their fields, tabs, list views
+   (`Published upcoming`, `Published`) and page layouts (`Alumni Event Layout`, `Alumni Resource
+Layout`), and the four new site pages (`/recovery`, `/events`, `/resources`, `/support`,
+   inside the `site/Intrepid_Connect1` bundle). Events and resource records are data, not
+   metadata: nothing is deployed for them (see "Alumni events and resources").
 
 2. **Alumni Layout: merge by hand.** `Alumni__c-Alumni Layout` is an existing production layout
-   that this project edited, so it is not in the manifest. In production add, by hand: the
+   that this project edited, so it is still not in the manifest (the two new layouts for the new
+   objects are, because they are new). In production add, by hand: the
    **Send App Link** and **Revoke app access** actions, and the **Alumni Check-Ins** related list
    (Check-In Number, Check-In Date, Mood, Cravings, Wants Follow-Up, Note; sorted by date, newest
    first; no New button). Alternatively retrieve the production layout, apply those three changes
@@ -95,8 +102,13 @@ Intrepid Alumni Hub network and site). Deploying those copies would overwrite pr
    sees records they can access; production orgs have a limit on dynamic dashboards.
 5. **Assign `Alumni_App_Staff`** to the alumni staff. It gives read access to check-ins
    (read-only: staff cannot create or edit alumni-reported data), read-only invite status, expiry
-   and failed-attempt counter (staff cannot re-arm a link or reset a lockout), and the Send App
-   Link and Revoke app access actions.
+   and failed-attempt counter (staff cannot re-arm a link or reset a lockout), the Send App
+   Link and Revoke app access actions, and full create/edit/delete (with View All and Modify All)
+   on `Alumni_Event__c` and `Alumni_Resource__c` plus their tabs.
+6. **Readings are cut at 255 characters.** `Alumni_Daily_Reading__mdt.Body__c` is read with
+   `getAll()`, which returns only the first 255 characters of a long text field. Keep every body
+   within 255 characters (see "Just for today readings"); the controller does not truncate or
+   skip anything further, so a longer body simply shows its first 255 characters.
 
 ## Just for today readings
 
@@ -128,6 +140,53 @@ metadata type `Alumni_Daily_Reading__mdt` (Title, Body, Active); 60 original see
   the manifest once they are in production (keep the `Alumni_Daily_Reading__mdt` object and
   fields), so later deploys never undo staff edits. The same applies to deploying the
   `customMetadata` folder, which also holds `Alumni_App_Setting.Default` (see above).
+
+## Alumni events and resources
+
+Both are staff-managed records (tabs **Alumni Events** and **Alumni Resources**, available to
+users with `Alumni_App_Staff`). The alumni app reads them through `AlumniAppController` only; the
+site guest has no access to either object.
+
+- **Add an event.** Alumni Events tab > New. Fill in Title and Start (required), and optionally
+  End, Location, Category (Meeting, Social, Workshop or Other; drives the filter chips),
+  Description (plain text, up to 2,000 characters, shown under Details) and Link (shown as
+  "Learn more" only when it starts with `https://`). Tick **Published** when it is ready: only
+  published events that start today (America/Denver) or later appear, soonest first, at most 50.
+  Times are stored in UTC as usual; each alumnus sees them in their own browser's time zone,
+  labelled with the zone (for example "6:30 PM MST"). The **Published upcoming** list view shows
+  what alumni currently see. Untick Published to take an event down.
+- **Add a resource.** Alumni Resources tab > New. Title (required), a one-sentence Description,
+  Category (Urgent help, Community and meetings, Daily life, Other), URL (shown as an "Open"
+  button only for `https://` links; opens in a new tab), Phone (shown as a "Call" button) and
+  Sort Order (lowest first within its category; blank goes last). Tick **Published**. The page
+  shows Urgent help first in the navy crisis style, then the other categories in that order, at
+  most 100. A built-in 988 / 911 "Need help right now?" card is always shown at the top, even
+  with no records.
+- **Sample data (sandbox only).** `scripts/apex/seedAlumniResources.apex` inserts six generic
+  public resources (988 Lifeline, SAMHSA National Helpline, AA meeting finder, SMART Recovery,
+  211, FindTreatment.gov). It refuses to run in production and skips titles that already exist:
+  `sf apex run --target-org sbx --file scripts/apex/seedAlumniResources.apex`. It is not
+  metadata and not in the manifest. No events are seeded.
+
+## Call back requests (My support)
+
+`requestCallback` creates one Normal-priority Task, subject "Alumni app call back requested", due
+today (America/Denver), related to the alumni record. The Task description holds only who the
+alumnus asked to hear from (Coordinator, Alumni team or Admissions), the best time (Morning,
+Afternoon, Evening) and their optional note (up to 500 characters). The note never goes in the
+subject, the audit trail (`ALUMNI_APP_CALLBACK_REQUESTED` records who and when only) or logs.
+
+- **Routing is the same as check-in alerts** for all three choices: the active coordinator, then
+  the active record owner, then `Alumni_App_Setting__mdt.Default.Alert_Owner_Id__c`; when nobody
+  can take it, no Task is created and the record's App Alert Unrouted flag is set (audit
+  `ALERT_UNROUTED`). Admissions and Alumni team requests therefore also go to the coordinator
+  first; the description says who was asked for, so the coordinator can pass it on. A separate
+  configurable queue per choice is not built yet.
+- **Limit.** At most three open (not completed) call-back Tasks per alumnus per Denver day. A
+  further request creates nothing, audits `ALUMNI_APP_CALLBACK_LIMITED` and tells the alumnus
+  "We already have your request". Completing one of the day's Tasks frees a slot.
+- The Support page shows the coordinator's name and, when the coordinator is an active user with
+  a work Phone on their User record, Call and Text links to that number.
 
 ## Revoking app access
 

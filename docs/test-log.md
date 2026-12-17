@@ -227,3 +227,35 @@ clicked through in the UI; folder sharing to the staff group is a manual post-de
 Tooling: `.prettierrc` now turns off embedded-language formatting for XML. Without it the
 pre-commit prettier run rewrote `<flow>Name</flow>` in the permission set to `<flow>Name;</flow>`
 (treated as embedded code), which broke the deploy.
+
+## Recovery, Events, Resources and Support pages (2026-12-17)
+
+New guest methods `getRecovery`, `getEvents`, `getResources`, `getSupport` and `requestCallback`
+(token only, validated session, system-mode queries scoped to the token-resolved alumnus, neutral
+`UNAVAILABLE` / `SESSION_INVALID` results, rollback and `CONTROLLER_ERROR` audit on failure). New
+objects `Alumni_Event__c` and `Alumni_Resource__c` (staff-maintained, guest has no object access).
+Site index page changed from `CommunitiesLanding` to `FileNotFound`, which fixes the manifest
+`GuestAccessTest` failure.
+
+Verified in `sbx` (production not touched, site not published):
+
+- `npx sfdx-lwc-jest`: 13 suites, 122 tests passed. `npx eslint force-app/main/default/lwc`: clean.
+- All app Apex tests (11 classes, adds `AlumniAppPagesTest` and `AlumniCtmSmsSenderTest`): run
+  `707kI000000z0ak`, 161 methods, all passed; `AlumniAppController` 97%, `AlumniCtmSmsSender` 100%.
+- Manifest check-only (`--manifest manifest/package-app.xml --dry-run --test-level
+RunSpecifiedTests`, 11 classes): deploy `0AfkI0000005ttVSAQ`, 226/226 components, 161/161 tests.
+- `AlumniAppPagesTest` runs every new method as the real site guest user: unknown, blank, null,
+  revoked and unverified tokens all get the same `SESSION_INVALID`; forced faults give a neutral
+  `UNAVAILABLE`, roll back, and write a `CONTROLLER_ERROR` audit. `GuestAccessTest` checks the
+  guest cannot query the new objects and that `AlumniAppController` exposes exactly the eleven
+  guest methods.
+- Layout check in a local Playwright harness (real rendered component DOM, real CSS, Poppins from
+  the static resource) at 320, 360, 390 and 1024 px for every page and state: no horizontal
+  overflow, no tap target under 44 px, last content above the bottom tab bar, event filter chips
+  scroll inside their row, Home floating button clears the tab bar. Found and fixed: the crisis
+  panel read "call911" (missing space).
+- Six generic public resources were added to `sbx` with `scripts/apex/seedAlumniResources.apex`
+  and left there on purpose.
+
+Not verified: the pages on the real (unpublished) site in a browser, Poppins on the real LWR site,
+iOS safe-area spacing, a screen reader, and the Task assignment email for a call back request.
