@@ -170,9 +170,9 @@ fewer per sentence on average. Results on 2026-12-17:
 
 |                                     | Before    | After     |
 | ----------------------------------- | --------- | --------- |
-| Strings found / graded as sentences | 309 / 128 | 312 / 125 |
-| Overall grade (pooled)              | 3.93      | 3.19      |
-| Mean grade per sentence             | 4.49      | 3.25      |
+| Strings found / graded as sentences | 309 / 128 | 311 / 124 |
+| Overall grade (pooled)              | 3.93      | 3.26      |
+| Mean grade per sentence             | 4.49      | 3.35      |
 | Words per sentence                  | 9.8       | 9.1       |
 | Sentences above grade 7             | 21        | 0         |
 
@@ -201,9 +201,11 @@ site guest has no access to either object.
   Sort Order (lowest first within its category; blank goes last). Tick **Published**. The page
   lists the other categories in that order and Urgent help last, at most 100 (the limit is
   applied after the category order, so Urgent help is never cut). The Urgent help group always
-  starts with a built-in "988 Suicide & Crisis Lifeline" row (tel:988), even with no records or
-  while the page is loading; a published resource with phone 988 is not repeated. There is no
-  help banner at the top of the page.
+  starts with a built-in "988 Suicide & Crisis Lifeline" row ("Call 988", tel:988), even with no
+  records or while the page is loading. A published resource is treated as the same 988 line,
+  and not repeated, when its phone is 988, its title contains 988 or its link is on
+  988lifeline.org. Descriptions are shown in full (they wrap). There is no help banner at the
+  top of the page.
 - **Sample data (sandbox only).** `scripts/apex/seedAlumniResources.apex` inserts six generic
   public resources (988 Lifeline, SAMHSA National Helpline, AA meeting finder, SMART Recovery,
   211, FindTreatment.gov). It refuses to run in production and skips titles that already exist:
@@ -236,8 +238,9 @@ records who and when only) or logs.
   could not be routed create no Task, so they do not count toward the limit: they are uncapped,
   but each one still needs a valid, identity-verified session and is audited.
 - The Support page shows, in this order: the coordinator's name and hours (with Call and Text
-  links when the coordinator is an active user with a work Phone on their User record), an
-  **Admissions** row and an **Alumni team** row, the call back form, and last a quiet "In an
+  links when the coordinator is an active user with a work Phone on their User record), the
+  **Admissions team** and **Alumni team** rows in one list under "Admissions" (headed "Alumni
+  team" when only that number is set), the call back form, and last a quiet "In an
   emergency" section (Call or text 988, Call 911 if you are in danger) above the notice that the
   app is not monitored 24/7.
 - **Admissions and Alumni team numbers.** Set them per org by hand in Setup > Custom Metadata
