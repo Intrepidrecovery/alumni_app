@@ -1,6 +1,6 @@
 <template>
   <c-alumni-shell active="home">
-    <div class="page">
+    <div class={pageClass}>
       <template lwc:if={isLoading}>
         <p class="status" role="status">Loading…</p>
       </template>
@@ -34,137 +34,125 @@
         <header class="greeting">
           <h1 class="greeting__title">{greeting}</h1>
           <p class="greeting__sub">Your recovery. Your community.</p>
-        </header>
-
-        <section class="ir-card journey" aria-labelledby="journey-title">
-          <h2 id="journey-title" class="ir-eyebrow">Your recovery journey</h2>
-          <template lwc:if={hasDays}>
-            <div class="journey__body">
-              <div class="ring" role="img" aria-label={ringLabel}>
-                <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
-                  <circle class="ring__track" cx="60" cy="60" r="52"></circle>
-                  <circle
-                    class="ring__fill"
-                    cx="60"
-                    cy="60"
-                    r="52"
-                    stroke-dasharray={ringCircumference}
-                    stroke-dashoffset={ringOffset}
-                  ></circle>
-                </svg>
-                <div class="ring__center" aria-hidden="true">
-                  <span class="ring__days" data-id="days">{daysSober}</span>
-                  <span class="ring__unit">{daysWord}</span>
-                </div>
-              </div>
-              <template lwc:if={hasMilestone}>
-                <p class="milestone" data-id="milestone">{milestoneText}</p>
-              </template>
-            </div>
-          </template>
-          <template lwc:elseif={editingDate}>
-            <form
-              class="date-form"
-              data-id="date-form"
-              onsubmit={handleDateSave}
-              novalidate
-            >
-              <label class="date-form__label" for="sobriety-date"
-                >Your sobriety date</label
-              >
-              <p class="date-form__hint" id="date-hint">
-                We use this to count your days and celebrate milestones.
-              </p>
-              <input
-                id="sobriety-date"
-                class="ir-input"
-                type="date"
-                data-id="sobriety-date"
-                max={maxDate}
-                value={dateValue}
-                aria-invalid={dateInvalid}
-                aria-describedby={dateDescribedBy}
-                onchange={handleDateChange}
-              />
-              <div aria-live="assertive" role="alert">
-                <template lwc:if={dateError}>
-                  <p class="ir-error" id="date-error" data-id="date-error">
-                    {dateError}
-                  </p>
-                </template>
-              </div>
-              <div class="date-form__actions">
-                <button
-                  type="submit"
-                  class="ir-btn ir-btn--primary"
-                  data-id="date-save"
-                  disabled={dateSaveDisabled}
-                >
-                  {dateSaveLabel}
-                </button>
-                <button
-                  type="button"
-                  class="ir-btn ir-btn--outline"
-                  data-id="date-cancel"
-                  onclick={handleDateCancel}
-                >
-                  Back to home
-                </button>
-              </div>
-            </form>
-          </template>
-          <template lwc:else>
-            <p class="ir-card__body">
-              Add your sobriety date to see your days in recovery and upcoming
-              milestones.
-            </p>
-            <button
-              type="button"
-              class="ir-btn ir-btn--outline"
-              data-id="add-date"
-              onclick={handleAddDate}
-            >
-              Add your sobriety date
-            </button>
-          </template>
-        </section>
-
-        <section
-          class="ir-card checkin"
-          data-id="checkin-card"
-          aria-labelledby="checkin-title"
-        >
-          <h2 id="checkin-title" class="ir-card__title">Daily check-in</h2>
           <template lwc:if={checkedInToday}>
-            <p class="done">
+            <p class="done" data-id="checked-in-today">
               <span class="done__icon" aria-hidden="true">✓</span>
               Checked in today
             </p>
-            <p class="ir-card__body">
-              Thanks for checking in. You can update today's check-in any time.
+          </template>
+        </header>
+
+        <template lwc:if={hasReading}>
+          <section
+            class="ir-card ir-on-navy reading"
+            data-id="reading"
+            aria-labelledby="reading-eyebrow"
+          >
+            <h2 id="reading-eyebrow" class="ir-eyebrow">Just for today</h2>
+            <p class="reading__date" data-id="reading-date">
+              {readingDateText}
             </p>
-            <a class="ir-btn ir-btn--outline" href={checkInHref}
-              >Update today's check-in</a
+            <h3 class="reading__title" data-id="reading-title">
+              {readingTitle}
+            </h3>
+            <p class="reading__body" data-id="reading-body">{readingBody}</p>
+          </section>
+        </template>
+
+        <div class={statsClass} data-id="stats">
+          <template lwc:if={hasDays}>
+            <c-alumni-recovery-ring
+              days-sober={data.daysSober}
+              days-to-next-milestone={data.daysToNextMilestone}
+              next-milestone-label={data.nextMilestoneLabel}
+            ></c-alumni-recovery-ring>
+          </template>
+          <template lwc:elseif={editingDate}>
+            <section
+              class="ir-card date-card"
+              data-id="date-card"
+              aria-labelledby="date-card-title"
             >
+              <h2 id="date-card-title" class="ir-eyebrow">Recovery</h2>
+              <form
+                class="date-form"
+                data-id="date-form"
+                onsubmit={handleDateSave}
+                novalidate
+              >
+                <label class="date-form__label" for="sobriety-date"
+                  >Your sobriety date</label
+                >
+                <p class="date-form__hint" id="date-hint">
+                  We use this to count your days and celebrate milestones.
+                </p>
+                <input
+                  id="sobriety-date"
+                  class="ir-input"
+                  type="date"
+                  data-id="sobriety-date"
+                  max={maxDate}
+                  value={dateValue}
+                  aria-invalid={dateInvalid}
+                  aria-describedby={dateDescribedBy}
+                  onchange={handleDateChange}
+                />
+                <div aria-live="assertive" role="alert">
+                  <template lwc:if={dateError}>
+                    <p class="ir-error" id="date-error" data-id="date-error">
+                      {dateError}
+                    </p>
+                  </template>
+                </div>
+                <div class="date-form__actions">
+                  <button
+                    type="submit"
+                    class="ir-btn ir-btn--primary"
+                    data-id="date-save"
+                    disabled={dateSaveDisabled}
+                  >
+                    {dateSaveLabel}
+                  </button>
+                  <button
+                    type="button"
+                    class="ir-btn ir-btn--outline"
+                    data-id="date-cancel"
+                    onclick={handleDateCancel}
+                  >
+                    Back to home
+                  </button>
+                </div>
+              </form>
+            </section>
           </template>
           <template lwc:else>
-            <p class="ir-card__body">How are you doing today?</p>
-            <a
-              class="ir-btn ir-btn--primary"
-              data-id="checkin-link"
-              href={checkInHref}
-              >Start check-in</a
+            <section
+              class="ir-card ir-stat"
+              data-id="recovery-empty"
+              aria-labelledby="recovery-empty-title"
             >
+              <h2 id="recovery-empty-title" class="ir-eyebrow">Recovery</h2>
+              <p class="ir-stat__caption">
+                Count your days and see your next milestone.
+              </p>
+              <button
+                type="button"
+                class="ir-btn ir-btn--outline"
+                data-id="add-date"
+                onclick={handleAddDate}
+              >
+                Add your sobriety date
+              </button>
+            </section>
           </template>
-        </section>
-
-        <template lwc:if={stats}>
-          <c-alumni-check-in-ring
-            completed={stats.completedLast30}
-            window-days={stats.windowDays}
-            streak={stats.streakDays}
-          ></c-alumni-check-in-ring>
-        </template>
+          <template lwc:if={stats}>
+            <c-alumni-check-in-ring
+              completed={stats.completedLast30}
+              window-days={stats.windowDays}
+              streak={stats.streakDays}
+            ></c-alumni-check-in-ring>
+          </template>
+        </div>
 
         <section class="quick" aria-labelledby="quick-title">
           <h2 id="quick-title" class="section-title">Quick access</h2>
@@ -209,6 +197,21 @@
             Sign out
           </button>
         </div>
+
+        <template lwc:if={showCheckInButton}>
+          <a class="fab" data-id="checkin-fab" href={checkInHref}
+            ><svg
+              class="fab__icon"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path
+                d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM8.5 12.5l2.5 2.5 4.5-5"
+              ></path></svg
+            ><span class="fab__label">Check in</span></a
+          >
+        </template>
       </template>
     </div>
   </c-alumni-shell>

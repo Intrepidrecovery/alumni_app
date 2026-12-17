@@ -158,12 +158,23 @@
         </section>
       </template>
 
-      <template lwc:if={showStats}>
-        <c-alumni-check-in-ring
-          completed={stats.completedLast30}
-          window-days={stats.windowDays}
-          streak={stats.streakDays}
-        ></c-alumni-check-in-ring>
+      <template lwc:if={showStatCards}>
+        <div class={statsClass} data-id="stats">
+          <template lwc:if={showRecovery}>
+            <c-alumni-recovery-ring
+              days-sober={recovery.daysSober}
+              days-to-next-milestone={recovery.daysToNextMilestone}
+              next-milestone-label={recovery.nextMilestoneLabel}
+            ></c-alumni-recovery-ring>
+          </template>
+          <template lwc:if={showStats}>
+            <c-alumni-check-in-ring
+              completed={stats.completedLast30}
+              window-days={stats.windowDays}
+              streak={stats.streakDays}
+            ></c-alumni-check-in-ring>
+          </template>
+        </div>
       </template>
 
       <template lwc:if={submitted}>

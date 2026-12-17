@@ -12,9 +12,6 @@ import {
   TRY_AGAIN_MESSAGE
 } from "c/alumniSession";
 
-const RING_RADIUS = 52;
-const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
-
 const TILES = [
   { key: "recovery", label: "My recovery", enabled: false },
   { key: "checkin", label: "Check-in", enabled: true, path: "/check-in" },
@@ -29,8 +26,17 @@ function todayIso() {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-function plural(n, word) {
-  return `${n} ${word}${n === 1 ? "" : "s"}`;
+/** "Thursday, December 17" for an ISO date (YYYY-MM-DD) read as a calendar date, else today. */
+function readingDateLabel(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || "");
+  const d = m
+    ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+    : new Date();
+  return d.toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric"
+  });
 }
 
 /**
@@ -121,47 +127,38 @@ export default class AlumniHome extends LightningElement {
   get hasDays() {
     return this.data.daysSober !== null && this.data.daysSober !== undefined;
   }
-  get daysSober() {
-    return this.data.daysSober;
-  }
-  get daysWord() {
-    return this.data.daysSober === 1 ? "day" : "days";
-  }
-  get hasMilestone() {
-    return (
-      this.data.daysToNextMilestone !== null &&
-      this.data.daysToNextMilestone !== undefined &&
-      !!this.data.nextMilestoneLabel
-    );
-  }
-  get milestoneText() {
-    return `${plural(this.data.daysToNextMilestone, "day")} until your ${
-      this.data.nextMilestoneLabel
-    } milestone`;
-  }
-  get ringLabel() {
-    let label = `${plural(this.data.daysSober, "day")} in recovery`;
-    if (this.hasMilestone) {
-      label += `. ${this.milestoneText}`;
-    }
-    return label;
-  }
-  get ringCircumference() {
-    return RING_CIRCUMFERENCE.toFixed(2);
-  }
-  get ringOffset() {
-    const days = this.data.daysSober || 0;
-    const toNext = this.data.daysToNextMilestone || 0;
-    const progress = days + toNext > 0 ? days / (days + toNext) : 0;
-    return (RING_CIRCUMFERENCE * (1 - progress)).toFixed(2);
-  }
-
   get checkedInToday() {
     return this.data.checkedInToday === true;
+  }
+  /** Floating "Check in" button: only until today's check-in is done (then not rendered). */
+  get showCheckInButton() {
+    return !this.checkedInToday;
+  }
+  get pageClass() {
+    return "page" + (this.showCheckInButton ? " page--fab" : "");
   }
   /** Check-in KPI; null when getHome could not read it (the card is then left out). */
   get stats() {
     return this.data.stats || null;
+  }
+  /** Recovery and Check-ins side by side; one full-width column when only one card shows. */
+  get statsClass() {
+    return (
+      "ir-stats" + (!this.stats || this.editingDate ? " ir-stats--single" : "")
+    );
+  }
+  /** "Just for today": shown only when getHome returned a reading. */
+  get hasReading() {
+    return !!(this.data.readingTitle && this.data.readingBody);
+  }
+  get readingTitle() {
+    return this.data.readingTitle;
+  }
+  get readingBody() {
+    return this.data.readingBody;
+  }
+  get readingDateText() {
+    return readingDateLabel(this.data.readingDate);
   }
   get coordinatorName() {
     return this.data.coordinatorName;

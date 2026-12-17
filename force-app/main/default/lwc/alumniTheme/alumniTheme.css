@@ -47,6 +47,7 @@
   --ir-border-strong: #7a8b99;
   --ir-on-navy: #ffffff;
   --ir-on-navy-disabled: #9fb4c4; /* disabled text on navy, 4.37:1 (disabled is exempt) */
+  --ir-on-navy-muted: #d4e0ea; /* secondary text on navy, 6.9:1 on --ir-navy */
   --ir-danger: #b3261e;
   --ir-success: #2e6b3f;
   --ir-radius-sm: 4px;
@@ -136,6 +137,106 @@
   font-size: 16px;
   line-height: 26px;
   color: var(--ir-ink-muted);
+}
+
+/*
+ * Compact stat card (Recovery / Check-ins on Home and the check-in confirmation). Two sit side
+ * by side in .ir-stats down to 320px: each column is about 138px, so everything inside shrinks.
+ */
+.ir-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.ir-stats--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ir-stat.ir-card {
+  height: 100%;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px 8px;
+  text-align: center;
+}
+.ir-stat .ir-eyebrow {
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.14em;
+}
+.ir-stat__ring {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  max-width: 100%;
+  flex: none;
+}
+.ir-stat__ring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.ir-stat__track {
+  fill: none;
+  stroke: var(--ir-navy-tint);
+  stroke-width: 11;
+}
+.ir-stat__fill {
+  fill: none;
+  stroke: var(--ir-gold);
+  stroke-width: 11;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 600ms ease-out;
+}
+/* A zero-length round-capped stroke still draws a dot: hide it at 0. */
+.ir-stat__fill--empty {
+  visibility: hidden;
+}
+.ir-stat__center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.ir-stat__value {
+  font-size: 26px;
+  line-height: 28px;
+  font-weight: 700;
+  color: var(--ir-navy);
+}
+.ir-stat__unit {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ir-ink-muted);
+}
+.ir-stat__caption {
+  margin: 0;
+  max-width: 100%;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ir-ink-muted);
+  overflow-wrap: anywhere;
+}
+.ir-stat__caption strong {
+  font-weight: 600;
+  color: var(--ir-gold-dark);
+}
+.ir-stat .ir-btn {
+  min-height: var(--ir-touch);
+  padding: 6px 10px;
+  font-size: 14px;
+  line-height: 20px;
+  max-width: 100%;
+  white-space: normal;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ir-stat__fill {
+    transition: none;
+  }
 }
 
 @media (max-width: 400px) {

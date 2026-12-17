@@ -1,0 +1,6 @@
+@import "c/alumniTheme";
+
+:host {
+  display: block;
+  min-width: 0;
+}

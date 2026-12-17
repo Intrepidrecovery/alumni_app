@@ -38,6 +38,7 @@ export default class AlumniCheckIn extends LightningElement {
   failed = false;
   showSupport = false;
   stats = null;
+  recovery = null;
   error = "";
   noSession = false;
   expiredMessage = LINK_EXPIRED_MESSAGE;
@@ -62,9 +63,26 @@ export default class AlumniCheckIn extends LightningElement {
     }
   }
 
-  /** Check-in KPI ring: only after a saved check-in that came back with stats. */
+  /** Check-in KPI card: only after a saved check-in that came back with stats. */
   get showStats() {
     return this.submitted && !!this.stats;
+  }
+
+  /** Recovery card: only after a saved check-in that came back with days in recovery. */
+  get showRecovery() {
+    return this.submitted && !!this.recovery;
+  }
+
+  get showStatCards() {
+    return this.showStats || this.showRecovery;
+  }
+
+  /** Side by side when both cards show; one card takes the full width. */
+  get statsClass() {
+    return (
+      "ir-stats" +
+      (this.showStats && this.showRecovery ? "" : " ir-stats--single")
+    );
   }
 
   get showForm() {
@@ -178,6 +196,14 @@ export default class AlumniCheckIn extends LightningElement {
     }
     this.failed = false;
     this.stats = result.stats || null;
+    this.recovery =
+      result.daysSober !== null && result.daysSober !== undefined
+        ? {
+            daysSober: result.daysSober,
+            daysToNextMilestone: result.daysToNextMilestone,
+            nextMilestoneLabel: result.nextMilestoneLabel
+          }
+        : null;
     this.finish();
   }
 

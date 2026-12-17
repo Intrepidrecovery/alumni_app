@@ -10,9 +10,12 @@ function wholeNumber(value) {
 }
 
 /**
- * Check-in KPI donut: days checked in out of the last windowDays, plus the current streak.
- * Renders nothing when completed is missing (stats could not be read). Wording stays neutral
- * and kind at every count; it never mentions missed days.
+ * Compact check-in KPI card: a small donut of days checked in out of the last windowDays, with
+ * the current streak (2+ days) or a short encouraging caption. Sized to sit beside the recovery
+ * card in a two-column grid (styles in alumniTheme .ir-stat). Renders nothing when completed is
+ * missing (stats could not be read). Wording stays neutral and kind at every count; it never
+ * mentions missed days. The svg carries the full-sentence label (count, window and streak), so
+ * the ring centre and the streak caption are hidden from assistive tech to avoid reading twice.
  */
 export default class AlumniCheckInRing extends LightningElement {
   @api completed;
@@ -45,13 +48,13 @@ export default class AlumniCheckInRing extends LightningElement {
   }
 
   get unitText() {
-    return `of ${this.window} days`;
+    return `of ${this.window}`;
   }
 
   get noteText() {
     return this.count === 0
-      ? "Your next check-in starts your count."
-      : "Every check-in counts.";
+      ? "Check in to start your count"
+      : "Every check-in counts";
   }
 
   get ariaLabel() {
@@ -72,6 +75,6 @@ export default class AlumniCheckInRing extends LightningElement {
 
   get fillClass() {
     // A zero-length round-capped stroke still draws a dot: hide it at 0.
-    return "ring__fill" + (this.count === 0 ? " ring__fill--empty" : "");
+    return "ir-stat__fill" + (this.count === 0 ? " ir-stat__fill--empty" : "");
   }
 }

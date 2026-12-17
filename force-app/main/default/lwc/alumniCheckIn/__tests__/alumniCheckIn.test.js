@@ -274,11 +274,103 @@ describe("c-alumni-check-in", () => {
     const thanks = q(el, '[data-id="confirmation"]');
     const support = q(el, '[data-id="support"]');
     const ring = q(el, "c-alumni-check-in-ring");
+    const stats = q(el, '[data-id="stats"]');
     expect(support).not.toBeNull();
     expect(ring).not.toBeNull();
     expect(thanks.nextElementSibling).toBe(support);
-    expect(support.nextElementSibling).toBe(ring);
+    expect(support.nextElementSibling).toBe(stats);
+    expect(stats.contains(ring)).toBe(true);
     expect(follows(ring, q(el, "a.back"))).toBe(true);
+  });
+
+  const RECOVERY = {
+    daysSober: 100,
+    daysToNextMilestone: 80,
+    nextMilestoneLabel: "6 months"
+  };
+
+  it("alumniCheckIn shows the Recovery and Check-ins cards side by side after the support panel", async () => {
+    submitCheckIn.mockResolvedValue({
+      ok: true,
+      showSupport: true,
+      stats: STATS,
+      ...RECOVERY
+    });
+    const el = build();
+    await flush();
+    await fillAndSubmit(el, "Struggling", "High");
+    const thanks = q(el, '[data-id="confirmation"]');
+    const support = q(el, '[data-id="support"]');
+    const stats = q(el, '[data-id="stats"]');
+    const recovery = q(el, "c-alumni-recovery-ring");
+    const ring = q(el, "c-alumni-check-in-ring");
+    // Order preserved: thanks, support, then the cards, then Back to home.
+    expect(thanks.nextElementSibling).toBe(support);
+    expect(support.nextElementSibling).toBe(stats);
+    expect(follows(stats, q(el, "a.back"))).toBe(true);
+    expect(stats.classList.contains("ir-stats")).toBe(true);
+    expect(stats.classList.contains("ir-stats--single")).toBe(false);
+    expect(Array.from(stats.children)).toEqual([recovery, ring]);
+    expect(recovery.daysSober).toBe(100);
+    expect(recovery.daysToNextMilestone).toBe(80);
+    expect(recovery.nextMilestoneLabel).toBe("6 months");
+    expect(
+      recovery.shadowRoot.querySelector("svg").getAttribute("aria-label")
+    ).toBe("100 days in recovery. 80 days until your 6 months milestone.");
+    expect(
+      ring.shadowRoot.querySelector("svg").getAttribute("aria-label")
+    ).toBe("12 of the last 30 days checked in. 3-day streak.");
+  });
+
+  it("alumniCheckIn shows the cards straight after the thanks card when there is no support panel", async () => {
+    submitCheckIn.mockResolvedValue({
+      ok: true,
+      showSupport: false,
+      stats: STATS,
+      ...RECOVERY
+    });
+    const el = build();
+    await flush();
+    await fillAndSubmit(el, "Good", "None");
+    const thanks = q(el, '[data-id="confirmation"]');
+    expect(q(el, '[data-id="support"]')).toBeNull();
+    expect(thanks.nextElementSibling).toBe(q(el, '[data-id="stats"]'));
+    expect(q(el, "c-alumni-recovery-ring")).not.toBeNull();
+  });
+
+  it("alumniCheckIn shows only the check-ins card, full width, without days in recovery", async () => {
+    submitCheckIn.mockResolvedValue({
+      ok: true,
+      showSupport: false,
+      stats: STATS,
+      daysSober: null,
+      daysToNextMilestone: null,
+      nextMilestoneLabel: null
+    });
+    const el = build();
+    await flush();
+    await fillAndSubmit(el, "Good", "None");
+    const stats = q(el, '[data-id="stats"]');
+    expect(q(el, "c-alumni-recovery-ring")).toBeNull();
+    expect(stats.classList.contains("ir-stats--single")).toBe(true);
+    expect(Array.from(stats.children)).toEqual([
+      q(el, "c-alumni-check-in-ring")
+    ]);
+  });
+
+  it("alumniCheckIn shows no cards when the save fails, even with days in the result", async () => {
+    submitCheckIn.mockResolvedValue({
+      ok: false,
+      showSupport: false,
+      error: "UNAVAILABLE",
+      stats: STATS,
+      ...RECOVERY
+    });
+    const el = build();
+    await flush();
+    await fillAndSubmit(el, "Good", "None");
+    expect(q(el, '[data-id="stats"]')).toBeNull();
+    expect(q(el, "c-alumni-recovery-ring")).toBeNull();
   });
 
   it("alumniCheckIn shows no ring when the result has no stats", async () => {
@@ -288,6 +380,7 @@ describe("c-alumni-check-in", () => {
     await fillAndSubmit(el, "Good", "None");
     expect(q(el, '[data-id="confirmation"]')).not.toBeNull();
     expect(q(el, "c-alumni-check-in-ring")).toBeNull();
+    expect(q(el, '[data-id="stats"]')).toBeNull();
   });
 
   it("alumniCheckIn shows no ring when the save fails", async () => {

@@ -39,6 +39,25 @@ const HOME = {
   coordinatorName: "Jordan Lee",
   needsFirstRun: false
 };
+const NO_DATE = {
+  daysSober: null,
+  daysToNextMilestone: null,
+  nextMilestoneLabel: null
+};
+const READING = {
+  readingTitle: "One step at a time",
+  readingBody: "Just for today, I only need the next small step.",
+  readingDate: "2026-12-17"
+};
+
+const q = (el, sel) => el.shadowRoot.querySelector(sel);
+/** The recovery ring child component, and a node inside its shadow root. */
+const recovery = (el) => q(el, "c-alumni-recovery-ring");
+const inRecovery = (el, sel) => {
+  const child = recovery(el);
+  return child ? child.shadowRoot.querySelector(sel) : null;
+};
+const days = (el) => inRecovery(el, '[data-id="days"]');
 
 function build() {
   const el = createElement("c-alumni-home", { is: AlumniHome });
@@ -66,42 +85,118 @@ describe("c-alumni-home", () => {
     await flush();
     expect(getHome).toHaveBeenCalledWith({ sessionToken: "sess-1" });
     const text = el.shadowRoot.textContent;
-    expect(el.shadowRoot.querySelector('[data-id="days"]').textContent).toBe(
-      "87"
+    expect(recovery(el).daysSober).toBe(87);
+    expect(recovery(el).daysToNextMilestone).toBe(3);
+    expect(recovery(el).nextMilestoneLabel).toBe("90-day");
+    expect(days(el).textContent).toBe("87");
+    expect(inRecovery(el, "svg").getAttribute("aria-label")).toBe(
+      "87 days in recovery. 3 days until your 90-day milestone."
     );
-    expect(text).toContain("3 days until your 90-day milestone");
     expect(text).toContain("Welcome back, Alex");
     expect(text).toContain("Jordan Lee");
   });
 
-  it("alumniHome shows checked-in state when checkedInToday", async () => {
+  it("alumniHome hides the check-in button and shows Checked in today when checkedInToday", async () => {
     getHome.mockResolvedValue({ ...HOME, checkedInToday: true });
     const el = build();
     await flush();
-    const card = el.shadowRoot.querySelector('[data-id="checkin-card"]');
-    expect(card.textContent).toContain("Checked in today");
-    expect(card.textContent).not.toContain("Start check-in");
+    // Not hidden with CSS: the button is not in the DOM at all.
+    expect(q(el, '[data-id="checkin-fab"]')).toBeNull();
+    expect(q(el, "a.fab")).toBeNull();
+    const done = q(el, '[data-id="checked-in-today"]');
+    expect(done.textContent.replace("✓", "").trim()).toBe("Checked in today");
+    expect(done.querySelector(".done__icon").textContent).toBe("✓");
+    expect(done.querySelector(".done__icon").getAttribute("aria-hidden")).toBe(
+      "true"
+    );
+    // Under the greeting.
+    expect(q(el, "header.greeting").contains(done)).toBe(true);
+    expect(q(el, ".page").classList.contains("page--fab")).toBe(false);
+    // The old Daily check-in card is gone; the quick-access tile stays.
+    expect(q(el, '[data-id="checkin-card"]')).toBeNull();
   });
 
-  it("shows the start check-in link when not checked in", async () => {
+  it("shows the floating Check in button when not checked in", async () => {
     getHome.mockResolvedValue({ ...HOME });
     const el = build();
     await flush();
-    const link = el.shadowRoot.querySelector('[data-id="checkin-link"]');
-    expect(link.textContent).toContain("Start check-in");
-    expect(link.getAttribute("href")).toBe("/connect/check-in");
+    const fab = q(el, '[data-id="checkin-fab"]');
+    expect(fab).not.toBeNull();
+    expect(fab.tagName).toBe("A");
+    expect(fab.getAttribute("href")).toBe("/connect/check-in");
+    expect(fab.textContent.trim()).toBe("Check in");
+    expect(fab.getAttribute("tabindex")).toBeNull();
+    expect(fab.getAttribute("aria-hidden")).toBeNull();
+    expect(fab.querySelector("svg").getAttribute("aria-hidden")).toBe("true");
+    expect(q(el, '[data-id="checked-in-today"]')).toBeNull();
+    expect(q(el, '[data-id="checkin-card"]')).toBeNull();
+    // Extra room at the bottom so the button never covers the last item.
+    expect(q(el, ".page").classList.contains("page--fab")).toBe(true);
+  });
+
+  it("alumniHome shows the Just for today reading under the greeting, above the stat cards", async () => {
+    getHome.mockResolvedValue({
+      ...HOME,
+      ...READING,
+      checkedInToday: true,
+      stats: { completedLast30: 7, windowDays: 30, streakDays: 2 }
+    });
+    const el = build();
+    await flush();
+    const card = q(el, '[data-id="reading"]');
+    expect(card).not.toBeNull();
+    expect(card.querySelector("h2").textContent).toBe("Just for today");
+    expect(card.getAttribute("aria-labelledby")).toBe(
+      card.querySelector("h2").id
+    );
+    expect(q(el, '[data-id="reading-title"]').tagName).toBe("H3");
+    expect(q(el, '[data-id="reading-title"]').textContent).toBe(
+      "One step at a time"
+    );
+    expect(q(el, '[data-id="reading-body"]').textContent).toBe(
+      "Just for today, I only need the next small step."
+    );
+    expect(q(el, '[data-id="reading-date"]').textContent.trim()).toBe(
+      "Thursday, December 17"
+    );
+    const header = q(el, "header.greeting");
+    expect(header.nextElementSibling).toBe(card);
+    expect(card.nextElementSibling).toBe(q(el, '[data-id="stats"]'));
+  });
+
+  it("alumniHome leaves the Just for today card out when there is no reading", async () => {
+    getHome.mockResolvedValue({
+      ...HOME,
+      readingTitle: null,
+      readingBody: null,
+      readingDate: null
+    });
+    const el = build();
+    await flush();
+    expect(q(el, '[data-id="reading"]')).toBeNull();
+    expect(el.shadowRoot.textContent).not.toContain("Just for today");
   });
 
   it("prompts for a sobriety date when days sober is null", async () => {
     getHome.mockResolvedValue({
       ...HOME,
-      daysSober: null,
-      daysToNextMilestone: null,
-      nextMilestoneLabel: null
+      ...NO_DATE,
+      stats: { completedLast30: 4, windowDays: 30, streakDays: 0 }
     });
     const el = build();
     await flush();
-    expect(el.shadowRoot.querySelector('[data-id="days"]')).toBeNull();
+    expect(recovery(el)).toBeNull();
+    // Compact empty-state card in the Recovery slot, beside the check-ins card.
+    const empty = q(el, '[data-id="recovery-empty"]');
+    expect(empty.classList.contains("ir-stat")).toBe(true);
+    expect(empty.querySelector("h2").textContent).toBe("Recovery");
+    const add = q(el, '[data-id="add-date"]');
+    expect(add.textContent.trim()).toBe("Add your sobriety date");
+    expect(add.classList.contains("ir-btn--outline")).toBe(true);
+    const stats = q(el, '[data-id="stats"]');
+    expect(stats.classList.contains("ir-stats--single")).toBe(false);
+    expect(stats.children[0]).toBe(empty);
+    expect(stats.children[1].tagName).toBe("C-ALUMNI-CHECK-IN-RING");
     // Opens a small date form on Home, never the first-run screen.
     el.shadowRoot.querySelector('[data-id="add-date"]').click();
     await flush();
@@ -138,9 +233,7 @@ describe("c-alumni-home", () => {
     retry.click();
     await flush();
     expect(getHome).toHaveBeenCalledTimes(2);
-    expect(el.shadowRoot.querySelector('[data-id="days"]').textContent).toBe(
-      "87"
-    );
+    expect(days(el).textContent).toBe("87");
   });
 
   it("sends the alumnus to first-run when it is still pending", async () => {
@@ -184,12 +277,7 @@ describe("c-alumni-home", () => {
 
   it("saves only the sobriety date with updateSobrietyDate and reloads Home", async () => {
     getHome
-      .mockResolvedValueOnce({
-        ...HOME,
-        daysSober: null,
-        daysToNextMilestone: null,
-        nextMilestoneLabel: null
-      })
+      .mockResolvedValueOnce({ ...HOME, ...NO_DATE })
       .mockResolvedValueOnce({ ...HOME });
     updateSobrietyDate.mockResolvedValue({ ok: true, error: null });
     const el = build();
@@ -207,17 +295,14 @@ describe("c-alumni-home", () => {
       sobrietyDate: "2024-10-05"
     });
     expect(getHome).toHaveBeenCalledTimes(2);
-    expect(el.shadowRoot.querySelector('[data-id="days"]').textContent).toBe(
-      "87"
-    );
+    expect(days(el).textContent).toBe("87");
+    expect(q(el, '[data-id="date-form"]')).toBeNull();
   });
 
   it("shows a linked error when the sobriety date is refused", async () => {
     getHome.mockResolvedValue({
       ...HOME,
-      daysSober: null,
-      daysToNextMilestone: null,
-      nextMilestoneLabel: null
+      ...NO_DATE
     });
     updateSobrietyDate.mockResolvedValue({ ok: false, error: "UNAVAILABLE" });
     const el = build();
@@ -240,9 +325,7 @@ describe("c-alumni-home", () => {
   it("clears the session when saving the sobriety date returns SESSION_INVALID", async () => {
     getHome.mockResolvedValue({
       ...HOME,
-      daysSober: null,
-      daysToNextMilestone: null,
-      nextMilestoneLabel: null
+      ...NO_DATE
     });
     updateSobrietyDate.mockResolvedValue({
       ok: false,
@@ -264,20 +347,30 @@ describe("c-alumni-home", () => {
     expect(getToken()).toBeNull();
   });
 
-  it("alumniHome shows the check-ins ring after the Daily check-in card", async () => {
+  it("alumniHome shows the Recovery and Check-ins cards side by side", async () => {
     getHome.mockResolvedValue({
       ...HOME,
       stats: { completedLast30: 7, windowDays: 30, streakDays: 2 }
     });
     const el = build();
     await flush();
-    const ring = el.shadowRoot.querySelector("c-alumni-check-in-ring");
+    const stats = q(el, '[data-id="stats"]');
+    expect(stats.classList.contains("ir-stats")).toBe(true);
+    expect(stats.classList.contains("ir-stats--single")).toBe(false);
+    const ring = q(el, "c-alumni-check-in-ring");
     expect(ring).not.toBeNull();
     expect(ring.completed).toBe(7);
     expect(ring.windowDays).toBe(30);
     expect(ring.streak).toBe(2);
-    const card = el.shadowRoot.querySelector('[data-id="checkin-card"]');
-    expect(card.nextElementSibling).toBe(ring);
+    expect(Array.from(stats.children)).toEqual([recovery(el), ring]);
+    expect(
+      ring.shadowRoot.querySelector("svg").getAttribute("aria-label")
+    ).toBe("7 of the last 30 days checked in. 2-day streak.");
+    expect(inRecovery(el, "svg").getAttribute("aria-label")).toBe(
+      "87 days in recovery. 3 days until your 90-day milestone."
+    );
+    // Above quick access.
+    expect(stats.nextElementSibling).toBe(q(el, "section.quick"));
   });
 
   it("alumniHome shows the ring at 0 for someone with no check-ins yet", async () => {
@@ -296,9 +389,10 @@ describe("c-alumni-home", () => {
     getHome.mockResolvedValue({ ...HOME, stats: null });
     const el = build();
     await flush();
-    expect(
-      el.shadowRoot.querySelector('[data-id="checkin-card"]')
-    ).not.toBeNull();
+    expect(recovery(el)).not.toBeNull();
     expect(el.shadowRoot.querySelector("c-alumni-check-in-ring")).toBeNull();
+    expect(
+      q(el, '[data-id="stats"]').classList.contains("ir-stats--single")
+    ).toBe(true);
   });
 });

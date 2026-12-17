@@ -23,13 +23,17 @@ describe("c-alumni-check-in-ring", () => {
 
   it("shows the count, window and streak with a full-sentence label", async () => {
     const el = await build({ completed: 12, windowDays: 30, streak: 3 });
-    expect(q(el, '[data-id="kpi"]').textContent).toContain("Your check-ins");
+    const card = q(el, '[data-id="kpi"]');
+    expect(card.classList.contains("ir-stat")).toBe(true);
+    expect(q(el, "h2").textContent).toBe("Check-ins");
+    expect(card.getAttribute("aria-labelledby")).toBe(q(el, "h2").id);
     expect(q(el, '[data-id="count"]').textContent).toBe("12");
-    expect(q(el, '[data-id="unit"]').textContent).toBe("of 30 days");
-    expect(q(el, '[data-id="streak"]').textContent).toBe("3-day streak");
-    expect(q(el, '[data-id="note"]').textContent).toBe(
-      "Every check-in counts."
-    );
+    expect(q(el, '[data-id="unit"]').textContent).toBe("of 30");
+    expect(
+      q(el, '[data-id="streak"]').textContent.replace(/\s+/g, " ").trim()
+    ).toBe("3-day streak");
+    // The streak replaces the encouraging note in the compact card.
+    expect(q(el, '[data-id="note"]')).toBeNull();
     const svg = q(el, "svg");
     expect(svg.getAttribute("role")).toBe("img");
     expect(svg.getAttribute("aria-label")).toBe(
@@ -39,7 +43,7 @@ describe("c-alumni-check-in-ring", () => {
 
   it("fills the ring in proportion to completed days", async () => {
     const el = await build({ completed: 12, windowDays: 30, streak: 3 });
-    const fill = q(el, ".ring__fill");
+    const fill = q(el, ".ir-stat__fill");
     expect(Number(fill.getAttribute("stroke-dasharray"))).toBeCloseTo(
       CIRCUMFERENCE,
       1
@@ -53,7 +57,7 @@ describe("c-alumni-check-in-ring", () => {
   it("caps the fill at a full ring and never goes negative", async () => {
     const full = await build({ completed: 45, windowDays: 30, streak: 45 });
     expect(
-      Number(q(full, ".ring__fill").getAttribute("stroke-dashoffset"))
+      Number(q(full, ".ir-stat__fill").getAttribute("stroke-dashoffset"))
     ).toBeCloseTo(0, 1);
     expect(q(full, '[data-id="count"]').textContent).toBe("30");
   });
@@ -61,6 +65,7 @@ describe("c-alumni-check-in-ring", () => {
   it("hides the streak line below 2 days and leaves it out of the label", async () => {
     const el = await build({ completed: 5, windowDays: 30, streak: 1 });
     expect(q(el, '[data-id="streak"]')).toBeNull();
+    expect(q(el, '[data-id="note"]').textContent).toBe("Every check-in counts");
     expect(q(el, "svg").getAttribute("aria-label")).toBe(
       "5 of the last 30 days checked in."
     );
@@ -69,8 +74,8 @@ describe("c-alumni-check-in-ring", () => {
   it("shows an empty ring with encouraging words at 0", async () => {
     const el = await build({ completed: 0, windowDays: 30, streak: 0 });
     expect(q(el, '[data-id="count"]').textContent).toBe("0");
-    const fill = q(el, ".ring__fill");
-    expect(fill.classList.contains("ring__fill--empty")).toBe(true);
+    const fill = q(el, ".ir-stat__fill");
+    expect(fill.classList.contains("ir-stat__fill--empty")).toBe(true);
     expect(Number(fill.getAttribute("stroke-dashoffset"))).toBeCloseTo(
       CIRCUMFERENCE,
       1
@@ -88,7 +93,19 @@ describe("c-alumni-check-in-ring", () => {
 
   it("defaults the window to 30 days when it is missing", async () => {
     const el = await build({ completed: 4, streak: 0 });
-    expect(q(el, '[data-id="unit"]').textContent).toBe("of 30 days");
+    expect(q(el, '[data-id="unit"]').textContent).toBe("of 30");
+  });
+
+  it("is the compact size: ring centre hidden from assistive tech, label on the svg", async () => {
+    const el = await build({ completed: 3, windowDays: 30, streak: 3 });
+    expect(q(el, ".ir-stat__ring")).not.toBeNull();
+    expect(q(el, ".ir-stat__center").getAttribute("aria-hidden")).toBe("true");
+    expect(q(el, '[data-id="streak"]').getAttribute("aria-hidden")).toBe(
+      "true"
+    );
+    expect(q(el, "svg").getAttribute("aria-label")).toBe(
+      "3 of the last 30 days checked in. 3-day streak."
+    );
   });
 
   it("renders nothing when the stats are missing", async () => {
