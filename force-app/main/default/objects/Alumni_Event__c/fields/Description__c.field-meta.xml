@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Description__c</fullName>
+    <description
+  >Plain-text details shown when the alumnus taps Details. No formatting or links are rendered.</description>
+    <externalId>false</externalId>
+    <inlineHelpText
+  >Plain-text details shown when the alumnus taps Details.</inlineHelpText>
+    <label>Description</label>
+    <length>2000</length>
+    <trackTrending>false</trackTrending>
+    <type>LongTextArea</type>
+    <visibleLines>5</visibleLines>
+</CustomField>

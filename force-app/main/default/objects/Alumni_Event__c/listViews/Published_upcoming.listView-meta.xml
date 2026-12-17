@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<ListView xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Published_upcoming</fullName>
+    <columns>NAME</columns>
+    <columns>Title__c</columns>
+    <columns>Start__c</columns>
+    <columns>Category__c</columns>
+    <columns>Location__c</columns>
+    <columns>Published__c</columns>
+    <filterScope>Everything</filterScope>
+    <filters>
+        <field>Published__c</field>
+        <operation>equals</operation>
+        <value>1</value>
+    </filters>
+    <filters>
+        <field>Start__c</field>
+        <operation>greaterOrEqual</operation>
+        <value>TODAY</value>
+    </filters>
+    <label>Published upcoming</label>
+</ListView>

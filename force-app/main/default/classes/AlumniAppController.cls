@@ -1,8 +1,9 @@
 /**
  * Guest-facing entry points for the Intrepid Connect alumni app (Experience Cloud, guest user).
  *
- * The ONLY @AuraEnabled methods are redeemLink, confirmIdentity, completeFirstRun,
- * updateSobrietyDate, getHome and submitCheckIn. Staff-only service methods (AlumniTokenService.createInvite,
+ * The ONLY @AuraEnabled methods (eleven) are redeemLink, confirmIdentity, completeFirstRun,
+ * updateSobrietyDate, getHome, submitCheckIn, getRecovery, getEvents, getResources, getSupport and
+ * requestCallback (GuestAccessTest checks this list). Staff-only service methods (AlumniTokenService.createInvite,
  * AlumniSessionService.revoke, AlumniSessionService.start with an arbitrary Id) are never exposed:
  * start() is called only with the Id that redeem() has just returned in the same transaction.
  * No method accepts an alumni Id from the client; every query and write is scoped to the alumni
@@ -25,6 +26,10 @@
  * UNAVAILABLE for anything else (unexpected or transient failure, refused input), so the screens
  * keep the session and offer a retry. confirmIdentity also returns NOT_CONFIRMED for a wrong,
  * locked or missing date of birth (same result for all three).
+ *
+ * Alumni_Event__c and Alumni_Resource__c are staff-managed content: the guest has no access to
+ * them; getEvents/getResources read only Published records in system mode, after the same
+ * session check as every other method, and return plain values (no record Ids).
  */
 public without sharing class AlumniAppController {
   public static final String LINK_ERROR = 'LINK_INVALID';
@@ -64,6 +69,40 @@ public without sharing class AlumniAppController {
   };
 
   public static final String FOLLOW_UP_SUBJECT = 'Alumni app follow-up requested';
+  public static final String CALLBACK_SUBJECT = 'Alumni app call back requested';
+  /** Open call-back Tasks allowed per alumnus per America/Denver day. */
+  public static final Integer CALLBACK_DAILY_MAX = 3;
+  public static final Integer CALLBACK_NOTE_MAX = 500;
+  public static final String BUSINESS_HOURS = 'Mon–Fri, 8:00 AM–5:00 PM MT';
+  public static final Integer EVENTS_LIMIT = 50;
+  public static final Integer RESOURCES_LIMIT = 100;
+  public static final Integer EVENT_DESCRIPTION_MAX = 2000;
+  private static final List<String> CALLBACK_WHO_VALUES = new List<String>{
+    'Coordinator',
+    'Alumni team',
+    'Admissions'
+  };
+  private static final List<String> CALLBACK_TIME_VALUES = new List<String>{
+    'Morning',
+    'Afternoon',
+    'Evening'
+  };
+  /** Resources page section order (Urgent help first); unknown categories go last. */
+  @TestVisible
+  private static final List<String> RESOURCE_CATEGORIES = new List<String>{
+    'Urgent help',
+    'Community and meetings',
+    'Daily life',
+    'Other'
+  };
+  /** Milestones listed on the Recovery page: 30/60/90 days, 6 months (180), 1 year (365). */
+  private static final List<Integer> RECOVERY_PAGE_MILESTONES = new List<Integer>{
+    30,
+    60,
+    90,
+    180,
+    365
+  };
   public static final String SETTING_RECORD = 'Default';
 
   // Test-only fault injection and configuration override (never set outside tests).
@@ -176,6 +215,132 @@ public without sharing class AlumniAppController {
     public Integer daysToNextMilestone;
     @AuraEnabled
     public String nextMilestoneLabel;
+  }
+
+  /** One milestone on the Recovery page. */
+  public class MilestoneItem {
+    @AuraEnabled
+    public String label;
+    @AuraEnabled
+    public Integer days;
+    @AuraEnabled
+    public Boolean reached = false;
+    /** Days until it is reached; 0 once reached. */
+    @AuraEnabled
+    public Integer daysAway;
+  }
+
+  /** One America/Denver day of the last-30-days grid: the date and whether there was a check-in. */
+  public class CheckInDay {
+    @AuraEnabled
+    public Date day;
+    @AuraEnabled
+    public Boolean checkedIn = false;
+  }
+
+  /**
+   * Recovery page. daysSober, sobrietyDate and the next-milestone fields are null when the alumnus
+   * has no (past) sobriety date; milestones is then empty. checkInDays always holds the last
+   * STATS_WINDOW_DAYS Denver days, oldest first (dates only: never mood, cravings or notes).
+   */
+  public class RecoveryData {
+    @AuraEnabled
+    public Boolean ok = false;
+    @AuraEnabled
+    public String error = SESSION_ERROR;
+    @AuraEnabled
+    public Integer daysSober;
+    @AuraEnabled
+    public Date sobrietyDate;
+    @AuraEnabled
+    public Integer daysToNextMilestone;
+    @AuraEnabled
+    public String nextMilestoneLabel;
+    @AuraEnabled
+    public List<MilestoneItem> milestones;
+    @AuraEnabled
+    public List<CheckInDay> checkInDays;
+  }
+
+  /** A published event (plain text; link only when it is https). key is a list key, not an Id. */
+  public class EventItem {
+    @AuraEnabled
+    public String key;
+    @AuraEnabled
+    public String title;
+    @AuraEnabled
+    public Datetime startAt;
+    @AuraEnabled
+    public Datetime endAt;
+    @AuraEnabled
+    public String location;
+    @AuraEnabled
+    public String category;
+    @AuraEnabled
+    public String description;
+    @AuraEnabled
+    public String link;
+  }
+
+  public class EventsData {
+    @AuraEnabled
+    public Boolean ok = false;
+    @AuraEnabled
+    public String error = SESSION_ERROR;
+    @AuraEnabled
+    public List<EventItem> events;
+  }
+
+  /** A published resource. url only when https; phone as entered (the screen builds tel:). */
+  public class ResourceItem {
+    @AuraEnabled
+    public String key;
+    @AuraEnabled
+    public String title;
+    @AuraEnabled
+    public String description;
+    @AuraEnabled
+    public String category;
+    @AuraEnabled
+    public String url;
+    @AuraEnabled
+    public String phone;
+  }
+
+  public class ResourcesData {
+    @AuraEnabled
+    public Boolean ok = false;
+    @AuraEnabled
+    public String error = SESSION_ERROR;
+    @AuraEnabled
+    public List<ResourceItem> resources;
+  }
+
+  /** Support page: the alumnus's own coordinator (name; work phone of an active coordinator). */
+  public class SupportData {
+    @AuraEnabled
+    public Boolean ok = false;
+    @AuraEnabled
+    public String error = SESSION_ERROR;
+    @AuraEnabled
+    public String coordinatorName;
+    @AuraEnabled
+    public String coordinatorPhone;
+    @AuraEnabled
+    public String businessHours;
+  }
+
+  /**
+   * requestCallback result. alreadyRequested is true (with ok true) when today's limit of open
+   * call-back requests is reached: nothing new was created, the earlier requests stand.
+   */
+  public class CallbackResult {
+    @AuraEnabled
+    public Boolean ok = false;
+    @AuraEnabled
+    public String error = SESSION_ERROR;
+    @AuraEnabled
+    public Boolean alreadyRequested = false;
   }
 
   public class Milestone {
@@ -601,6 +766,291 @@ public without sharing class AlumniAppController {
   }
 
   /**
+   * Recovery page for the signed-in alumnus only: days in recovery from their own record's
+   * sobriety date (App_Sobriety_Date__c, else the staff Sobriety_Date__c, exactly as on Home), the
+   * fixed milestones (30/60/90 days, 6 months, 1 year) and which of the last 30 America/Denver
+   * days have a check-in. Dates only: never mood, cravings, notes or follow-up answers.
+   */
+  @AuraEnabled
+  public static RecoveryData getRecovery(String sessionToken) {
+    Id alumniId;
+    Savepoint sp = Database.setSavepoint();
+    try {
+      alumniId = AlumniSessionService.validate(sessionToken);
+      faultPoint();
+      Alumni__c a = [
+        SELECT App_Sobriety_Date__c, Sobriety_Date__c
+        FROM Alumni__c
+        WHERE Id = :alumniId
+        WITH SYSTEM_MODE
+        LIMIT 1
+      ];
+      Date today = denverToday();
+      RecoveryData d = new RecoveryData();
+      d.milestones = new List<MilestoneItem>();
+      Recovery rec = recoveryFor(a, today);
+      if (rec != null) {
+        d.daysSober = rec.daysSober;
+        d.sobrietyDate = today.addDays(-rec.daysSober);
+        d.daysToNextMilestone = rec.daysToNextMilestone;
+        d.nextMilestoneLabel = rec.nextMilestoneLabel;
+        d.milestones = recoveryMilestones(rec.daysSober);
+      }
+      d.checkInDays = new List<CheckInDay>();
+      Set<Date> done = checkInDates(alumniId, today);
+      for (Integer i = STATS_WINDOW_DAYS - 1; i >= 0; i--) {
+        CheckInDay day = new CheckInDay();
+        day.day = today.addDays(-i);
+        day.checkedIn = done.contains(day.day);
+        d.checkInDays.add(day);
+      }
+      d.ok = true;
+      d.error = null;
+      return d;
+    } catch (AlumniAppException e) {
+      RecoveryData failed = new RecoveryData();
+      failed.error = errorFor(e);
+      return failed;
+    } catch (Exception e) {
+      unexpected(sp, 'getRecovery', e, alumniId);
+      return new RecoveryData();
+    }
+  }
+
+  /**
+   * Published events that start today (America/Denver) or later, soonest first, at most
+   * EVENTS_LIMIT. Plain text only; the description is capped at 2,000 characters and the link is
+   * returned only when it starts with https://. No record Ids leave the server.
+   */
+  @AuraEnabled
+  public static EventsData getEvents(String sessionToken) {
+    Id alumniId;
+    Savepoint sp = Database.setSavepoint();
+    try {
+      alumniId = AlumniSessionService.validate(sessionToken);
+      faultPoint();
+      Datetime startFrom = denverStartOfDay(denverToday());
+      EventsData d = new EventsData();
+      d.events = new List<EventItem>();
+      for (Alumni_Event__c e : [
+        SELECT
+          Title__c,
+          Start__c,
+          End__c,
+          Location__c,
+          Category__c,
+          Description__c,
+          Link__c
+        FROM Alumni_Event__c
+        WHERE Published__c = TRUE AND Start__c >= :startFrom
+        WITH SYSTEM_MODE
+        ORDER BY Start__c ASC, Title__c ASC
+        LIMIT :EVENTS_LIMIT
+      ]) {
+        EventItem item = new EventItem();
+        item.key = 'event-' + d.events.size();
+        item.title = e.Title__c;
+        item.startAt = e.Start__c;
+        item.endAt = e.End__c;
+        item.location = blankToNull(e.Location__c);
+        item.category = blankToNull(e.Category__c);
+        item.description = String.isBlank(e.Description__c)
+          ? null
+          : e.Description__c.left(EVENT_DESCRIPTION_MAX);
+        item.link = httpsOnly(e.Link__c);
+        d.events.add(item);
+      }
+      d.ok = true;
+      d.error = null;
+      return d;
+    } catch (AlumniAppException e) {
+      EventsData failed = new EventsData();
+      failed.error = errorFor(e);
+      return failed;
+    } catch (Exception e) {
+      unexpected(sp, 'getEvents', e, alumniId);
+      return new EventsData();
+    }
+  }
+
+  /**
+   * Published resources, at most RESOURCES_LIMIT, grouped in the fixed category order (Urgent
+   * help first; blank or unknown categories count as Other), then Sort_Order__c (blank last),
+   * then title. url only when it starts with https://. No record Ids leave the server.
+   */
+  @AuraEnabled
+  public static ResourcesData getResources(String sessionToken) {
+    Id alumniId;
+    Savepoint sp = Database.setSavepoint();
+    try {
+      alumniId = AlumniSessionService.validate(sessionToken);
+      faultPoint();
+      Map<String, List<ResourceItem>> byCategory = new Map<String, List<ResourceItem>>();
+      for (String c : RESOURCE_CATEGORIES) {
+        byCategory.put(c, new List<ResourceItem>());
+      }
+      for (Alumni_Resource__c res : [
+        SELECT Title__c, Description__c, Category__c, Url__c, Phone__c
+        FROM Alumni_Resource__c
+        WHERE Published__c = TRUE
+        WITH SYSTEM_MODE
+        ORDER BY Sort_Order__c ASC NULLS LAST, Title__c ASC
+        LIMIT :RESOURCES_LIMIT
+      ]) {
+        ResourceItem item = new ResourceItem();
+        item.title = res.Title__c;
+        item.description = blankToNull(res.Description__c);
+        item.category = byCategory.containsKey(res.Category__c)
+          ? res.Category__c
+          : 'Other';
+        item.url = httpsOnly(res.Url__c);
+        item.phone = blankToNull(res.Phone__c);
+        byCategory.get(item.category).add(item);
+      }
+      ResourcesData d = new ResourcesData();
+      d.resources = new List<ResourceItem>();
+      for (String c : RESOURCE_CATEGORIES) {
+        for (ResourceItem item : byCategory.get(c)) {
+          item.key = 'resource-' + d.resources.size();
+          d.resources.add(item);
+        }
+      }
+      d.ok = true;
+      d.error = null;
+      return d;
+    } catch (AlumniAppException e) {
+      ResourcesData failed = new ResourcesData();
+      failed.error = errorFor(e);
+      return failed;
+    } catch (Exception e) {
+      unexpected(sp, 'getResources', e, alumniId);
+      return new ResourcesData();
+    }
+  }
+
+  /**
+   * Support page: the alumnus's own coordinator name (as on Home) and, when the coordinator is an
+   * active user with a work phone, that phone. Staff contact details only; nothing about the
+   * alumnus is returned.
+   */
+  @AuraEnabled
+  public static SupportData getSupport(String sessionToken) {
+    Id alumniId;
+    Savepoint sp = Database.setSavepoint();
+    try {
+      alumniId = AlumniSessionService.validate(sessionToken);
+      faultPoint();
+      Alumni__c a = [
+        SELECT
+          Alumni_Coordinator__r.Name,
+          Alumni_Coordinator__r.Phone,
+          Alumni_Coordinator__r.IsActive
+        FROM Alumni__c
+        WHERE Id = :alumniId
+        WITH SYSTEM_MODE
+        LIMIT 1
+      ];
+      SupportData d = new SupportData();
+      d.businessHours = BUSINESS_HOURS;
+      User coordinator = a.Alumni_Coordinator__r;
+      if (coordinator != null) {
+        d.coordinatorName = coordinator.Name;
+        if (coordinator.IsActive == true) {
+          d.coordinatorPhone = blankToNull(coordinator.Phone);
+        }
+      }
+      d.ok = true;
+      d.error = null;
+      return d;
+    } catch (AlumniAppException e) {
+      SupportData failed = new SupportData();
+      failed.error = errorFor(e);
+      return failed;
+    } catch (Exception e) {
+      unexpected(sp, 'getSupport', e, alumniId);
+      return new SupportData();
+    }
+  }
+
+  /**
+   * Asks for a call back. who: Coordinator | Alumni team | Admissions; bestTime: Morning |
+   * Afternoon | Evening (anything else is refused: UNAVAILABLE). note is optional alumnus-written
+   * plain text, cut at 500 characters; it goes ONLY into the Task description, never into the
+   * subject, audit rows or logs. Creates one Normal-priority Task, subject CALLBACK_SUBJECT, due
+   * today (Denver), routed exactly like the check-in alerts (active coordinator, then active
+   * record owner, then Alumni_App_Setting__mdt.Default.Alert_Owner_Id__c; nobody: the record is
+   * flagged App_Alert_Unrouted__c). Admissions and Alumni team requests go through the same
+   * chain; the description says who was asked for. At most CALLBACK_DAILY_MAX open call-back
+   * Tasks per alumnus per Denver day: past that nothing is created and the result is ok with
+   * alreadyRequested = true.
+   */
+  @AuraEnabled
+  public static CallbackResult requestCallback(
+    String sessionToken,
+    String who,
+    String bestTime,
+    String note
+  ) {
+    CallbackResult r = new CallbackResult();
+    Id alumniId;
+    Savepoint sp = Database.setSavepoint();
+    try {
+      alumniId = AlumniSessionService.validate(sessionToken);
+      String w = canonical(who, CALLBACK_WHO_VALUES);
+      String t = canonical(bestTime, CALLBACK_TIME_VALUES);
+      if (w == null || t == null) {
+        reject(alumniId, 'CALLBACK_REJECTED', 'reason=invalidChoice');
+      }
+      // Lock the alumnus row so two quick submits serialise on the daily count.
+      Alumni__c a = [
+        SELECT Id, OwnerId, Alumni_Coordinator__c
+        FROM Alumni__c
+        WHERE Id = :alumniId
+        WITH SYSTEM_MODE
+        LIMIT 1
+        FOR UPDATE
+      ];
+      Date today = denverToday();
+      String cleanNote = String.isBlank(note)
+        ? null
+        : note.left(CALLBACK_NOTE_MAX);
+      String description =
+        'Call back requested from: ' +
+        w +
+        '\nBest time: ' +
+        t +
+        (cleanNote == null ? '' : '\nNote from the alumnus: ' + cleanNote);
+      String alert = raiseAlert(
+        a,
+        today,
+        CALLBACK_SUBJECT,
+        'Normal',
+        description,
+        CALLBACK_DAILY_MAX
+      );
+      faultPoint();
+      String choice = 'who=' + w + '; bestTime=' + t;
+      if (alert == 'alreadyOpen') {
+        AlumniAuditService.log(alumniId, 'CALLBACK_LIMITED', choice);
+        r.alreadyRequested = true;
+      } else {
+        AlumniAuditService.log(
+          alumniId,
+          'CALLBACK_REQUESTED',
+          choice + '; noteGiven=' + (cleanNote != null) + '; alert=' + alert
+        );
+      }
+      r.ok = true;
+      r.error = null;
+    } catch (AlumniAppException e) {
+      r.error = errorFor(e);
+    } catch (Exception e) {
+      unexpected(sp, 'requestCallback', e, alumniId);
+    }
+    return r;
+  }
+
+  /**
    * The more severe of two picklist values; severity follows list order (later = more severe:
    * Great < Good < Okay < Struggling < Need support; None < Mild < Moderate < High).
    */
@@ -655,6 +1105,21 @@ public without sharing class AlumniAppController {
     String subject,
     String priority
   ) {
+    return raiseAlert(a, today, subject, priority, null, 1);
+  }
+
+  /**
+   * As above with a Task description (may be null) and the number of open Tasks with this
+   * subject due today that may exist before a new one is refused ('alreadyOpen').
+   */
+  private static String raiseAlert(
+    Alumni__c a,
+    Date today,
+    String subject,
+    String priority,
+    String description,
+    Integer maxOpen
+  ) {
     Integer open = [
       SELECT COUNT()
       FROM Task
@@ -665,7 +1130,7 @@ public without sharing class AlumniAppController {
         AND IsClosed = FALSE
       WITH SYSTEM_MODE
     ];
-    if (open > 0) {
+    if (open >= maxOpen) {
       return 'alreadyOpen';
     }
     Id configured = configuredAlertOwner();
@@ -688,6 +1153,7 @@ public without sharing class AlumniAppController {
       Savepoint sp = Database.setSavepoint();
       try {
         Task t = buildTask(a.Id, ownerId, subject, priority, today);
+        t.Description = description;
         if (forcedTaskFailures > 0) {
           forcedTaskFailures--;
           throw new InjectedFaultException('injected');
@@ -714,7 +1180,7 @@ public without sharing class AlumniAppController {
     return 'failed';
   }
 
-  /** Neutral Task (no description) that asks Salesforce to send the assignment email. */
+  /** Neutral Task (description set by the caller, if any) that asks Salesforce to send the assignment email. */
   private static Task buildTask(
     Id alumniId,
     Id ownerId,
@@ -836,21 +1302,7 @@ public without sharing class AlumniAppController {
       if (forceStatsFailure && Test.isRunningTest()) {
         throw new InjectedFaultException('injected');
       }
-      Date windowStart = today.addDays(1 - STATS_WINDOW_DAYS);
-      Set<Date> days = new Set<Date>();
-      for (Alumni_Check_In__c c : [
-        SELECT Check_In_Date__c
-        FROM Alumni_Check_In__c
-        WHERE
-          Alumni__c = :alumniId
-          AND Check_In_Date__c >= :windowStart
-          AND Check_In_Date__c <= :today
-        WITH SYSTEM_MODE
-        ORDER BY Check_In_Date__c DESC
-        LIMIT 31
-      ]) {
-        days.add(c.Check_In_Date__c);
-      }
+      Set<Date> days = checkInDates(alumniId, today);
       CheckInStats s = new CheckInStats();
       s.completedLast30 = days.size();
       Date d = days.contains(today) ? today : today.addDays(-1);
@@ -866,6 +1318,77 @@ public without sharing class AlumniAppController {
       );
       return null;
     }
+  }
+
+  /**
+   * America/Denver dates with a check-in among the last STATS_WINDOW_DAYS days ending today, for
+   * the token-resolved alumnus only. Reads Check_In_Date__c only.
+   */
+  private static Set<Date> checkInDates(Id alumniId, Date today) {
+    Date windowStart = today.addDays(1 - STATS_WINDOW_DAYS);
+    Set<Date> days = new Set<Date>();
+    for (Alumni_Check_In__c c : [
+      SELECT Check_In_Date__c
+      FROM Alumni_Check_In__c
+      WHERE
+        Alumni__c = :alumniId
+        AND Check_In_Date__c >= :windowStart
+        AND Check_In_Date__c <= :today
+      WITH SYSTEM_MODE
+      ORDER BY Check_In_Date__c DESC
+      LIMIT 31
+    ]) {
+      days.add(c.Check_In_Date__c);
+    }
+    return days;
+  }
+
+  /** The Recovery page milestones for a day count (labels like the Home ones: "90 days", "6 months"). */
+  @TestVisible
+  private static List<MilestoneItem> recoveryMilestones(Integer days) {
+    List<MilestoneItem> items = new List<MilestoneItem>();
+    for (Integer m : RECOVERY_PAGE_MILESTONES) {
+      MilestoneItem item = new MilestoneItem();
+      item.days = m;
+      item.label = milestoneLabel(m).replace('-day', ' days');
+      item.reached = days >= m;
+      item.daysAway = Math.max(0, m - days);
+      items.add(item);
+    }
+    return items;
+  }
+
+  /** The value trimmed when it is an https:// link with no spaces or quotes; otherwise null. */
+  @TestVisible
+  private static String httpsOnly(String url) {
+    if (String.isBlank(url)) {
+      return null;
+    }
+    String u = url.trim();
+    if (
+      !u.startsWithIgnoreCase('https://') ||
+      u.length() <= 8 ||
+      u.containsAny(' \t\r\n"\'<>\\')
+    ) {
+      return null;
+    }
+    return u;
+  }
+
+  private static String blankToNull(String value) {
+    return String.isBlank(value) ? null : value;
+  }
+
+  /** The instant America/Denver midnight starts the given calendar date (DST-safe). */
+  @TestVisible
+  private static Datetime denverStartOfDay(Date d) {
+    Datetime gmtMidnight = Datetime.newInstanceGmt(
+      d,
+      Time.newInstance(0, 0, 0, 0)
+    );
+    TimeZone tz = TimeZone.getTimeZone(TIME_ZONE);
+    Datetime guess = gmtMidnight.addSeconds(-tz.getOffset(gmtMidnight) / 1000);
+    return gmtMidnight.addSeconds(-tz.getOffset(guess) / 1000);
   }
 
   private static void faultPoint() {

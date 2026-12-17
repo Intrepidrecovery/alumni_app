@@ -5,6 +5,8 @@
  * site (Site.Name = 'Intrepid_Connect1'), so the org must contain that site.
  * The guest profile may run AlumniAppController and nothing else: no object
  * access, no field access, no other Apex class, no login/registration pages.
+ * AlumniAppController exposes exactly eleven @AuraEnabled methods (GUEST_METHODS);
+ * events, resources and check-ins are read only through it, never directly.
  */
 @IsTest
 private class GuestAccessTest {
@@ -15,7 +17,23 @@ private class GuestAccessTest {
     'Alumni_Check_In__c',
     'Alumni_Invite__c',
     'Alumni_App_Session__c',
-    'App_Audit_Event__c'
+    'App_Audit_Event__c',
+    'Alumni_Event__c',
+    'Alumni_Resource__c'
+  };
+  /** The whole guest-callable surface. Adding a method means updating this list on purpose. */
+  private static final Set<String> GUEST_METHODS = new Set<String>{
+    'redeemLink',
+    'confirmIdentity',
+    'completeFirstRun',
+    'updateSobrietyDate',
+    'getHome',
+    'submitCheckIn',
+    'getRecovery',
+    'getEvents',
+    'getResources',
+    'getSupport',
+    'requestCallback'
   };
   // Visualforce error pages the companion VF site needs; nothing else.
   private static final Set<String> ALLOWED_PAGES = new Set<String>{
@@ -149,6 +167,17 @@ private class GuestAccessTest {
         .ok
     );
     Id checkInId = [SELECT Id FROM Alumni_Check_In__c LIMIT 1].Id;
+    Alumni_Event__c ev = new Alumni_Event__c(
+      Title__c = 'Guesttest event',
+      Start__c = System.now().addDays(1),
+      Published__c = true
+    );
+    insert ev;
+    Id eventId = ev.Id;
+    insert new Alumni_Resource__c(
+      Title__c = 'Guesttest resource',
+      Published__c = true
+    );
 
     Map<String, Boolean> denied = new Map<String, Boolean>();
     Map<String, Boolean> readable = new Map<String, Boolean>();
@@ -175,6 +204,21 @@ private class GuestAccessTest {
       denied.put(
         'App_Audit_Event__c',
         queryDenied('SELECT Id FROM App_Audit_Event__c', null)
+      );
+      denied.put(
+        'Alumni_Event__c',
+        queryDenied('SELECT Id, Title__c FROM Alumni_Event__c', null)
+      );
+      denied.put(
+        'Alumni_Event__c by id',
+        queryDenied(
+          'SELECT Id FROM Alumni_Event__c WHERE Id = :recordId',
+          eventId
+        )
+      );
+      denied.put(
+        'Alumni_Resource__c',
+        queryDenied('SELECT Id, Title__c FROM Alumni_Resource__c', null)
       );
       for (String objectName : APP_OBJECTS) {
         readable.put(
@@ -267,6 +311,72 @@ private class GuestAccessTest {
       new Set<String>{ GUEST_CLASS },
       classNames,
       'guest Apex class access must be exactly AlumniAppController'
+    );
+  }
+
+  /** Names of @AuraEnabled methods declared in Apex source (comments removed first). */
+  @TestVisible
+  private static Set<String> auraEnabledMethods(String source) {
+    String code = '';
+    Integer pos = 0;
+    while (pos < source.length()) {
+      Integer open = source.indexOf('/*', pos);
+      if (open < 0) {
+        code += source.substring(pos);
+        break;
+      }
+      code += source.substring(pos, open);
+      Integer close = source.indexOf('*/', open + 2);
+      pos = close < 0 ? source.length() : close + 2;
+    }
+    List<String> lines = new List<String>();
+    for (String line : code.split('\n')) {
+      Integer slash = line.indexOf('//');
+      lines.add(slash >= 0 && !line.contains('://') ? line.left(slash) : line);
+    }
+    code = String.join(lines, '\n');
+    Set<String> names = new Set<String>();
+    Matcher m = Pattern.compile(
+        '(?i)@AuraEnabled(?:\\([^)]*\\))?\\s+([^;={}()]*)\\('
+      )
+      .matcher(code);
+    while (m.find()) {
+      List<String> words = m.group(1).trim().split('\\s+');
+      names.add(words[words.size() - 1]);
+    }
+    return names;
+  }
+
+  @IsTest
+  static void auraEnabledMethodParser_findsMethodsNotFields() {
+    String sample =
+      '/* @AuraEnabled public static X notReal(String a) */\n' +
+      'public class Foo {\n' +
+      '  public class R { @AuraEnabled\n public Boolean ok = false; @AuraEnabled public List<String> xs; }\n' +
+      '  @AuraEnabled\n  public static R one(String a) { return null; }\n' +
+      '  @AuraEnabled(cacheable=true)\n  public static List<R> two() { return null; }\n' +
+      '  // @AuraEnabled public static R three()\n' +
+      '}';
+    Assert.areEqual(
+      new Set<String>{ 'one', 'two' },
+      auraEnabledMethods(sample)
+    );
+  }
+
+  @IsTest
+  static void alumniAppController_exposesExactlyTheElevenGuestMethods() {
+    ApexClass c = [
+      SELECT Body
+      FROM ApexClass
+      WHERE Name = :GUEST_CLASS AND NamespacePrefix = NULL
+      LIMIT 1
+    ];
+    Set<String> found = auraEnabledMethods(c.Body);
+    Assert.areEqual(11, GUEST_METHODS.size());
+    Assert.areEqual(
+      GUEST_METHODS,
+      found,
+      'AlumniAppController @AuraEnabled methods changed: ' + found
     );
   }
 

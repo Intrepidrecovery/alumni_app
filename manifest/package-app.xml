@@ -19,6 +19,7 @@
         <members>AlumniAppControllerTest</members>
         <members>AlumniAppEndToEndTest</members>
         <members>AlumniAppException</members>
+        <members>AlumniAppPagesTest</members>
         <members>AlumniAppStatusRefreshTest</members>
         <members>AlumniAuditService</members>
         <members>AlumniAuditServiceTest</members>
@@ -51,6 +52,21 @@
         <members>Alumni_Daily_Reading__mdt.Active__c</members>
         <members>Alumni_Daily_Reading__mdt.Body__c</members>
         <members>Alumni_Daily_Reading__mdt.Title__c</members>
+        <members>Alumni_Event__c.Category__c</members>
+        <members>Alumni_Event__c.Description__c</members>
+        <members>Alumni_Event__c.End__c</members>
+        <members>Alumni_Event__c.Link__c</members>
+        <members>Alumni_Event__c.Location__c</members>
+        <members>Alumni_Event__c.Published__c</members>
+        <members>Alumni_Event__c.Start__c</members>
+        <members>Alumni_Event__c.Title__c</members>
+        <members>Alumni_Resource__c.Category__c</members>
+        <members>Alumni_Resource__c.Description__c</members>
+        <members>Alumni_Resource__c.Phone__c</members>
+        <members>Alumni_Resource__c.Published__c</members>
+        <members>Alumni_Resource__c.Sort_Order__c</members>
+        <members>Alumni_Resource__c.Title__c</members>
+        <members>Alumni_Resource__c.Url__c</members>
         <members>Alumni_Check_In__c.Alumni_Day_Key__c</members>
         <members>Alumni_Check_In__c.Alumni__c</members>
         <members>Alumni_Check_In__c.Check_In_Date__c</members>
@@ -82,8 +98,21 @@
         <members>Alumni_App_Setting__mdt</members>
         <members>Alumni_Check_In__c</members>
         <members>Alumni_Daily_Reading__mdt</members>
+        <members>Alumni_Event__c</members>
         <members>Alumni_Invite__c</members>
+        <members>Alumni_Resource__c</members>
         <name>CustomObject</name>
+    </types>
+    <types>
+        <members>Alumni_Event__c</members>
+        <members>Alumni_Resource__c</members>
+        <name>CustomTab</name>
+    </types>
+    <!-- New layouts for the new staff-managed objects (the existing Alumni Layout stays out; see top). -->
+    <types>
+        <members>Alumni_Event__c-Alumni Event Layout</members>
+        <members>Alumni_Resource__c-Alumni Resource Layout</members>
+        <name>Layout</name>
     </types>
     <!--
       "Just for today" seed readings. Deploying a record re-sets its Title/Body/Active to the repo
@@ -188,6 +217,8 @@
         <name>LightningComponentBundle</name>
     </types>
     <types>
+        <members>Alumni_Event__c.Published_upcoming</members>
+        <members>Alumni_Resource__c.Published</members>
         <members>Alumni__c.Alumni_App_Alert_not_routed</members>
         <members>Alumni__c.Alumni_App_Invited_not_opened</members>
         <members>Alumni__c.Alumni_App_Lapsing</members>
