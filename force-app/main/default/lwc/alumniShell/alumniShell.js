@@ -14,15 +14,15 @@ const ICONS = {
 
 const TABS = [
   { key: "home", label: "Home", href: "/home", enabled: true },
-  { key: "recovery", label: "Recovery", href: "#", enabled: false },
+  { key: "recovery", label: "Recovery", href: "/recovery", enabled: true },
   { key: "checkin", label: "Check-in", href: "/check-in", enabled: true },
-  { key: "events", label: "Events", href: "#", enabled: false },
-  { key: "resources", label: "Resources", href: "#", enabled: false },
-  { key: "support", label: "Support", href: "#", enabled: false }
+  { key: "events", label: "Events", href: "/events", enabled: true },
+  { key: "resources", label: "Resources", href: "/resources", enabled: true },
+  { key: "support", label: "Support", href: "/support", enabled: true }
 ];
 
 export default class AlumniShell extends LightningElement {
-  /** Key of the active tab: home | checkin (others are disabled this release). */
+  /** Key of the active tab: home | recovery | checkin | events | resources | support. */
   @api active = "home";
   /** "app" shows the tabs; "auth" hides them for the sign-in and first-run screens. */
   @api variant = "app";

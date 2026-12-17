@@ -195,59 +195,6 @@
   outline: 2px solid var(--ir-navy);
   outline-offset: 2px;
 }
-.support {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 24px;
-  border-radius: var(--ir-radius-md);
-  background: var(--ir-navy-deep);
-  color: var(--ir-on-navy);
-  border-left: 6px solid var(--ir-gold);
-}
-.support__title {
-  margin: 0;
-  font-size: 22px;
-  line-height: 30px;
-  font-weight: 600;
-  color: var(--ir-on-navy);
-}
-.support__body,
-.support__notice {
-  margin: 0;
-  font-size: 16px;
-  line-height: 24px;
-  color: var(--ir-on-navy);
-}
-.support__notice {
-  padding-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.3);
-  font-size: 15px;
-}
-.support__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-.support__btn {
-  flex: 1 1 140px;
-  background: var(--ir-surface);
-  color: var(--ir-navy-deep);
-}
-.support__btn:hover {
-  background: var(--ir-navy-tint);
-}
-.support__link {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--ir-touch);
-  color: var(--ir-on-navy);
-  font-weight: 700;
-  text-decoration: underline;
-}
-.support a:focus-visible {
-  outline-color: var(--ir-gold-light);
-}
 .back {
   align-self: center;
 }

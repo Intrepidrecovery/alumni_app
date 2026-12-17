@@ -243,15 +243,31 @@ describe("c-alumni-home", () => {
     expect(navigate).toHaveBeenCalledWith("/welcome");
   });
 
-  it("only check-in is enabled in quick access", async () => {
+  it("every quick access tile links to its page", async () => {
     getHome.mockResolvedValue({ ...HOME });
     const el = build();
     await flush();
-    const tiles = el.shadowRoot.querySelectorAll('[data-id="tile"]');
-    expect(tiles).toHaveLength(5);
-    const enabled = Array.from(tiles).filter((t) => t.hasAttribute("href"));
-    expect(enabled).toHaveLength(1);
-    expect(enabled[0].textContent).toContain("Check-in");
+    const tiles = Array.from(
+      el.shadowRoot.querySelectorAll('[data-id="tile"]')
+    );
+    expect(tiles.map((t) => t.textContent.trim())).toEqual([
+      "My recovery",
+      "Check-in",
+      "Alumni events",
+      "Resources",
+      "My support"
+    ]);
+    expect(tiles.map((t) => t.getAttribute("href"))).toEqual([
+      "/connect/recovery",
+      "/connect/check-in",
+      "/connect/events",
+      "/connect/resources",
+      "/connect/support"
+    ]);
+    tiles.forEach((t) => {
+      expect(t.hasAttribute("aria-disabled")).toBe(false);
+      expect(t.textContent).not.toContain("Coming soon");
+    });
   });
 
   it("sign out clears the session", async () => {

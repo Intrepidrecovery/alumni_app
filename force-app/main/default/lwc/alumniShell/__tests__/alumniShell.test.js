@@ -37,23 +37,43 @@ describe("c-alumni-shell", () => {
     expect(current[0].textContent.trim()).toBe("Check-in");
   });
 
-  it("disabled tabs are not focusable", async () => {
+  it("every tab is an enabled link to its page", async () => {
     const el = build({ active: "home" });
     await Promise.resolve();
-    ["recovery", "events", "resources", "support"].forEach((key) => {
-      const t = el.shadowRoot.querySelector(
-        `nav[aria-label="Primary mobile"] [data-tab="${key}"]`
-      );
-      expect(t.getAttribute("aria-disabled")).toBe("true");
-      expect(t.getAttribute("tabindex")).toBe("-1");
-      expect(t.getAttribute("title")).toBe("Coming soon");
-      expect(t.hasAttribute("href")).toBe(false);
+    const expected = {
+      home: "/connect/home",
+      recovery: "/connect/recovery",
+      checkin: "/connect/check-in",
+      events: "/connect/events",
+      resources: "/connect/resources",
+      support: "/connect/support"
+    };
+    ["Primary", "Primary mobile"].forEach((nav) => {
+      Object.entries(expected).forEach(([key, href]) => {
+        const t = el.shadowRoot.querySelector(
+          `nav[aria-label="${nav}"] [data-tab="${key}"]`
+        );
+        expect(t.getAttribute("href")).toBe(href);
+        expect(t.hasAttribute("aria-disabled")).toBe(false);
+        expect(t.hasAttribute("tabindex")).toBe(false);
+        expect(t.className).not.toContain("tab--disabled");
+      });
     });
-    const home = el.shadowRoot.querySelector(
-      'nav[aria-label="Primary mobile"] [data-tab="home"]'
-    );
-    expect(home.getAttribute("href")).toBeTruthy();
   });
+
+  it.each(["recovery", "events", "resources", "support"])(
+    "marks the %s tab as the current page",
+    async (key) => {
+      const el = build({ active: key });
+      await Promise.resolve();
+      const current = el.shadowRoot.querySelectorAll(
+        'nav[aria-label="Primary mobile"] [aria-current="page"]'
+      );
+      expect(current).toHaveLength(1);
+      expect(current[0].dataset.tab).toBe(key);
+      expect(current[0].className).toContain("tab--active");
+    }
+  );
 
   it("alumniShell exposes a default slot", async () => {
     const el = createElement("c-alumni-shell", { is: AlumniShell });

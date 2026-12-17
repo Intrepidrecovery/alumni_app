@@ -142,3 +142,30 @@ export const LINK_EXPIRED_MESSAGE =
   "This link has expired or isn't valid. Please ask your coordinator for a new one.";
 export const TRY_AGAIN_MESSAGE =
   "Something went wrong on our side. Please try again in a moment.";
+
+/** Shown when a sobriety date in the future is chosen (Home and My recovery). */
+export const DATE_FUTURE_MESSAGE =
+  "Please choose a date that isn't in the future.";
+/** Shown when updateSobrietyDate fails for any reason but an expired session. */
+export const DATE_SAVE_FAILED_MESSAGE =
+  "We couldn't save that date. Please check it and try again.";
+
+/** Today's date in the browser's time zone as YYYY-MM-DD (the max of a date input). */
+export function todayIso() {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+/**
+ * Digits (and a leading +) of a phone number for a tel: or sms: link, or "" when there are none.
+ * Example: "(303) 555-0142" gives "3035550142".
+ */
+export function phoneDigits(phone) {
+  const raw = String(phone || "").trim();
+  const digits = raw.replace(/\D/g, "");
+  if (!digits) {
+    return "";
+  }
+  return (raw.startsWith("+") ? "+" : "") + digits;
+}

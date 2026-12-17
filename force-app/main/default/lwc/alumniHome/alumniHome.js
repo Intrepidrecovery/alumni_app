@@ -9,22 +9,19 @@ import {
   sitePath,
   isSessionInvalid,
   LINK_EXPIRED_MESSAGE,
-  TRY_AGAIN_MESSAGE
+  TRY_AGAIN_MESSAGE,
+  DATE_FUTURE_MESSAGE,
+  DATE_SAVE_FAILED_MESSAGE,
+  todayIso
 } from "c/alumniSession";
 
 const TILES = [
-  { key: "recovery", label: "My recovery", enabled: false },
+  { key: "recovery", label: "My recovery", enabled: true, path: "/recovery" },
   { key: "checkin", label: "Check-in", enabled: true, path: "/check-in" },
-  { key: "events", label: "Alumni events", enabled: false },
-  { key: "resources", label: "Resources", enabled: false },
-  { key: "support", label: "My support", enabled: false }
+  { key: "events", label: "Alumni events", enabled: true, path: "/events" },
+  { key: "resources", label: "Resources", enabled: true, path: "/resources" },
+  { key: "support", label: "My support", enabled: true, path: "/support" }
 ];
-
-function todayIso() {
-  const d = new Date();
-  const pad = (n) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
 
 /** "Thursday, December 17" for an ISO date (YYYY-MM-DD) read as a calendar date, else today. */
 function readingDateLabel(iso) {
@@ -215,7 +212,7 @@ export default class AlumniHome extends LightningElement {
       return;
     }
     if (this.dateValue > this.maxDate) {
-      this.dateError = "Please choose a date that isn't in the future.";
+      this.dateError = DATE_FUTURE_MESSAGE;
       return;
     }
     this.savingDate = true;
@@ -238,8 +235,7 @@ export default class AlumniHome extends LightningElement {
       return;
     }
     if (!result || result.ok !== true) {
-      this.dateError =
-        "We couldn't save that date. Please check it and try again.";
+      this.dateError = DATE_SAVE_FAILED_MESSAGE;
       return;
     }
     this.editingDate = false;
