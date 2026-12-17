@@ -1,0 +1,12 @@
+{
+  "type": "sfdc_cms__route",
+  "title": "Alumni Recovery",
+  "contentBody": {
+    "activeViewId": "Alumni_Recovery",
+    "configurationTags": [],
+    "pageAccess": "UseParent",
+    "routeType": "custom-recovery",
+    "urlPrefix": "recovery"
+  },
+  "urlName": "alumni-recovery"
+}

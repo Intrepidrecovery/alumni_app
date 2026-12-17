@@ -1,0 +1,12 @@
+{
+  "type": "sfdc_cms__route",
+  "title": "Alumni Resources",
+  "contentBody": {
+    "activeViewId": "Alumni_Resources",
+    "configurationTags": [],
+    "pageAccess": "UseParent",
+    "routeType": "custom-resources",
+    "urlPrefix": "resources"
+  },
+  "urlName": "alumni-resources"
+}

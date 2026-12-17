@@ -1,0 +1,12 @@
+{
+  "type": "sfdc_cms__route",
+  "title": "Alumni Events",
+  "contentBody": {
+    "activeViewId": "Alumni_Events",
+    "configurationTags": [],
+    "pageAccess": "UseParent",
+    "routeType": "custom-events",
+    "urlPrefix": "events"
+  },
+  "urlName": "alumni-events"
+}

@@ -1,0 +1,12 @@
+{
+  "type": "sfdc_cms__route",
+  "title": "Alumni Support",
+  "contentBody": {
+    "activeViewId": "Alumni_Support",
+    "configurationTags": [],
+    "pageAccess": "UseParent",
+    "routeType": "custom-support",
+    "urlPrefix": "support"
+  },
+  "urlName": "alumni-support"
+}

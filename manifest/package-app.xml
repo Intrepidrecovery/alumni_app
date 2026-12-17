@@ -206,13 +206,17 @@
     <types>
         <members>alumniCheckIn</members>
         <members>alumniCheckInRing</members>
+        <members>alumniEvents</members>
         <members>alumniFirstRun</members>
         <members>alumniHome</members>
         <members>alumniIdentity</members>
+        <members>alumniRecovery</members>
         <members>alumniRecoveryRing</members>
+        <members>alumniResources</members>
         <members>alumniSession</members>
         <members>alumniShell</members>
         <members>alumniStart</members>
+        <members>alumniSupport</members>
         <members>alumniTheme</members>
         <name>LightningComponentBundle</name>
     </types>
