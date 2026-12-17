@@ -8,24 +8,28 @@
 .brand {
   background: linear-gradient(135deg, var(--ir-navy-deep), var(--ir-navy));
   color: var(--ir-on-navy);
-  padding: 16px 16px 12px;
+  padding: 10px 16px 8px;
 }
 .brand__wordmark {
   margin: 0;
-  font-size: 20px;
-  line-height: 28px;
+  font-size: 17px;
+  line-height: 24px;
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--ir-on-navy);
 }
-.brand__sub {
-  margin-top: 2px;
+.brand__sub.ir-eyebrow {
+  margin-top: 0;
+  font-size: 11px;
+  line-height: 16px;
+  letter-spacing: 0.22em;
 }
+/* Bottom padding: the 57px tab bar (56px + 1px rule) plus 20px. */
 .content {
   display: block;
   max-width: 960px;
   margin: 0 auto;
-  padding: 16px 16px calc(88px + env(safe-area-inset-bottom));
+  padding: 12px 16px calc(77px + env(safe-area-inset-bottom));
 }
 .nav__list {
   display: flex;
@@ -46,7 +50,8 @@
   align-items: center;
   justify-content: center;
   gap: 2px;
-  min-height: 60px;
+  min-height: 56px;
+  box-sizing: border-box;
   padding: 6px 2px 4px;
   font-size: 11px;
   line-height: 14px;
@@ -57,8 +62,8 @@
   cursor: pointer;
 }
 .tab__icon {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   flex: none;
   fill: none;
   stroke: currentColor;

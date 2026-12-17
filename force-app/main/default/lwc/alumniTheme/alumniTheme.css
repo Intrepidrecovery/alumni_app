@@ -53,22 +53,23 @@
   --ir-radius-sm: 4px;
   --ir-radius-md: 8px;
   --ir-radius-lg: 16px;
-  --ir-shadow-card:
-    0 2px 8px rgba(25, 74, 109, 0.08), 0 12px 32px rgba(25, 74, 109, 0.08);
+  --ir-shadow-card: 0 1px 3px rgba(25, 74, 109, 0.1);
   --ir-font: "Poppins", system-ui, -apple-system, "Segoe UI", sans-serif;
   --ir-touch: 44px;
 
   font-family: var(--ir-font);
   font-weight: 400;
+  font-size: 15px;
+  line-height: 22px;
   color: var(--ir-ink);
 }
 
 .ir-eyebrow {
   margin: 0;
-  font-size: 13px;
-  line-height: 20px;
+  font-size: 12px;
+  line-height: 16px;
   font-weight: 600;
-  letter-spacing: 0.3em;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--ir-gold-dark);
 }
@@ -82,12 +83,13 @@
   justify-content: center;
   min-height: var(--ir-touch);
   min-width: var(--ir-touch);
-  padding: 10px 24px;
+  box-sizing: border-box;
+  padding: 8px 18px;
   border-radius: var(--ir-radius-md);
   border: 2px solid transparent;
   font-family: var(--ir-font);
-  font-size: 16px;
-  line-height: 24px;
+  font-size: 15px;
+  line-height: 22px;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
@@ -116,8 +118,8 @@
 .ir-card {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 24px;
+  gap: 6px;
+  padding: 16px;
   background: var(--ir-surface);
   border: 1px solid var(--ir-border);
   border-radius: var(--ir-radius-md);
@@ -127,15 +129,15 @@
 .ir-card__title {
   overflow-wrap: anywhere;
   margin: 0;
-  font-size: 24px;
-  line-height: 32px;
+  font-size: 20px;
+  line-height: 28px;
   font-weight: 600;
   color: var(--ir-navy);
 }
 .ir-card__body {
   margin: 0;
-  font-size: 16px;
-  line-height: 26px;
+  font-size: 15px;
+  line-height: 22px;
   color: var(--ir-ink-muted);
 }
 
@@ -146,7 +148,7 @@
 .ir-stats {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 8px;
 }
 .ir-stats--single {
   grid-template-columns: minmax(0, 1fr);
@@ -155,9 +157,9 @@
   height: 100%;
   box-sizing: border-box;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
-  padding: 14px 8px;
+  padding: 10px 8px;
   text-align: center;
 }
 .ir-stat .ir-eyebrow {
@@ -167,8 +169,8 @@
 }
 .ir-stat__ring {
   position: relative;
-  width: 96px;
-  height: 96px;
+  width: 84px;
+  height: 84px;
   max-width: 100%;
   flex: none;
 }
@@ -203,13 +205,13 @@
   justify-content: center;
 }
 .ir-stat__value {
-  font-size: 26px;
-  line-height: 28px;
+  font-size: 22px;
+  line-height: 24px;
   font-weight: 700;
   color: var(--ir-navy);
 }
 .ir-stat__unit {
-  font-size: 12px;
+  font-size: 11px;
   line-height: 16px;
   color: var(--ir-ink-muted);
 }
@@ -239,16 +241,6 @@
   }
 }
 
-@media (max-width: 400px) {
-  .ir-card {
-    padding: 16px;
-  }
-  .ir-card__title {
-    font-size: 22px;
-    line-height: 30px;
-  }
-}
-
 /*
  * Crisis support panel (988 / 911): navy, gold rule. Shared by the check-in confirmation, the
  * Support page and the Resources page so the crisis information always looks the same.
@@ -256,8 +248,8 @@
 .support {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 24px;
+  gap: 8px;
+  padding: 16px;
   border-radius: var(--ir-radius-md);
   background: var(--ir-navy-deep);
   color: var(--ir-on-navy);
@@ -265,27 +257,28 @@
 }
 .support__title {
   margin: 0;
-  font-size: 22px;
-  line-height: 30px;
+  font-size: 18px;
+  line-height: 26px;
   font-weight: 600;
   color: var(--ir-on-navy);
 }
 .support__body,
 .support__notice {
   margin: 0;
-  font-size: 16px;
-  line-height: 24px;
+  font-size: 15px;
+  line-height: 22px;
   color: var(--ir-on-navy);
 }
 .support__notice {
-  padding-top: 12px;
+  padding-top: 8px;
   border-top: 1px solid rgba(255, 255, 255, 0.3);
-  font-size: 15px;
+  font-size: 14px;
+  line-height: 20px;
 }
 .support__actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px;
 }
 .support__btn {
   flex: 1 1 140px;
@@ -310,25 +303,27 @@
 .ir-page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
   min-width: 0;
 }
 .ir-page-title {
-  margin: 8px 0 0;
-  font-size: 28px;
-  line-height: 36px;
+  margin: 4px 0 0;
+  font-size: 24px;
+  line-height: 32px;
   font-weight: 600;
   color: var(--ir-navy);
   overflow-wrap: anywhere;
 }
 .ir-page-sub {
-  margin: 4px 0 0;
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 20px;
   color: var(--ir-ink-muted);
 }
 .ir-section-title {
-  margin: 8px 0 0;
-  font-size: 18px;
-  line-height: 26px;
+  margin: 4px 0 0;
+  font-size: 16px;
+  line-height: 24px;
   font-weight: 600;
   color: var(--ir-navy);
 }
@@ -342,6 +337,192 @@
   line-height: 20px;
   color: var(--ir-ink-muted);
 }
+/*
+ * Compact list rows (Resources, Events, Support, Recovery, Home). A white list with 1px rules
+ * between 56px rows; the whole row is the tap target. Group headings sit above a list.
+ */
+.ir-group {
+  margin: 4px 0 -4px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ir-ink-muted);
+}
+.ir-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  background: var(--ir-surface);
+  border: 1px solid var(--ir-border);
+  border-radius: var(--ir-radius-md);
+  overflow: hidden;
+  min-width: 0;
+}
+.ir-list > li + li {
+  border-top: 1px solid var(--ir-border);
+}
+.ir-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  box-sizing: border-box;
+  padding: 8px 12px;
+  margin: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  color: var(--ir-ink);
+}
+a.ir-row,
+button.ir-row {
+  cursor: pointer;
+}
+a.ir-row:hover,
+button.ir-row:hover {
+  background: var(--ir-navy-tint);
+}
+a.ir-row:focus-visible,
+button.ir-row:focus-visible {
+  outline-offset: -3px;
+}
+.ir-row__main {
+  flex: 1;
+  min-width: 0;
+}
+.ir-row__title {
+  display: block;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 500;
+  color: var(--ir-navy);
+  overflow-wrap: anywhere;
+}
+.ir-row__desc {
+  display: block;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ir-ink-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ir-row__chevron {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--ir-border-strong);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.ir-row__icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--ir-navy-tint);
+  color: var(--ir-navy);
+}
+.ir-row__icon svg,
+.ir-icon-btn svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* A small outline button at the end of a row (Contact, Call, Text, Change). */
+.ir-icon-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: var(--ir-touch);
+  min-height: var(--ir-touch);
+  box-sizing: border-box;
+  padding: 0 12px;
+  border: 1px solid var(--ir-navy);
+  border-radius: var(--ir-radius-md);
+  background: var(--ir-surface);
+  color: var(--ir-navy);
+  font-family: var(--ir-font);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ir-icon-btn:hover {
+  background: var(--ir-navy-tint);
+}
+
+/* Slim "Need help now?" 988 banner: first on Resources and Support. */
+.ir-help {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: var(--ir-radius-md);
+  border-left: 6px solid var(--ir-gold);
+  background: var(--ir-navy-deep);
+  color: var(--ir-on-navy);
+}
+.ir-help__text {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+.ir-help__title {
+  display: block;
+  margin: 0;
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--ir-on-navy);
+}
+.ir-help__body {
+  display: block;
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ir-on-navy);
+}
+/* Crisis links are 44px tall even inside a sentence. */
+.ir-help__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ir-touch);
+  color: var(--ir-on-navy);
+  font-weight: 700;
+  text-decoration: underline;
+}
+.ir-help .ir-btn {
+  flex: none;
+  padding: 6px 16px;
+  background: var(--ir-surface);
+  color: var(--ir-navy-deep);
+}
+.ir-help .ir-btn:hover {
+  background: var(--ir-navy-tint);
+}
+.ir-help a:focus-visible {
+  outline-color: var(--ir-gold-light);
+}
+
 /* Visually hidden, still read by screen readers. */
 .ir-sr-only {
   position: absolute;
