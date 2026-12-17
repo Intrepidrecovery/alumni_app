@@ -18,8 +18,12 @@
 .res__call {
   margin-right: 12px;
 }
-/* Small phones: Call becomes a 44px icon square; "Call" is still read out. */
+/* Small phones: Call becomes a 44px icon square ("Call" is still read out) and a row with a
+   Call button drops its chevron, so the title and description keep room to wrap. */
 @media (max-width: 360px) {
+  .res > .ir-row:not(:only-child) .ir-row__chevron {
+    display: none;
+  }
   .res__call {
     padding: 0;
   }
