@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description
+  >"Just for today" readings shown on the Intrepid Connect Home screen. One active reading is chosen per America/Denver day, in DeveloperName order, wrapping after the last. Edit in Setup &gt; Custom Metadata Types. Keep Body within 255 characters (the app reads at most 255).</description>
+    <label>Alumni Daily Reading</label>
+    <pluralLabel>Alumni Daily Readings</pluralLabel>
+    <visibility>Public</visibility>
+</CustomObject>

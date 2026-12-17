@@ -122,6 +122,17 @@ public without sharing class AlumniAppController {
     /** Null when the stats could not be read; Home still loads. */
     @AuraEnabled
     public CheckInStats stats;
+    /**
+     * Today's "Just for today" reading (Alumni_Daily_Reading__mdt, see dailyReading). All three
+     * are null when there is no active reading or it could not be read; the card is then left out.
+     */
+    @AuraEnabled
+    public String readingTitle;
+    @AuraEnabled
+    public String readingBody;
+    /** The America/Denver date the reading is for; the screen formats it. */
+    @AuraEnabled
+    public Date readingDate;
   }
 
   /**
@@ -158,6 +169,13 @@ public without sharing class AlumniAppController {
     /** Set only on ok:true; null when the stats could not be read (the check-in still counts). */
     @AuraEnabled
     public CheckInStats stats;
+    /** Set only on ok:true and only when the alumnus has a sobriety date (same values as Home). */
+    @AuraEnabled
+    public Integer daysSober;
+    @AuraEnabled
+    public Integer daysToNextMilestone;
+    @AuraEnabled
+    public String nextMilestoneLabel;
   }
 
   public class Milestone {
@@ -168,6 +186,21 @@ public without sharing class AlumniAppController {
       this.label = label;
     }
   }
+
+  /** Days in recovery and the next milestone; built by recoveryFor, shared by Home and check-in. */
+  @TestVisible
+  private class Recovery {
+    public Integer daysSober;
+    public Integer daysToNextMilestone;
+    public String nextMilestoneLabel;
+  }
+
+  /** Base date for the daily reading rotation (index = days since this date, America/Denver). */
+  @TestVisible
+  private static final Date READING_EPOCH = Date.newInstance(2020, 1, 1);
+  /** Test-only replacement for the deployed readings (never set outside tests). */
+  @TestVisible
+  private static List<Alumni_Daily_Reading__mdt> readingsForTest;
 
   // ---------- guest-callable surface ----------
 
@@ -375,14 +408,11 @@ public without sharing class AlumniAppController {
         ? null
         : a.Alumni_Coordinator__r.Name;
       h.needsFirstRun = a.App_Consent_Date__c == null;
-      Date start = a.App_Sobriety_Date__c != null
-        ? a.App_Sobriety_Date__c
-        : a.Sobriety_Date__c;
-      if (start != null && start <= today) {
-        h.daysSober = start.daysBetween(today);
-        Milestone m = nextMilestone(h.daysSober);
-        h.daysToNextMilestone = m.daysTo;
-        h.nextMilestoneLabel = m.label;
+      Recovery rec = recoveryFor(a, today);
+      if (rec != null) {
+        h.daysSober = rec.daysSober;
+        h.daysToNextMilestone = rec.daysToNextMilestone;
+        h.nextMilestoneLabel = rec.nextMilestoneLabel;
       }
       String key = dayKey(alumniId, today);
       h.checkedInToday =
@@ -393,6 +423,12 @@ public without sharing class AlumniAppController {
           WITH SYSTEM_MODE
         ] > 0;
       h.stats = checkInStats(alumniId, today);
+      Alumni_Daily_Reading__mdt reading = safeDailyReading(today);
+      if (reading != null) {
+        h.readingTitle = reading.Title__c;
+        h.readingBody = reading.Body__c;
+        h.readingDate = today;
+      }
       return h;
     } catch (AlumniAppException e) {
       HomeData failed = new HomeData();
@@ -445,7 +481,9 @@ public without sharing class AlumniAppController {
           OwnerId,
           Alumni_Coordinator__c,
           First_App_Login__c,
-          App_Status__c
+          App_Status__c,
+          App_Sobriety_Date__c,
+          Sobriety_Date__c
         FROM Alumni__c
         WHERE Id = :alumniId
         WITH SYSTEM_MODE
@@ -528,6 +566,12 @@ public without sharing class AlumniAppController {
       r.error = null;
       // Read after the save, alert and audit: never part of the safety path.
       r.stats = checkInStats(alumniId, today);
+      Recovery recovery = recoveryFor(a, today);
+      if (recovery != null) {
+        r.daysSober = recovery.daysSober;
+        r.daysToNextMilestone = recovery.daysToNextMilestone;
+        r.nextMilestoneLabel = recovery.nextMilestoneLabel;
+      }
       return r;
     } catch (AlumniAppException e) {
       r.error = errorFor(e);
@@ -830,6 +874,77 @@ public without sharing class AlumniAppController {
     }
   }
 
+  /**
+   * Days in recovery from App_Sobriety_Date__c (alumnus-entered), else Sobriety_Date__c (staff),
+   * up to the given America/Denver date. Null when neither is set or the date is in the future.
+   */
+  @TestVisible
+  private static Recovery recoveryFor(Alumni__c a, Date today) {
+    Date start = a.App_Sobriety_Date__c != null
+      ? a.App_Sobriety_Date__c
+      : a.Sobriety_Date__c;
+    if (start == null || start > today) {
+      return null;
+    }
+    Recovery r = new Recovery();
+    r.daysSober = start.daysBetween(today);
+    Milestone m = nextMilestone(r.daysSober);
+    r.daysToNextMilestone = m.daysTo;
+    r.nextMilestoneLabel = m.label;
+    return r;
+  }
+
+  /**
+   * "Just for today" reading for an America/Denver date: the active Alumni_Daily_Reading__mdt
+   * records ordered by DeveloperName, index = days since READING_EPOCH mod the active count. It
+   * changes at midnight Denver time with no scheduled job, is the same for everyone all day, and
+   * wraps after the last reading. Null when no reading is active. getAll() reads cached metadata
+   * (no SOQL); it returns at most the first 255 characters of Body__c, so bodies stay within 255.
+   */
+  @TestVisible
+  private static Alumni_Daily_Reading__mdt dailyReading(Date denverDate) {
+    List<Alumni_Daily_Reading__mdt> source = readingsForTest != null &&
+      Test.isRunningTest()
+      ? readingsForTest
+      : Alumni_Daily_Reading__mdt.getAll().values();
+    Map<String, Alumni_Daily_Reading__mdt> active = new Map<String, Alumni_Daily_Reading__mdt>();
+    for (Alumni_Daily_Reading__mdt r : source) {
+      if (
+        r.Active__c == true &&
+        String.isNotBlank(r.Title__c) &&
+        String.isNotBlank(r.Body__c)
+      ) {
+        active.put(r.DeveloperName, r);
+      }
+    }
+    if (active.isEmpty() || denverDate == null) {
+      return null;
+    }
+    List<String> names = new List<String>(active.keySet());
+    names.sort();
+    Integer index = Math.mod(
+      READING_EPOCH.daysBetween(denverDate),
+      names.size()
+    );
+    if (index < 0) {
+      index += names.size();
+    }
+    return active.get(names[index]);
+  }
+
+  /** dailyReading that never throws: Home loads without the card if the readings can't be read. */
+  private static Alumni_Daily_Reading__mdt safeDailyReading(Date denverDate) {
+    try {
+      return dailyReading(denverDate);
+    } catch (Exception e) {
+      System.debug(
+        LoggingLevel.ERROR,
+        'AlumniAppController.dailyReading failed: ' + e.getTypeName()
+      );
+      return null;
+    }
+  }
+
   /** Next milestone strictly after the given day count: 30/60/90/180/270/365 days, then every 365. */
   @TestVisible
   private static Milestone nextMilestone(Integer days) {
@@ -870,7 +985,13 @@ public without sharing class AlumniAppController {
   }
 
   private static Date denverToday() {
-    return Date.valueOf(System.now().format('yyyy-MM-dd', TIME_ZONE));
+    return denverDate(System.now());
+  }
+
+  /** The America/Denver calendar date of an instant. */
+  @TestVisible
+  private static Date denverDate(Datetime instant) {
+    return Date.valueOf(instant.format('yyyy-MM-dd', TIME_ZONE));
   }
 
   /** The allowed value matching the input (trimmed, case-insensitive), or null. */

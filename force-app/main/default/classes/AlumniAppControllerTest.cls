@@ -1710,4 +1710,227 @@ private class AlumniAppControllerTest {
       'refused input carries no stats'
     );
   }
+
+  // ---------- Just for today reading ----------
+
+  private static Alumni_Daily_Reading__mdt reading(
+    String name,
+    Boolean active
+  ) {
+    return new Alumni_Daily_Reading__mdt(
+      DeveloperName = name,
+      Title__c = 'Title ' + name,
+      Body__c = 'Just for today, body ' + name + '.',
+      Active__c = active
+    );
+  }
+
+  /** Three active test readings in shuffled order (selection must sort by DeveloperName). */
+  private static void useThreeReadings() {
+    AlumniAppController.readingsForTest = new List<Alumni_Daily_Reading__mdt>{
+      reading('Reading_C', true),
+      reading('Reading_A', true),
+      reading('Reading_B', true)
+    };
+  }
+
+  @IsTest
+  static void dailyReading_isDeterministicAndRotatesByDenverDate() {
+    useThreeReadings();
+    Date epoch = Date.newInstance(2020, 1, 1);
+    // Index = days since 2020-01-01 mod 3, over DeveloperName order A, B, C.
+    Assert.areEqual(
+      'Reading_A',
+      AlumniAppController.dailyReading(epoch).DeveloperName
+    );
+    Assert.areEqual(
+      'Reading_B',
+      AlumniAppController.dailyReading(epoch.addDays(1)).DeveloperName
+    );
+    Assert.areEqual(
+      'Reading_C',
+      AlumniAppController.dailyReading(epoch.addDays(2)).DeveloperName
+    );
+    Assert.areEqual(
+      'Reading_A',
+      AlumniAppController.dailyReading(epoch.addDays(3)).DeveloperName,
+      'wraps after the last reading'
+    );
+    Date d = Date.newInstance(2026, 12, 17);
+    Integer expected = Math.mod(epoch.daysBetween(d), 3);
+    String first = AlumniAppController.dailyReading(d).DeveloperName;
+    Assert.areEqual(
+      new List<String>{ 'Reading_A', 'Reading_B', 'Reading_C' }[expected],
+      first
+    );
+    Assert.areEqual(
+      first,
+      AlumniAppController.dailyReading(d).DeveloperName,
+      'same date, same reading'
+    );
+    Assert.areEqual(
+      'Title ' + first,
+      AlumniAppController.dailyReading(d).Title__c
+    );
+  }
+
+  @IsTest
+  static void dailyReading_skipsInactiveAndIsNullWhenNoneActive() {
+    AlumniAppController.readingsForTest = new List<Alumni_Daily_Reading__mdt>{
+      reading('Reading_A', true),
+      reading('Reading_B', false),
+      reading('Reading_C', true)
+    };
+    Date epoch = Date.newInstance(2020, 1, 1);
+    Set<String> seen = new Set<String>();
+    for (Integer i = 0; i < 4; i++) {
+      seen.add(
+        AlumniAppController.dailyReading(epoch.addDays(i)).DeveloperName
+      );
+    }
+    Assert.areEqual(new Set<String>{ 'Reading_A', 'Reading_C' }, seen);
+    Assert.areEqual(
+      'Reading_C',
+      AlumniAppController.dailyReading(epoch.addDays(1)).DeveloperName,
+      'inactive B is out of the rotation'
+    );
+
+    AlumniAppController.readingsForTest = new List<Alumni_Daily_Reading__mdt>{
+      reading('Reading_A', false),
+      reading('Reading_B', false)
+    };
+    Assert.isNull(AlumniAppController.dailyReading(epoch));
+    AlumniAppController.readingsForTest = new List<Alumni_Daily_Reading__mdt>();
+    Assert.isNull(AlumniAppController.dailyReading(epoch));
+  }
+
+  @IsTest
+  static void dailyReading_sameAllDayAndChangesAtDenverMidnight() {
+    useThreeReadings();
+    // 2026-12-17 00:00 in Denver (MST, UTC-7) is 07:00 UTC.
+    Datetime lastSecondOf16 = Datetime.newInstanceGmt(2026, 12, 17, 6, 59, 59);
+    Datetime midnight17 = Datetime.newInstanceGmt(2026, 12, 17, 7, 0, 0);
+    Datetime lateOn17 = Datetime.newInstanceGmt(2026, 12, 18, 6, 59, 59);
+    Datetime midnight18 = Datetime.newInstanceGmt(2026, 12, 18, 7, 0, 0);
+    Assert.areEqual(
+      Date.newInstance(2026, 12, 16),
+      AlumniAppController.denverDate(lastSecondOf16)
+    );
+    Assert.areEqual(
+      Date.newInstance(2026, 12, 17),
+      AlumniAppController.denverDate(midnight17)
+    );
+    Assert.areEqual(
+      Date.newInstance(2026, 12, 17),
+      AlumniAppController.denverDate(lateOn17)
+    );
+    String before = AlumniAppController.dailyReading(
+        AlumniAppController.denverDate(lastSecondOf16)
+      )
+      .DeveloperName;
+    String start17 = AlumniAppController.dailyReading(
+        AlumniAppController.denverDate(midnight17)
+      )
+      .DeveloperName;
+    String end17 = AlumniAppController.dailyReading(
+        AlumniAppController.denverDate(lateOn17)
+      )
+      .DeveloperName;
+    String start18 = AlumniAppController.dailyReading(
+        AlumniAppController.denverDate(midnight18)
+      )
+      .DeveloperName;
+    Assert.areNotEqual(before, start17, 'changes at Denver midnight');
+    Assert.areEqual(start17, end17, 'same reading all Denver day');
+    Assert.areNotEqual(end17, start18, 'changes at the next Denver midnight');
+  }
+
+  @IsTest
+  static void getHome_carriesTodaysReading() {
+    useThreeReadings();
+    Alumni__c a = makeAlumnus('Riley', null);
+    String session = signIn(a);
+
+    AlumniAppController.HomeData h = AlumniAppController.getHome(session);
+
+    Date today = denverToday();
+    Alumni_Daily_Reading__mdt expected = AlumniAppController.dailyReading(
+      today
+    );
+    Assert.isTrue(h.ok);
+    Assert.areEqual(expected.Title__c, h.readingTitle);
+    Assert.areEqual(expected.Body__c, h.readingBody);
+    Assert.areEqual(today, h.readingDate);
+
+    AlumniAppController.readingsForTest = new List<Alumni_Daily_Reading__mdt>();
+    AlumniAppController.HomeData none = AlumniAppController.getHome(session);
+    Assert.isTrue(none.ok, 'Home loads without a reading');
+    Assert.isNull(none.readingTitle);
+    Assert.isNull(none.readingBody);
+    Assert.isNull(none.readingDate);
+    Assert.isNull(AlumniAppController.getHome('unknown').readingTitle);
+  }
+
+  @IsTest
+  static void dailyReading_deployedReadingsFitWhatGetAllReturns() {
+    // getAll() returns at most 255 characters of a long text field: keep every body within it.
+    for (Alumni_Daily_Reading__mdt r : [
+      SELECT DeveloperName, Title__c, Body__c, Active__c
+      FROM Alumni_Daily_Reading__mdt
+    ]) {
+      Assert.isTrue(
+        r.Body__c == null || r.Body__c.length() <= 255,
+        r.DeveloperName + ' body is over 255 characters'
+      );
+    }
+  }
+
+  // ---------- recovery days on the check-in result ----------
+
+  @IsTest
+  static void submitCheckIn_returnsRecoveryDaysLikeHome() {
+    Alumni__c a = makeAlumnus('Riley', null);
+    String session = signIn(a);
+
+    AlumniAppController.CheckInResult none = AlumniAppController.submitCheckIn(
+      session,
+      'Good',
+      'None',
+      null,
+      false
+    );
+    Assert.isTrue(none.ok);
+    Assert.isNull(none.daysSober, 'no sobriety date, no days');
+    Assert.isNull(none.daysToNextMilestone);
+    Assert.isNull(none.nextMilestoneLabel);
+
+    update new Alumni__c(
+      Id = a.Id,
+      App_Sobriety_Date__c = denverToday().addDays(-100)
+    );
+    AlumniAppController.CheckInResult r = AlumniAppController.submitCheckIn(
+      session,
+      'Good',
+      'None',
+      null,
+      false
+    );
+    AlumniAppController.HomeData h = AlumniAppController.getHome(session);
+    Assert.areEqual(100, r.daysSober);
+    Assert.areEqual(80, r.daysToNextMilestone);
+    Assert.areEqual('6 months', r.nextMilestoneLabel);
+    Assert.areEqual(h.daysSober, r.daysSober);
+    Assert.areEqual(h.daysToNextMilestone, r.daysToNextMilestone);
+    Assert.areEqual(h.nextMilestoneLabel, r.nextMilestoneLabel);
+
+    AlumniAppController.CheckInResult refused = AlumniAppController.submitCheckIn(
+      session,
+      'Ecstatic',
+      'None',
+      null,
+      false
+    );
+    Assert.isFalse(refused.ok);
+    Assert.isNull(refused.daysSober, 'failed results carry no days');
+  }
 }

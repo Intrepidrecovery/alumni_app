@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Active__c</fullName>
+    <defaultValue>true</defaultValue>
+    <description
+  >Only active readings are shown. Uncheck to take a reading out of the rotation without deleting it.</description>
+    <externalId>false</externalId>
+    <fieldManageability>SubscriberControlled</fieldManageability>
+    <inlineHelpText>Uncheck to stop showing this reading.</inlineHelpText>
+    <label>Active</label>
+    <type>Checkbox</type>
+</CustomField>

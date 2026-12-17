@@ -47,6 +47,9 @@
         <members>Alumni_App_Setting__mdt.Alert_Owner_Id__c</members>
         <members>Alumni_App_Setting__mdt.Site_Base_Url__c</members>
         <members>Alumni_App_Setting__mdt.Sms_Enabled__c</members>
+        <members>Alumni_Daily_Reading__mdt.Active__c</members>
+        <members>Alumni_Daily_Reading__mdt.Body__c</members>
+        <members>Alumni_Daily_Reading__mdt.Title__c</members>
         <members>Alumni_Check_In__c.Alumni_Day_Key__c</members>
         <members>Alumni_Check_In__c.Alumni__c</members>
         <members>Alumni_Check_In__c.Check_In_Date__c</members>
@@ -77,8 +80,77 @@
         <members>Alumni_App_Session__c</members>
         <members>Alumni_App_Setting__mdt</members>
         <members>Alumni_Check_In__c</members>
+        <members>Alumni_Daily_Reading__mdt</members>
         <members>Alumni_Invite__c</members>
         <name>CustomObject</name>
+    </types>
+    <!--
+      "Just for today" seed readings. Deploying a record re-sets its Title/Body/Active to the repo
+      copy, overwriting edits made in Setup: keep these members for the INITIAL deploy only, then
+      remove them (README "Just for today readings").
+    -->
+    <types>
+        <members>Alumni_Daily_Reading.Reading_001</members>
+        <members>Alumni_Daily_Reading.Reading_002</members>
+        <members>Alumni_Daily_Reading.Reading_003</members>
+        <members>Alumni_Daily_Reading.Reading_004</members>
+        <members>Alumni_Daily_Reading.Reading_005</members>
+        <members>Alumni_Daily_Reading.Reading_006</members>
+        <members>Alumni_Daily_Reading.Reading_007</members>
+        <members>Alumni_Daily_Reading.Reading_008</members>
+        <members>Alumni_Daily_Reading.Reading_009</members>
+        <members>Alumni_Daily_Reading.Reading_010</members>
+        <members>Alumni_Daily_Reading.Reading_011</members>
+        <members>Alumni_Daily_Reading.Reading_012</members>
+        <members>Alumni_Daily_Reading.Reading_013</members>
+        <members>Alumni_Daily_Reading.Reading_014</members>
+        <members>Alumni_Daily_Reading.Reading_015</members>
+        <members>Alumni_Daily_Reading.Reading_016</members>
+        <members>Alumni_Daily_Reading.Reading_017</members>
+        <members>Alumni_Daily_Reading.Reading_018</members>
+        <members>Alumni_Daily_Reading.Reading_019</members>
+        <members>Alumni_Daily_Reading.Reading_020</members>
+        <members>Alumni_Daily_Reading.Reading_021</members>
+        <members>Alumni_Daily_Reading.Reading_022</members>
+        <members>Alumni_Daily_Reading.Reading_023</members>
+        <members>Alumni_Daily_Reading.Reading_024</members>
+        <members>Alumni_Daily_Reading.Reading_025</members>
+        <members>Alumni_Daily_Reading.Reading_026</members>
+        <members>Alumni_Daily_Reading.Reading_027</members>
+        <members>Alumni_Daily_Reading.Reading_028</members>
+        <members>Alumni_Daily_Reading.Reading_029</members>
+        <members>Alumni_Daily_Reading.Reading_030</members>
+        <members>Alumni_Daily_Reading.Reading_031</members>
+        <members>Alumni_Daily_Reading.Reading_032</members>
+        <members>Alumni_Daily_Reading.Reading_033</members>
+        <members>Alumni_Daily_Reading.Reading_034</members>
+        <members>Alumni_Daily_Reading.Reading_035</members>
+        <members>Alumni_Daily_Reading.Reading_036</members>
+        <members>Alumni_Daily_Reading.Reading_037</members>
+        <members>Alumni_Daily_Reading.Reading_038</members>
+        <members>Alumni_Daily_Reading.Reading_039</members>
+        <members>Alumni_Daily_Reading.Reading_040</members>
+        <members>Alumni_Daily_Reading.Reading_041</members>
+        <members>Alumni_Daily_Reading.Reading_042</members>
+        <members>Alumni_Daily_Reading.Reading_043</members>
+        <members>Alumni_Daily_Reading.Reading_044</members>
+        <members>Alumni_Daily_Reading.Reading_045</members>
+        <members>Alumni_Daily_Reading.Reading_046</members>
+        <members>Alumni_Daily_Reading.Reading_047</members>
+        <members>Alumni_Daily_Reading.Reading_048</members>
+        <members>Alumni_Daily_Reading.Reading_049</members>
+        <members>Alumni_Daily_Reading.Reading_050</members>
+        <members>Alumni_Daily_Reading.Reading_051</members>
+        <members>Alumni_Daily_Reading.Reading_052</members>
+        <members>Alumni_Daily_Reading.Reading_053</members>
+        <members>Alumni_Daily_Reading.Reading_054</members>
+        <members>Alumni_Daily_Reading.Reading_055</members>
+        <members>Alumni_Daily_Reading.Reading_056</members>
+        <members>Alumni_Daily_Reading.Reading_057</members>
+        <members>Alumni_Daily_Reading.Reading_058</members>
+        <members>Alumni_Daily_Reading.Reading_059</members>
+        <members>Alumni_Daily_Reading.Reading_060</members>
+        <name>CustomMetadata</name>
     </types>
     <types>
         <members>Alumni_App</members>
@@ -107,6 +179,7 @@
         <members>alumniFirstRun</members>
         <members>alumniHome</members>
         <members>alumniIdentity</members>
+        <members>alumniRecoveryRing</members>
         <members>alumniSession</members>
         <members>alumniShell</members>
         <members>alumniStart</members>

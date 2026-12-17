@@ -98,6 +98,37 @@ Intrepid Alumni Hub network and site). Deploying those copies would overwrite pr
    and failed-attempt counter (staff cannot re-arm a link or reset a lockout), and the Send App
    Link and Revoke app access actions.
 
+## Just for today readings
+
+The Home screen shows one "Just for today" reading a day. The readings are records of the custom
+metadata type `Alumni_Daily_Reading__mdt` (Title, Body, Active); 60 original seed readings
+(`Reading_001` to `Reading_060`) are in `force-app/main/default/customMetadata`.
+
+- **How the reading is chosen.** `AlumniAppController.getHome` takes the active readings in
+  DeveloperName order and shows number N, where N = days since 2020-01-01 (America/Denver date)
+  modulo the number of active readings. It changes at midnight Denver time with no scheduled job,
+  everyone sees the same reading that day, and it wraps back to the first after the last. With no
+  active reading the card is simply not shown.
+- **Add a reading.** Setup > Custom Metadata Types > Alumni Daily Reading > Manage Records > New.
+  Give it the next name (`Reading_061`, ...), a short Title, a Body of 2-3 short sentences and
+  leave Active checked. **Keep the Body within 255 characters**: the app reads readings with
+  `getAll()`, which returns only the first 255 characters of a long text field.
+  `AlumniAppControllerTest.dailyReading_deployedReadingsFitWhatGetAllReturns` fails if one is longer.
+- **Take a reading out** by unchecking Active (better than deleting). Adding or disabling a reading
+  shifts which reading falls on which day from then on; that is expected.
+- **Clinical review before launch.** The seed readings were written for this app (warm,
+  non-clinical, no medical advice). Have the clinical team review and edit them before the site
+  goes live.
+- **Editing in production is done in Setup, not by deploy.** Records are deployed metadata, so
+  edits are made in Setup > Custom Metadata Types (this needs the Customize Application
+  permission, which admins have; the fields are subscriber-controlled and the records are not
+  protected, so nothing blocks an admin from editing them). A deploy re-sets Title, Body and Active
+  on every record it includes, overwriting edits made in Setup. `manifest/package-app.xml` lists
+  the 60 seed records for the **initial** deploy only: remove those `CustomMetadata` members from
+  the manifest once they are in production (keep the `Alumni_Daily_Reading__mdt` object and
+  fields), so later deploys never undo staff edits. The same applies to deploying the
+  `customMetadata` folder, which also holds `Alumni_App_Setting.Default` (see above).
+
 ## Revoking app access
 
 Staff use the **Revoke app access** action on the alumni record (flow `Revoke_Alumni_App_Access`,
