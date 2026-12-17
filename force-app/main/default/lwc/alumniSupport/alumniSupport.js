@@ -8,6 +8,7 @@ import {
   navigate,
   isSessionInvalid,
   phoneDigits,
+  BUSINESS_HOURS,
   LINK_EXPIRED_MESSAGE,
   TRY_AGAIN_MESSAGE
 } from "c/alumniSession";
@@ -26,7 +27,6 @@ const TIMES = [
 const NOTE_MAX = 255;
 // requestCallback error when no Task could be created (AlumniAppController.CALLBACK_NOT_SENT).
 const NOT_SENT = "NOT_SENT";
-const BUSINESS_HOURS = "Mon–Fri, 8:00 AM–5:00 PM MT";
 const ICON_PHONE =
   "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z";
 const ICON_TEXT = "M4 5h16v11H9l-5 4z";
@@ -38,9 +38,9 @@ const SEND_EXPIRED_MESSAGE =
 const NOT_SENT_MESSAGE =
   "Your request was not sent, so no one will call you yet. Please try again later. Need to talk now? Call or text 988.";
 const SENT_MESSAGE =
-  "Request sent. We will call you back during business hours. Need help sooner? Call or text 988.";
+  "Request sent. Someone will reach out during business hours. Need help sooner? Call or text 988.";
 const ALREADY_MESSAGE =
-  "We already have your request. We will call you back during business hours. Need help sooner? Call or text 988.";
+  "We already have your request. Someone will reach out during business hours. Need help sooner? Call or text 988.";
 
 function options(list, selected, name) {
   return list.map((o) => {
@@ -188,18 +188,19 @@ export default class AlumniSupport extends LightningElement {
     return this.hasCoordinator || !phoneDigits(this.data.alumniTeamPhone);
   }
 
-  /** Admissions and alumni team direct lines; a line without a number is left out. */
+  /**
+   * Admissions and alumni team direct lines in one list under an "Admissions" heading ("Alumni
+   * team" when only that line is set); a line without a number is left out.
+   */
   get lines() {
     return [
       {
         key: "admissions",
-        group: "Admissions",
         title: "Admissions team",
         phone: this.data.admissionsPhone
       },
       {
         key: "alumni-team",
-        group: "Alumni team",
         title: "Alumni team",
         phone: this.data.alumniTeamPhone
       }
@@ -208,12 +209,16 @@ export default class AlumniSupport extends LightningElement {
       .filter((l) => !!l.digits)
       .map((l) => ({
         key: l.key,
-        group: l.group,
         title: l.title,
-        headingId: `line-title-${l.key}`,
         href: `tel:${l.digits}`,
         callLabel: `Call ${l.title}`
       }));
+  }
+  get hasLines() {
+    return this.lines.length > 0;
+  }
+  get linesHeading() {
+    return this.lines[0].key === "admissions" ? "Admissions" : "Alumni team";
   }
 
   get callHref() {

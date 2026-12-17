@@ -72,11 +72,11 @@
           </ul>
         </template>
 
-        <template for:each={lines} for:item="line">
-          <section key={line.key} class="line" aria-labelledby={line.headingId}>
-            <h2 id={line.headingId} class="ir-group">{line.group}</h2>
-            <ul class="ir-list">
-              <li>
+        <template lwc:if={hasLines}>
+          <h2 id="lines-title" class="ir-group">{linesHeading}</h2>
+          <ul class="ir-list" aria-labelledby="lines-title">
+            <template for:each={lines} for:item="line">
+              <li key={line.key}>
                 <div class="ir-row" data-id={line.key}>
                   <span class="ir-row__main">
                     <span class="ir-row__title">{line.title}</span>
@@ -97,10 +97,9 @@
                   >
                 </div>
               </li>
-            </ul>
-          </section>
+            </template>
+          </ul>
         </template>
-
         <template lwc:if={showForm}>
           <section class="ir-card" aria-labelledby="cb-title">
             <h2 id="cb-title" class="ir-card__title">Ask for a call back</h2>

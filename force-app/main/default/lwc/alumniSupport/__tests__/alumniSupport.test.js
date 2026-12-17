@@ -173,7 +173,6 @@ describe("c-alumni-support", () => {
     expect(headings).toEqual([
       "Your coordinator",
       "Admissions",
-      "Alumni team",
       "In an emergency"
     ]);
     const rowIds = qa(el, ".ir-row[data-id]").map((r) => r.dataset.id);
@@ -191,6 +190,9 @@ describe("c-alumni-support", () => {
     expect(admCall.getAttribute("href")).toBe("tel:3035550142");
     expect(admCall.getAttribute("aria-label")).toBe("Call Admissions team");
     const team = q(el, '[data-id="alumni-team"]');
+    // The alumni team line sits in the Admissions list, right after the admissions row.
+    expect(team.closest("ul")).toBe(adm.closest("ul"));
+    expect(adm.closest("li").nextElementSibling).toBe(team.closest("li"));
     expect(team.textContent).toContain("Alumni team");
     const teamCall = team.querySelector('[data-id="line-call"]');
     expect(teamCall.getAttribute("href")).toBe("tel:3035550143");
@@ -237,6 +239,23 @@ describe("c-alumni-support", () => {
     ]);
     expect(q(el, '[data-id="line-call"]')).toBeNull();
     expectEmergencyLast(el);
+  });
+
+  it("with only an alumni team line, its list is headed Alumni team", async () => {
+    getSupport.mockResolvedValue({
+      ...SUPPORT,
+      admissionsPhone: null,
+      alumniTeamPhone: "303-555-0143"
+    });
+    const el = build();
+    await flush();
+    expect(qa(el, "h2.ir-group").map((h) => h.textContent)).toEqual([
+      "Your coordinator",
+      "Alumni team",
+      "In an emergency"
+    ]);
+    expect(q(el, '[data-id="admissions"]')).toBeNull();
+    expect(q(el, '[data-id="alumni-team"]')).not.toBeNull();
   });
 
   it("without a coordinator but with an alumni team line, the team row replaces the fallback card", async () => {
@@ -322,7 +341,7 @@ describe("c-alumni-support", () => {
     await flush();
     const done = q(el, '[data-id="confirmation"]');
     expect(done.textContent).toContain(
-      "Request sent. We will call you back during business hours. Need help sooner? Call or text 988."
+      "Request sent. Someone will reach out during business hours. Need help sooner? Call or text 988."
     );
     expect(done.textContent.replace(/\s+/g, " ")).toContain(
       "We call back Mon–Fri, 8:00 AM–5:00 PM MT."

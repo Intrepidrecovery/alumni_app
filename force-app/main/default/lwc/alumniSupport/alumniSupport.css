@@ -118,7 +118,6 @@
 }
 
 /* Emergency lines: quiet, last on the page. 988 row with a Text button at its end. */
-.line,
 .emergency {
   display: flex;
   flex-direction: column;
