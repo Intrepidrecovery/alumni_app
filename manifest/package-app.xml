@@ -103,6 +103,7 @@
     </types>
     <types>
         <members>alumniCheckIn</members>
+        <members>alumniCheckInRing</members>
         <members>alumniFirstRun</members>
         <members>alumniHome</members>
         <members>alumniIdentity</members>

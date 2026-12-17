@@ -341,11 +341,16 @@ private class AlumniAppEndToEndTest {
     Assert.isFalse(home.checkedInToday);
     Assert.isFalse(home.needsFirstRun);
     Assert.areEqual('ZZ E2E e2ecoord', home.coordinatorName);
+    Assert.areEqual(0, home.stats.completedLast30, 'guest gets KPI stats');
+    Assert.areEqual(0, home.stats.streakDays);
 
     // (d) Struggling/High check-in -> Task to coordinator + record updates
     Assert.isTrue(checkIn.ok, 'check-in saved');
     Assert.isTrue(checkIn.showSupport, '988 / not-monitored notice shown');
     Assert.isTrue(homeAfter.checkedInToday);
+    Assert.areEqual(1, checkIn.stats.completedLast30, 'KPI after check-in');
+    Assert.areEqual(1, checkIn.stats.streakDays);
+    Assert.areEqual(1, homeAfter.stats.completedLast30);
     List<Task> tasks = [
       SELECT OwnerId, Priority, Subject, ActivityDate, Description, IsClosed
       FROM Task
@@ -395,6 +400,11 @@ private class AlumniAppEndToEndTest {
     // (g) same-day second check-in updates the one record; no second Task
     Assert.isTrue(secondCheckIn.ok);
     Assert.isFalse(secondCheckIn.showSupport, 'calm answers');
+    Assert.areEqual(
+      1,
+      secondCheckIn.stats.completedLast30,
+      'same-day update is not counted twice'
+    );
     List<Alumni_Check_In__c> checkIns = [
       SELECT Mood__c, Cravings__c, Check_In_Date__c, Note__c
       FROM Alumni_Check_In__c

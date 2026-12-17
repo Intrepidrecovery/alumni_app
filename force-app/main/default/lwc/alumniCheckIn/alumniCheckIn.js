@@ -37,6 +37,7 @@ export default class AlumniCheckIn extends LightningElement {
   submitted = false;
   failed = false;
   showSupport = false;
+  stats = null;
   error = "";
   noSession = false;
   expiredMessage = LINK_EXPIRED_MESSAGE;
@@ -59,6 +60,11 @@ export default class AlumniCheckIn extends LightningElement {
         heading.focus();
       }
     }
+  }
+
+  /** Check-in KPI ring: only after a saved check-in that came back with stats. */
+  get showStats() {
+    return this.submitted && !!this.stats;
   }
 
   get showForm() {
@@ -171,6 +177,7 @@ export default class AlumniCheckIn extends LightningElement {
       return;
     }
     this.failed = false;
+    this.stats = result.stats || null;
     this.finish();
   }
 

@@ -237,4 +237,69 @@ describe("c-alumni-check-in", () => {
     expect(q(el, '[data-id="note"]').value).toBe("Hard day");
     expect(getToken()).toBeNull();
   });
+
+  const STATS = { completedLast30: 12, windowDays: 30, streakDays: 3 };
+  const follows = (a, b) =>
+    !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+  it("alumniCheckIn shows the check-ins ring after the thanks card", async () => {
+    submitCheckIn.mockResolvedValue({
+      ok: true,
+      showSupport: false,
+      stats: STATS
+    });
+    const el = build();
+    await flush();
+    await fillAndSubmit(el, "Good", "None");
+    const ring = q(el, "c-alumni-check-in-ring");
+    expect(ring).not.toBeNull();
+    expect(ring.completed).toBe(12);
+    expect(ring.windowDays).toBe(30);
+    expect(ring.streak).toBe(3);
+    const thanks = q(el, '[data-id="confirmation"]');
+    const back = q(el, "a.back");
+    expect(follows(thanks, ring)).toBe(true);
+    expect(follows(ring, back)).toBe(true);
+  });
+
+  it("alumniCheckIn keeps the support panel directly after the thanks card, before the ring", async () => {
+    submitCheckIn.mockResolvedValue({
+      ok: true,
+      showSupport: true,
+      stats: STATS
+    });
+    const el = build();
+    await flush();
+    await fillAndSubmit(el, "Struggling", "High");
+    const thanks = q(el, '[data-id="confirmation"]');
+    const support = q(el, '[data-id="support"]');
+    const ring = q(el, "c-alumni-check-in-ring");
+    expect(support).not.toBeNull();
+    expect(ring).not.toBeNull();
+    expect(thanks.nextElementSibling).toBe(support);
+    expect(support.nextElementSibling).toBe(ring);
+    expect(follows(ring, q(el, "a.back"))).toBe(true);
+  });
+
+  it("alumniCheckIn shows no ring when the result has no stats", async () => {
+    submitCheckIn.mockResolvedValue({ ok: true, showSupport: false });
+    const el = build();
+    await flush();
+    await fillAndSubmit(el, "Good", "None");
+    expect(q(el, '[data-id="confirmation"]')).not.toBeNull();
+    expect(q(el, "c-alumni-check-in-ring")).toBeNull();
+  });
+
+  it("alumniCheckIn shows no ring when the save fails", async () => {
+    submitCheckIn.mockResolvedValue({
+      ok: false,
+      showSupport: false,
+      error: "UNAVAILABLE",
+      stats: STATS
+    });
+    const el = build();
+    await flush();
+    await fillAndSubmit(el, "Good", "None");
+    expect(q(el, "c-alumni-check-in-ring")).toBeNull();
+  });
 });

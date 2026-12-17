@@ -158,6 +158,14 @@
         </section>
       </template>
 
+      <template lwc:if={showStats}>
+        <c-alumni-check-in-ring
+          completed={stats.completedLast30}
+          window-days={stats.windowDays}
+          streak={stats.streakDays}
+        ></c-alumni-check-in-ring>
+      </template>
+
       <template lwc:if={submitted}>
         <a class="ir-btn ir-btn--outline back" href={homeHref}>Back to home</a>
       </template>

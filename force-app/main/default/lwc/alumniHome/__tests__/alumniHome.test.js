@@ -263,4 +263,42 @@ describe("c-alumni-home", () => {
     ).toContain("This link has expired or isn't valid.");
     expect(getToken()).toBeNull();
   });
+
+  it("alumniHome shows the check-ins ring after the Daily check-in card", async () => {
+    getHome.mockResolvedValue({
+      ...HOME,
+      stats: { completedLast30: 7, windowDays: 30, streakDays: 2 }
+    });
+    const el = build();
+    await flush();
+    const ring = el.shadowRoot.querySelector("c-alumni-check-in-ring");
+    expect(ring).not.toBeNull();
+    expect(ring.completed).toBe(7);
+    expect(ring.windowDays).toBe(30);
+    expect(ring.streak).toBe(2);
+    const card = el.shadowRoot.querySelector('[data-id="checkin-card"]');
+    expect(card.nextElementSibling).toBe(ring);
+  });
+
+  it("alumniHome shows the ring at 0 for someone with no check-ins yet", async () => {
+    getHome.mockResolvedValue({
+      ...HOME,
+      stats: { completedLast30: 0, windowDays: 30, streakDays: 0 }
+    });
+    const el = build();
+    await flush();
+    const ring = el.shadowRoot.querySelector("c-alumni-check-in-ring");
+    expect(ring).not.toBeNull();
+    expect(ring.completed).toBe(0);
+  });
+
+  it("alumniHome leaves the ring out when stats are missing", async () => {
+    getHome.mockResolvedValue({ ...HOME, stats: null });
+    const el = build();
+    await flush();
+    expect(
+      el.shadowRoot.querySelector('[data-id="checkin-card"]')
+    ).not.toBeNull();
+    expect(el.shadowRoot.querySelector("c-alumni-check-in-ring")).toBeNull();
+  });
 });

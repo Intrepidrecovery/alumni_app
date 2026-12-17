@@ -158,6 +158,14 @@
           </template>
         </section>
 
+        <template lwc:if={stats}>
+          <c-alumni-check-in-ring
+            completed={stats.completedLast30}
+            window-days={stats.windowDays}
+            streak={stats.streakDays}
+          ></c-alumni-check-in-ring>
+        </template>
+
         <section class="quick" aria-labelledby="quick-title">
           <h2 id="quick-title" class="section-title">Quick access</h2>
           <ul class="tiles">

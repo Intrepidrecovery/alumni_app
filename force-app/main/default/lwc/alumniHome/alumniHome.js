@@ -159,6 +159,10 @@ export default class AlumniHome extends LightningElement {
   get checkedInToday() {
     return this.data.checkedInToday === true;
   }
+  /** Check-in KPI; null when getHome could not read it (the card is then left out). */
+  get stats() {
+    return this.data.stats || null;
+  }
   get coordinatorName() {
     return this.data.coordinatorName;
   }

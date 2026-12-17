@@ -1,0 +1,78 @@
+@import "c/alumniTheme";
+
+:host {
+  display: block;
+}
+.kpi__body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ring {
+  position: relative;
+  width: 144px;
+  height: 144px;
+  max-width: 100%;
+}
+.ring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.ring__track {
+  fill: none;
+  stroke: var(--ir-navy-tint);
+  stroke-width: 10;
+}
+.ring__fill {
+  fill: none;
+  stroke: var(--ir-gold);
+  stroke-width: 10;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 600ms ease-out;
+}
+.ring__fill--empty {
+  visibility: hidden;
+}
+.ring__center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.ring__count {
+  font-size: 40px;
+  line-height: 44px;
+  font-weight: 700;
+  color: var(--ir-navy);
+}
+.ring__unit {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ir-ink-muted);
+}
+.streak {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ir-gold-dark);
+  text-align: center;
+}
+.kpi__note {
+  margin: 0;
+  font-size: 15px;
+  color: var(--ir-ink-muted);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring__fill {
+    transition: none;
+  }
+}
