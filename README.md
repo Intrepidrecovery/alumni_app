@@ -171,8 +171,8 @@ fewer per sentence on average. Results on 2026-12-17:
 |                                     | Before    | After     |
 | ----------------------------------- | --------- | --------- |
 | Strings found / graded as sentences | 309 / 128 | 312 / 125 |
-| Overall grade (pooled)              | 3.93      | 3.20      |
-| Mean grade per sentence             | 4.49      | 3.28      |
+| Overall grade (pooled)              | 3.93      | 3.19      |
+| Mean grade per sentence             | 4.49      | 3.25      |
 | Words per sentence                  | 9.8       | 9.1       |
 | Sentences above grade 7             | 21        | 0         |
 
