@@ -6,25 +6,6 @@
         <p class="ir-page-sub">Help and tools in one place.</p>
       </header>
 
-      <section class="ir-help" data-id="crisis" aria-labelledby="crisis-title">
-        <p class="ir-help__text">
-          <span id="crisis-title" class="ir-help__title">Need help now?</span>
-          <span class="ir-help__body"
-            >Call or&nbsp;<a
-              class="ir-help__link"
-              data-id="text-988"
-              href="sms:988"
-              >text 988</a
-            >, any time. In danger now? Call&nbsp;<a
-              class="ir-help__link"
-              href="tel:911"
-              >911</a
-            >.</span
-          >
-        </p>
-        <a class="ir-btn" data-id="call-988" href="tel:988">Call 988</a>
-      </section>
-
       <template lwc:if={isLoading}>
         <p class="ir-status" role="status">Loading…</p>
       </template>
@@ -46,91 +27,85 @@
         </section>
       </template>
 
-      <template lwc:if={isReady}>
-        <template lwc:if={hasResources}>
-          <template for:each={groups} for:item="g">
-            <section
-              key={g.key}
-              class="group"
-              data-id="group"
-              aria-labelledby={g.headingId}
-            >
-              <h2 id={g.headingId} class="ir-group">{g.category}</h2>
-              <ul class="ir-list">
-                <template for:each={g.items} for:item="r">
-                  <li key={r.key} class="res" data-id="resource">
-                    <template lwc:if={r.href}>
-                      <a
-                        class="ir-row"
-                        data-id={r.kind}
-                        href={r.href}
-                        target={r.target}
-                        rel={r.rel}
-                      >
-                        <span class="ir-row__icon" aria-hidden="true"
-                          ><svg viewBox="0 0 24 24" focusable="false">
-                            <path d={r.icon}></path></svg
-                        ></span>
-                        <span class="ir-row__main">
-                          <span class="ir-row__title">{r.title}</span>
-                          <template lwc:if={r.description}>
-                            <span class="ir-row__desc">{r.description}</span>
-                          </template>
-                        </span>
-                        <span class="ir-sr-only">{r.srHint}</span>
-                        <svg
-                          class="ir-row__chevron"
-                          viewBox="0 0 24 24"
-                          aria-hidden="true"
-                          focusable="false"
-                        >
-                          <path d="M9 6l6 6-6 6"></path>
-                        </svg>
-                      </a>
-                    </template>
-                    <template lwc:else>
-                      <div class="ir-row" data-id="info">
-                        <span class="ir-row__icon" aria-hidden="true"
-                          ><svg viewBox="0 0 24 24" focusable="false">
-                            <path d={r.icon}></path></svg
-                        ></span>
-                        <span class="ir-row__main">
-                          <span class="ir-row__title">{r.title}</span>
-                          <template lwc:if={r.description}>
-                            <span class="ir-row__desc">{r.description}</span>
-                          </template>
-                        </span>
-                      </div>
-                    </template>
-                    <template lwc:if={r.extraCall}>
-                      <a
-                        class="ir-icon-btn res__call"
-                        data-id="call"
-                        href={r.tel}
-                        ><svg
-                          viewBox="0 0 24 24"
-                          aria-hidden="true"
-                          focusable="false"
-                        >
-                          <path d={phoneIcon}></path></svg
-                        ><span class="res__call-label">Call</span
-                        ><span class="ir-sr-only"> {r.title}</span></a
-                      >
-                    </template>
-                  </li>
+      <template lwc:if={showEmpty}>
+        <section class="ir-card">
+          <p class="ir-card__body" data-id="empty">
+            More resources are on the way. Your coordinator can also point you
+            to help near you.
+          </p>
+        </section>
+      </template>
+
+      <template for:each={allGroups} for:item="g">
+        <section
+          key={g.key}
+          class="group"
+          data-id="group"
+          aria-labelledby={g.headingId}
+        >
+          <h2 id={g.headingId} class="ir-group">{g.category}</h2>
+          <ul class="ir-list">
+            <template for:each={g.items} for:item="r">
+              <li key={r.key} class="res" data-id={r.liId}>
+                <template lwc:if={r.href}>
+                  <a
+                    class="ir-row"
+                    data-id={r.kind}
+                    href={r.href}
+                    target={r.target}
+                    rel={r.rel}
+                  >
+                    <span class="ir-row__icon" aria-hidden="true"
+                      ><svg viewBox="0 0 24 24" focusable="false">
+                        <path d={r.icon}></path></svg
+                    ></span>
+                    <span class="ir-row__main">
+                      <span class="ir-row__title">{r.title}</span>
+                      <template lwc:if={r.description}>
+                        <span class="ir-row__desc">{r.description}</span>
+                      </template>
+                    </span>
+                    <span class="ir-sr-only">{r.srHint}</span>
+                    <svg
+                      class="ir-row__chevron"
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d="M9 6l6 6-6 6"></path>
+                    </svg>
+                  </a>
                 </template>
-              </ul>
-            </section>
-          </template>
-        </template>
-        <template lwc:else>
-          <section class="ir-card">
-            <p class="ir-card__body" data-id="empty">
-              More resources are on the way. Your coordinator can also point you
-              to help near you.
-            </p>
-          </section>
-        </template>
+                <template lwc:else>
+                  <div class="ir-row" data-id="info">
+                    <span class="ir-row__icon" aria-hidden="true"
+                      ><svg viewBox="0 0 24 24" focusable="false">
+                        <path d={r.icon}></path></svg
+                    ></span>
+                    <span class="ir-row__main">
+                      <span class="ir-row__title">{r.title}</span>
+                      <template lwc:if={r.description}>
+                        <span class="ir-row__desc">{r.description}</span>
+                      </template>
+                    </span>
+                  </div>
+                </template>
+                <template lwc:if={r.extraCall}>
+                  <a class="ir-icon-btn res__call" data-id="call" href={r.tel}
+                    ><svg
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d={phoneIcon}></path></svg
+                    ><span class="res__call-label">Call</span
+                    ><span class="ir-sr-only"> {r.title}</span></a
+                  >
+                </template>
+              </li>
+            </template>
+          </ul>
+        </section>
       </template>
     </div>
   </c-alumni-shell>

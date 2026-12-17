@@ -55,9 +55,11 @@ function options(list, selected, name) {
 }
 
 /**
- * Support: the slim 988 / 911 help banner and the "not monitored 24/7" notice (always first),
- * the alumnus's coordinator as a list row with business hours and Call / Text buttons when a
- * work phone is known, and an "Ask for a call back" form (requestCallback). "Request sent" is shown only when
+ * Support: the alumnus's coordinator as a list row with business hours and Call / Text buttons
+ * when a work phone is known; the admissions and alumni team direct lines (Alumni_App_Setting,
+ * each row only when a number is set); an "Ask for a call back" form (requestCallback); and, last
+ * and always (also while loading, on errors and when the link has run out), a quiet "In an
+ * emergency" list (988 call or text, 911) with the "not monitored 24/7" notice. "Request sent" is shown only when
  * Apex says a Task was created (ok true). A failed send, including NOT_SENT (nobody could be
  * asked to call back), keeps every input and says plainly that nothing was sent; an expired
  * session says the link has expired.
@@ -181,6 +183,39 @@ export default class AlumniSupport extends LightningElement {
   get textLabel() {
     return `Text ${this.contactName}`;
   }
+  /** Coordinator group: always, unless there is no coordinator and the alumni team line shows. */
+  get showContactGroup() {
+    return this.hasCoordinator || !phoneDigits(this.data.alumniTeamPhone);
+  }
+
+  /** Admissions and alumni team direct lines; a line without a number is left out. */
+  get lines() {
+    return [
+      {
+        key: "admissions",
+        group: "Admissions",
+        title: "Admissions team",
+        phone: this.data.admissionsPhone
+      },
+      {
+        key: "alumni-team",
+        group: "Alumni team",
+        title: "Alumni team",
+        phone: this.data.alumniTeamPhone
+      }
+    ]
+      .map((l) => ({ ...l, digits: phoneDigits(l.phone) }))
+      .filter((l) => !!l.digits)
+      .map((l) => ({
+        key: l.key,
+        group: l.group,
+        title: l.title,
+        headingId: `line-title-${l.key}`,
+        href: `tel:${l.digits}`,
+        callLabel: `Call ${l.title}`
+      }));
+  }
+
   get callHref() {
     return `tel:${this.phone}`;
   }

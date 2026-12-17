@@ -62,21 +62,37 @@ function submit(el) {
   q(el, '[data-id="callback-form"]').dispatchEvent(new CustomEvent("submit"));
 }
 
-function expectSupportPanelFirst(el) {
-  const panel = q(el, '[data-id="support"]');
-  expect(panel).not.toBeNull();
-  expect(q(el, ".ir-page").querySelector("section")).toBe(panel);
-  expect(panel.className).toContain("ir-help");
-  expect(panel.textContent).toContain("Need help now?");
-  expect(panel.textContent.replace(/\s+/g, " ")).toContain(
-    "Call or text 988, any time. In danger now? Call 911."
+/** No help banner at the top; the quiet emergency section is the last thing on the page. */
+function expectEmergencyLast(el) {
+  expect(q(el, ".ir-help")).toBeNull();
+  expect(q(el, '[data-id="support"]')).toBeNull();
+  expect(el.shadowRoot.textContent).not.toContain("Need help now?");
+  const page = q(el, ".ir-page");
+  const sos = q(el, '[data-id="emergency"]');
+  expect(sos).not.toBeNull();
+  expect(page.lastElementChild).toBe(sos);
+  expect(sos.querySelector("h2").textContent).toBe("In an emergency");
+  const rows = Array.from(sos.querySelectorAll("li"));
+  expect(rows).toHaveLength(2);
+  const call988 = rows[0].querySelector('[data-id="call-988"]');
+  expect(call988.getAttribute("href")).toBe("tel:988");
+  expect(call988.className).toContain("ir-row");
+  expect(call988.querySelector(".ir-row__title").textContent).toBe(
+    "Call or text 988"
   );
-  expect(panel.querySelector('a[href="tel:988"]').textContent).toBe("Call 988");
-  expect(panel.querySelector('a[href="sms:988"]').textContent).toBe("text 988");
-  expect(panel.querySelector('a[href="tel:911"]').textContent).toBe("911");
-  // The 24/7 notice sits right under the help banner.
+  expect(call988.querySelector(".ir-row__desc").textContent).toBe(
+    "Suicide & Crisis Lifeline"
+  );
+  expect(
+    rows[0].querySelector('[data-id="text-988"]').getAttribute("href")
+  ).toBe("sms:988");
+  const call911 = rows[1].querySelector('[data-id="call-911"]');
+  expect(call911.getAttribute("href")).toBe("tel:911");
+  expect(call911.className).toContain("ir-row");
+  expect(call911.textContent).toContain("Call 911 if you are in danger");
+  // The 24/7 notice sits under the two rows, at the very end.
   const notice = q(el, '[data-id="notice"]');
-  expect(panel.nextElementSibling).toBe(notice);
+  expect(sos.lastElementChild).toBe(notice);
   expect(notice.textContent.replace(/\s+/g, " ").trim()).toBe(
     "This app is not monitored 24/7. Our team responds during business hours, Mon–Fri 8:00 AM–5:00 PM MT. If you need help now, call or text 988."
   );
@@ -98,14 +114,14 @@ describe("c-alumni-support", () => {
     }
   });
 
-  it("uses the shell with the Support tab active and the 988 panel first", async () => {
+  it("uses the shell with the Support tab active and the emergency section last", async () => {
     getSupport.mockResolvedValue({ ...SUPPORT });
     const el = build();
     await flush();
     expect(q(el, "c-alumni-shell").active).toBe("support");
     expect(getSupport).toHaveBeenCalledWith({ sessionToken: "sess-1" });
     expect(q(el, "h1").textContent).toBe("Support");
-    expectSupportPanelFirst(el);
+    expectEmergencyLast(el);
   });
 
   it("shows the coordinator with hours and Call / Text links when there is a phone", async () => {
@@ -143,6 +159,97 @@ describe("c-alumni-support", () => {
     expect(card.textContent).toContain("Mon–Fri, 8:00 AM–5:00 PM MT");
     expect(card.querySelector('[data-id="call"]')).toBeNull();
     expect(card.querySelector('[data-id="text"]')).toBeNull();
+  });
+
+  it("lists coordinator, admissions and alumni team rows in order, before the call back card", async () => {
+    getSupport.mockResolvedValue({
+      ...SUPPORT,
+      admissionsPhone: "(303) 555-0142",
+      alumniTeamPhone: "303-555-0143"
+    });
+    const el = build();
+    await flush();
+    const headings = qa(el, "h2.ir-group").map((h) => h.textContent);
+    expect(headings).toEqual([
+      "Your coordinator",
+      "Admissions",
+      "Alumni team",
+      "In an emergency"
+    ]);
+    const rowIds = qa(el, ".ir-row[data-id]").map((r) => r.dataset.id);
+    expect(rowIds).toEqual([
+      "coordinator",
+      "admissions",
+      "alumni-team",
+      "call-988",
+      "call-911"
+    ]);
+    const adm = q(el, '[data-id="admissions"]');
+    expect(adm.textContent).toContain("Admissions team");
+    expect(adm.textContent).toContain("Direct line");
+    const admCall = adm.querySelector('[data-id="line-call"]');
+    expect(admCall.getAttribute("href")).toBe("tel:3035550142");
+    expect(admCall.getAttribute("aria-label")).toBe("Call Admissions team");
+    const team = q(el, '[data-id="alumni-team"]');
+    expect(team.textContent).toContain("Alumni team");
+    const teamCall = team.querySelector('[data-id="line-call"]');
+    expect(teamCall.getAttribute("href")).toBe("tel:3035550143");
+    expect(teamCall.getAttribute("aria-label")).toBe("Call Alumni team");
+    // Rows come before the call back card, and the emergency section is last.
+    const cardTitle = q(el, "#cb-title") || qa(el, "h2.ir-card__title")[0];
+    expect(cardTitle.textContent).toBe("Ask for a call back");
+    const order = (a, b) =>
+      a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(order(team, cardTitle)).toBeTruthy();
+    expect(order(cardTitle, q(el, '[data-id="emergency"]'))).toBeTruthy();
+    expectEmergencyLast(el);
+  });
+
+  it("hides a line with no number and never shows a Call button without one", async () => {
+    getSupport.mockResolvedValue({
+      ...SUPPORT,
+      admissionsPhone: "(303) 555-0142",
+      alumniTeamPhone: null
+    });
+    const el = build();
+    await flush();
+    expect(q(el, '[data-id="admissions"]')).not.toBeNull();
+    expect(q(el, '[data-id="alumni-team"]')).toBeNull();
+    expect(qa(el, "h2.ir-group").map((h) => h.textContent)).not.toContain(
+      "Alumni team"
+    );
+    qa(el, '[data-id="line-call"]').forEach((a) =>
+      expect(a.getAttribute("href")).toMatch(/^tel:\d+$/)
+    );
+  });
+
+  it("hides the Admissions and Alumni team groups when both numbers are blank", async () => {
+    getSupport.mockResolvedValue({
+      ...SUPPORT,
+      admissionsPhone: "  ",
+      alumniTeamPhone: null
+    });
+    const el = build();
+    await flush();
+    expect(qa(el, "h2.ir-group").map((h) => h.textContent)).toEqual([
+      "Your coordinator",
+      "In an emergency"
+    ]);
+    expect(q(el, '[data-id="line-call"]')).toBeNull();
+    expectEmergencyLast(el);
+  });
+
+  it("without a coordinator but with an alumni team line, the team row replaces the fallback card", async () => {
+    getSupport.mockResolvedValue({
+      ...SUPPORT,
+      coordinatorName: null,
+      coordinatorPhone: null,
+      alumniTeamPhone: "303-555-0143"
+    });
+    const el = build();
+    await flush();
+    expect(q(el, '[data-id="coordinator"]')).toBeNull();
+    expect(q(el, '[data-id="alumni-team"]')).not.toBeNull();
   });
 
   it("the call back form has 44px radio pills in labelled groups and a note counter", async () => {
@@ -321,35 +428,35 @@ describe("c-alumni-support", () => {
     expect(error.textContent).toContain("Call or text 988");
   });
 
-  it("SESSION_INVALID on load shows the expired message under the 988 panel", async () => {
+  it("SESSION_INVALID on load shows the expired message with the emergency section", async () => {
     getSupport.mockResolvedValue({ ok: false, error: "SESSION_INVALID" });
     const el = build();
     await flush();
     expect(getToken()).toBeNull();
-    expectSupportPanelFirst(el);
+    expectEmergencyLast(el);
     expect(q(el, '[data-id="message"]').textContent).toContain(
       "This link ran out"
     );
     expect(q(el, '[data-id="callback-form"]')).toBeNull();
   });
 
-  it("a temporary load failure keeps the 988 panel and offers a retry", async () => {
+  it("a temporary load failure keeps the emergency section and offers a retry", async () => {
     getSupport.mockResolvedValueOnce({ ok: false, error: "UNAVAILABLE" });
     const el = build();
     await flush();
-    expectSupportPanelFirst(el);
+    expectEmergencyLast(el);
     getSupport.mockResolvedValueOnce({ ...SUPPORT });
     q(el, '[data-id="retry"]').click();
     await flush();
     expect(q(el, '[data-id="coordinator"]')).not.toBeNull();
   });
 
-  it("without a session shows the 988 panel and the expired message; unverified goes to /verify", async () => {
+  it("without a session shows the emergency section and the expired message; unverified goes to /verify", async () => {
     clearSession();
     const el = build();
     await flush();
     expect(getSupport).not.toHaveBeenCalled();
-    expectSupportPanelFirst(el);
+    expectEmergencyLast(el);
     document.body.removeChild(el);
     setToken("sess-2");
     build();

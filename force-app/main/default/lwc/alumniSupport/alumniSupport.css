@@ -1,8 +1,5 @@
 @import "c/alumniTheme";
 
-.notice {
-  margin-top: -4px;
-}
 .contact.ir-row {
   gap: 8px;
 }
@@ -118,4 +115,24 @@
 .confirmation__notice {
   padding-top: 6px;
   border-top: 1px solid var(--ir-border);
+}
+
+/* Emergency lines: quiet, last on the page. 988 row with a Text button at its end. */
+.line,
+.emergency {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.sos {
+  display: flex;
+  align-items: center;
+}
+.sos > .ir-row {
+  flex: 1;
+  min-width: 0;
+}
+.sos__text {
+  margin-right: 12px;
 }

@@ -6,29 +6,6 @@
         <p class="ir-page-sub">Talk to someone who is here for you.</p>
       </header>
 
-      <section
-        class="ir-help"
-        data-id="support"
-        aria-labelledby="support-title"
-      >
-        <p class="ir-help__text">
-          <span id="support-title" class="ir-help__title">Need help now?</span>
-          <span class="ir-help__body"
-            >Call or&nbsp;<a class="ir-help__link" href="sms:988">text 988</a>,
-            any time. In danger now? Call&nbsp;<a
-              class="ir-help__link"
-              href="tel:911"
-              >911</a
-            >.</span
-          >
-        </p>
-        <a class="ir-btn" data-id="call-988" href="tel:988">Call 988</a>
-      </section>
-      <p class="ir-hint notice" data-id="notice">
-        This app is not monitored 24/7. Our team responds during business hours,
-        Mon–Fri 8:00 AM–5:00 PM MT. If you need help now, call or text 988.
-      </p>
-
       <template lwc:if={isLoading}>
         <p class="ir-status" role="status">Loading…</p>
       </template>
@@ -51,47 +28,78 @@
       </template>
 
       <template lwc:if={isReady}>
-        <h2 id="contact-title" class="ir-group">{contactEyebrow}</h2>
-        <ul class="ir-list" aria-labelledby="contact-title">
-          <li>
-            <div class="ir-row contact" data-id="coordinator">
-              <span class="ir-row__main">
-                <span class="ir-row__title contact__name">{contactName}</span>
-                <span class="ir-row__desc ir-row__desc--wrap"
-                  >{businessHours}</span
-                >
-              </span>
-              <template lwc:if={hasPhone}>
-                <a
-                  class="ir-icon-btn contact__btn"
-                  data-id="call"
-                  href={callHref}
-                  aria-label={callLabel}
-                  ><svg
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                    focusable="false"
+        <template lwc:if={showContactGroup}>
+          <h2 id="contact-title" class="ir-group">{contactEyebrow}</h2>
+          <ul class="ir-list" aria-labelledby="contact-title">
+            <li>
+              <div class="ir-row contact" data-id="coordinator">
+                <span class="ir-row__main">
+                  <span class="ir-row__title contact__name">{contactName}</span>
+                  <span class="ir-row__desc ir-row__desc--wrap"
+                    >{businessHours}</span
                   >
-                    <path d={phoneIcon}></path></svg
-                  ><span class="contact__label">Call</span></a
-                >
-                <a
-                  class="ir-icon-btn contact__btn"
-                  data-id="text"
-                  href={textHref}
-                  aria-label={textLabel}
-                  ><svg
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                    focusable="false"
+                </span>
+                <template lwc:if={hasPhone}>
+                  <a
+                    class="ir-icon-btn contact__btn"
+                    data-id="call"
+                    href={callHref}
+                    aria-label={callLabel}
+                    ><svg
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d={phoneIcon}></path></svg
+                    ><span class="contact__label">Call</span></a
                   >
-                    <path d={textIcon}></path></svg
-                  ><span class="contact__label">Text</span></a
-                >
-              </template>
-            </div>
-          </li>
-        </ul>
+                  <a
+                    class="ir-icon-btn contact__btn"
+                    data-id="text"
+                    href={textHref}
+                    aria-label={textLabel}
+                    ><svg
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d={textIcon}></path></svg
+                    ><span class="contact__label">Text</span></a
+                  >
+                </template>
+              </div>
+            </li>
+          </ul>
+        </template>
+
+        <template for:each={lines} for:item="line">
+          <section key={line.key} class="line" aria-labelledby={line.headingId}>
+            <h2 id={line.headingId} class="ir-group">{line.group}</h2>
+            <ul class="ir-list">
+              <li>
+                <div class="ir-row" data-id={line.key}>
+                  <span class="ir-row__main">
+                    <span class="ir-row__title">{line.title}</span>
+                    <span class="ir-row__desc">Direct line</span>
+                  </span>
+                  <a
+                    class="ir-icon-btn contact__btn"
+                    data-id="line-call"
+                    href={line.href}
+                    aria-label={line.callLabel}
+                    ><svg
+                      viewBox="0 0 24 24"
+                      aria-hidden="true"
+                      focusable="false"
+                    >
+                      <path d={phoneIcon}></path></svg
+                    ><span class="contact__label">Call</span></a
+                  >
+                </div>
+              </li>
+            </ul>
+          </section>
+        </template>
 
         <template lwc:if={showForm}>
           <section class="ir-card" aria-labelledby="cb-title">
@@ -210,6 +218,57 @@
           </section>
         </template>
       </template>
+
+      <section
+        class="emergency"
+        data-id="emergency"
+        aria-labelledby="sos-title"
+      >
+        <h2 id="sos-title" class="ir-group">In an emergency</h2>
+        <ul class="ir-list">
+          <li class="sos">
+            <a class="ir-row" data-id="call-988" href="tel:988">
+              <span class="ir-row__main">
+                <span class="ir-row__title">Call or text 988</span>
+                <span class="ir-row__desc">Suicide &amp; Crisis Lifeline</span>
+              </span>
+              <svg
+                class="ir-row__chevron"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M9 6l6 6-6 6"></path>
+              </svg>
+            </a>
+            <a class="ir-icon-btn sos__text" data-id="text-988" href="sms:988"
+              ><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d={textIcon}></path></svg
+              >Text<span class="ir-sr-only"> 988</span></a
+            >
+          </li>
+          <li>
+            <a class="ir-row" data-id="call-911" href="tel:911">
+              <span class="ir-row__main">
+                <span class="ir-row__title">Call 911 if you are in danger</span>
+              </span>
+              <svg
+                class="ir-row__chevron"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M9 6l6 6-6 6"></path>
+              </svg>
+            </a>
+          </li>
+        </ul>
+        <p class="ir-hint notice" data-id="notice">
+          This app is not monitored 24/7. Our team responds during business
+          hours, Mon–Fri 8:00 AM–5:00 PM MT. If you need help now, call or text
+          988.
+        </p>
+      </section>
     </div>
   </c-alumni-shell>
 </template>

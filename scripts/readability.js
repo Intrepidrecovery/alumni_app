@@ -147,9 +147,14 @@ function fromTemplate(file) {
       out.push(clean(m[2]));
     }
   }
-  // Text: inline tags join, other tags split.
-  html = html.replace(/<(\/?)([a-z][\w-]*)([^>]*)>/gi, (all, close, tag) =>
-    INLINE.test(tag) ? "" : "\u0001"
+  // Text: inline tags join, other tags split. A list row's title and description are
+  // inline spans styled as separate lines, so they are read as separate strings.
+  html = html.replace(
+    /<(\/?)([a-z][\w-]*)([^>]*)>/gi,
+    (all, close, tag, attrs) =>
+      INLINE.test(tag) && !/class="[^"]*ir-row__(title|desc)/.test(attrs)
+        ? ""
+        : "\u0001"
   );
   html
     .split("\u0001")

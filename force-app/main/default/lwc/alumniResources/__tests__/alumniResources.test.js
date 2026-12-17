@@ -66,22 +66,21 @@ function build() {
   return el;
 }
 
-function expectCrisisCardFirst(el) {
-  const page = q(el, ".ir-page");
-  const crisis = q(el, '[data-id="crisis"]');
-  expect(crisis).not.toBeNull();
-  // Directly after the page header (or first when there is no header).
-  const firstCard = page.querySelector("section");
-  expect(firstCard).toBe(crisis);
-  expect(crisis.className).toContain("ir-help");
-  expect(crisis.textContent).toContain("Need help now?");
-  expect(crisis.textContent).toContain("any time");
-  const call = crisis.querySelector('a[href="tel:988"]');
-  const text = crisis.querySelector('a[href="sms:988"]');
-  const nine = crisis.querySelector('a[href="tel:911"]');
-  expect(call.textContent).toContain("Call 988");
-  expect(text.textContent).toContain("text 988");
-  expect(nine.textContent).toBe("911");
+/** No banner; the built-in 988 row is in an "Urgent help" group at the bottom of the page. */
+function expectCrisisRowLast(el) {
+  expect(q(el, ".ir-help")).toBeNull();
+  expect(el.shadowRoot.textContent).not.toContain("Need help now?");
+  const groups = qa(el, '[data-id="group"]');
+  const last = groups[groups.length - 1];
+  expect(last.querySelector("h2").textContent).toBe("Urgent help");
+  // Nothing comes after the Urgent help group.
+  expect(last.nextElementSibling).toBeNull();
+  const row = last.querySelector('[data-id="crisis-988"]');
+  expect(row).toBe(last.querySelector("li"));
+  const link = row.querySelector("a.ir-row");
+  expect(link.getAttribute("href")).toBe("tel:988");
+  expect(link.hasAttribute("target")).toBe(false);
+  expect(link.textContent).toContain("988 Suicide & Crisis Lifeline");
 }
 
 describe("c-alumni-resources", () => {
@@ -108,10 +107,10 @@ describe("c-alumni-resources", () => {
     expect(q(el, "c-alumni-shell").active).toBe("resources");
     expect(getResources).toHaveBeenCalledWith({ sessionToken: "sess-1" });
     expect(q(el, "h1").textContent).toBe("Resources");
-    expectCrisisCardFirst(el);
+    expectCrisisRowLast(el);
   });
 
-  it("groups resources as compact list rows under headings in the order given", async () => {
+  it("groups resources as compact list rows, Urgent help last after the built-in 988 row", async () => {
     getResources.mockResolvedValue({
       ok: true,
       error: null,
@@ -121,25 +120,54 @@ describe("c-alumni-resources", () => {
     await flush();
     const groups = qa(el, '[data-id="group"]');
     expect(groups.map((g) => g.querySelector("h2").textContent)).toEqual([
-      "Urgent help",
       "Community and meetings",
       "Daily life",
-      "Other"
+      "Other",
+      "Urgent help"
     ]);
     groups.forEach((g) => {
       expect(g.querySelector("h2").className).toContain("ir-group");
       expect(g.querySelector("ul").className).toContain("ir-list");
     });
-    const first = groups[0].querySelector('[data-id="resource"]');
-    expect(first.querySelector(".ir-row__title").textContent).toBe(
+    const urgentRows = Array.from(groups[3].querySelectorAll("li"));
+    expect(urgentRows.map((r) => r.dataset.id)).toEqual([
+      "crisis-988",
+      "resource"
+    ]);
+    expect(urgentRows[1].querySelector(".ir-row__title").textContent).toBe(
       "SAMHSA National Helpline"
     );
-    expect(first.querySelector(".ir-row__desc").textContent).toContain(
+    expect(urgentRows[1].querySelector(".ir-row__desc").textContent).toContain(
       "Free, confidential"
     );
+    expectCrisisRowLast(el);
     // No big cards and no "Open" buttons.
     expect(qa(el, ".ir-card.res")).toHaveLength(0);
     expect(el.shadowRoot.textContent).not.toMatch(/\bOpen\b/);
+  });
+
+  it("a published 988 resource is not repeated next to the built-in row", async () => {
+    getResources.mockResolvedValue({
+      ok: true,
+      error: null,
+      resources: [
+        {
+          key: "r988",
+          title: "988 Lifeline",
+          description: "Call or text 988.",
+          category: "Urgent help",
+          url: "https://988lifeline.org",
+          phone: "988"
+        }
+      ]
+    });
+    const el = build();
+    await flush();
+    expect(qa(el, 'a[href="tel:988"]')).toHaveLength(1);
+    expect(el.shadowRoot.textContent).not.toContain("988 Lifeline");
+    // Only urgent help published: the short note shows too.
+    expect(q(el, '[data-id="empty"]')).not.toBeNull();
+    expectCrisisRowLast(el);
   });
 
   it("the whole row opens https links in a new tab; phone rows are tel: links", async () => {
@@ -150,61 +178,67 @@ describe("c-alumni-resources", () => {
     });
     const el = build();
     await flush();
-    const rows = qa(el, '[data-id="resource"]');
-    const open = rows[0].querySelector('[data-id="open"]');
+    const byTitle = (t) =>
+      qa(el, '[data-id="resource"]').find((r) =>
+        r.querySelector(".ir-row__title").textContent.includes(t)
+      );
+    const samhsa = byTitle("SAMHSA");
+    const open = samhsa.querySelector('[data-id="open"]');
     expect(open.tagName).toBe("A");
     expect(open.className).toContain("ir-row");
     expect(open.getAttribute("href")).toBe(RESOURCES[0].url);
     expect(open.getAttribute("target")).toBe("_blank");
     expect(open.getAttribute("rel")).toBe("noopener noreferrer");
-    expect(open.textContent).toContain("SAMHSA National Helpline");
     expect(open.textContent).toContain("opens in a new tab");
     // A link and a phone number: a small Call button at the end of the row.
-    const call = rows[0].querySelector('[data-id="call"]');
+    const call = samhsa.querySelector('[data-id="call"]');
     expect(call.getAttribute("href")).toBe("tel:18006624357");
     expect(call.textContent).toContain("Call");
     expect(call.querySelector(".ir-sr-only").textContent).toContain(
       "SAMHSA National Helpline"
     );
-    expect(rows[1].querySelector('[data-id="call"]')).toBeNull();
+    expect(
+      byTitle("Find a meeting").querySelector('[data-id="call"]')
+    ).toBeNull();
     // Phone only: the row itself is the tel: link, in the same tab.
-    expect(rows[2].querySelector('[data-id="open"]')).toBeNull();
-    const phoneRow = rows[2].querySelector("a.ir-row");
+    const phoneRow = byTitle("211").querySelector("a.ir-row");
     expect(phoneRow.getAttribute("href")).toBe("tel:211");
     expect(phoneRow.hasAttribute("target")).toBe(false);
     // A non-https link is never rendered: the row shows with nothing to open.
-    expect(rows[3].querySelector("a")).toBeNull();
-    expect(rows[3].querySelector('[data-id="info"]').textContent).toContain(
-      "Odd link"
-    );
+    const odd = byTitle("Odd link");
+    expect(odd.querySelector("a")).toBeNull();
+    expect(odd.querySelector('[data-id="info"]')).not.toBeNull();
   });
 
-  it("with no published resources still shows the crisis card and a short note", async () => {
+  it("with no published resources still shows the 988 row and a short note", async () => {
     getResources.mockResolvedValue({ ok: true, error: null, resources: [] });
     const el = build();
     await flush();
-    expectCrisisCardFirst(el);
-    expect(qa(el, '[data-id="group"]')).toHaveLength(0);
+    expectCrisisRowLast(el);
+    // Only the built-in Urgent help group, with the one 988 row.
+    expect(qa(el, '[data-id="group"]')).toHaveLength(1);
+    expect(qa(el, "li")).toHaveLength(1);
+    expect(qa(el, '[data-id="resource"]')).toHaveLength(0);
     expect(q(el, '[data-id="empty"]')).not.toBeNull();
   });
 
-  it("an expired session still shows the crisis card with the expired message", async () => {
+  it("an expired session still shows the 988 row with the expired message", async () => {
     getResources.mockResolvedValue({ ok: false, error: "SESSION_INVALID" });
     const el = build();
     await flush();
     expect(getToken()).toBeNull();
-    expectCrisisCardFirst(el);
+    expectCrisisRowLast(el);
     expect(q(el, '[data-id="message"]').textContent).toContain(
       "This link ran out"
     );
   });
 
-  it("a temporary failure shows the crisis card and a retry", async () => {
+  it("a temporary failure shows the 988 row and a retry", async () => {
     getResources.mockRejectedValueOnce(new Error("offline"));
     const el = build();
     await flush();
     expect(getToken()).toBe("sess-1");
-    expectCrisisCardFirst(el);
+    expectCrisisRowLast(el);
     getResources.mockResolvedValueOnce({
       ok: true,
       error: null,
@@ -213,22 +247,23 @@ describe("c-alumni-resources", () => {
     q(el, '[data-id="retry"]').click();
     await flush();
     expect(qa(el, '[data-id="resource"]')).toHaveLength(4);
+    expectCrisisRowLast(el);
   });
 
-  it("while loading the crisis card is already there", async () => {
+  it("while loading the 988 row is already there", async () => {
     getResources.mockReturnValue(new Promise(() => {}));
     const el = build();
     await flush();
     expect(q(el, '[role="status"]').textContent).toBe("Loading…");
-    expectCrisisCardFirst(el);
+    expectCrisisRowLast(el);
   });
 
-  it("without a session shows the crisis card and the expired message; unverified goes to /verify", async () => {
+  it("without a session shows the 988 row and the expired message; unverified goes to /verify", async () => {
     clearSession();
     const el = build();
     await flush();
     expect(getResources).not.toHaveBeenCalled();
-    expectCrisisCardFirst(el);
+    expectCrisisRowLast(el);
     document.body.removeChild(el);
     setToken("sess-2");
     build();

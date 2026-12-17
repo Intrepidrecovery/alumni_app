@@ -11,6 +11,17 @@ import {
   TRY_AGAIN_MESSAGE
 } from "c/alumniSession";
 
+const URGENT = "Urgent help";
+/** Built in, never from the database: the 988 row is on the page even when nothing loads. */
+const BUILT_IN_988 = {
+  key: "built-in-988",
+  builtIn: true,
+  title: "988 Suicide & Crisis Lifeline",
+  description: "Call or text 988, any time, day or night.",
+  category: URGENT,
+  url: null,
+  phone: "988"
+};
 const ICON_LINK =
   "M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1";
 const ICON_PHONE =
@@ -24,10 +35,10 @@ function safeLink(link) {
 }
 
 /**
- * Resources: a built-in slim "Need help now?" 988 / 911 banner that is ALWAYS shown first (also
- * while loading, on errors and when the session has expired; it never comes from the database),
- * then the published resources from getResources as compact list rows grouped under their
- * category headings in the order the server sends. The whole row is the tap target: an https
+ * Resources: the published resources from getResources as compact list rows grouped under their
+ * category headings in the order the server sends, then an "Urgent help" group LAST with a
+ * built-in 988 row that is ALWAYS shown (also while loading, on errors and when the link has run
+ * out; it never comes from the database), followed by any published urgent resources. The whole row is the tap target: an https
  * link opens in a new tab with rel="noopener noreferrer"; a resource with only a phone number is
  * a tel: row; one with both gets a small Call button at the end of its row; one with neither
  * is shown as a plain row with nothing to open.
@@ -98,21 +109,48 @@ export default class AlumniResources extends LightningElement {
   get phoneIcon() {
     return ICON_PHONE;
   }
-  get hasResources() {
-    return this.resources.length > 0;
+  /** Ready, but nothing published outside Urgent help. */
+  get showEmpty() {
+    return (
+      this.isReady &&
+      !this.resources.some((r) => (r.category || "Other") !== URGENT)
+    );
+  }
+
+  /**
+   * The published groups (ready only, Urgent help taken out), then the Urgent help group LAST
+   * and ALWAYS: the built-in 988 row first, then any published urgent resources (a published
+   * 988 row is not repeated).
+   */
+  get allGroups() {
+    const published = this.isReady ? this.resources : [];
+    const groups = this.groupsOf(
+      published.filter((r) => (r.category || "Other") !== URGENT)
+    );
+    const urgent = this.groupsOf(
+      [BUILT_IN_988].concat(
+        published.filter(
+          (r) =>
+            (r.category || "Other") === URGENT && phoneDigits(r.phone) !== "988"
+        )
+      ),
+      groups.length
+    );
+    return groups.concat(urgent);
   }
 
   /** Consecutive resources of one category form a group (the server sends them grouped). */
-  get groups() {
+  groupsOf(list, offset = 0) {
     const groups = [];
-    this.resources.forEach((r, index) => {
+    list.forEach((r, index) => {
       const category = r.category || "Other";
       let group = groups[groups.length - 1];
       if (!group || group.category !== category) {
+        const n = offset + groups.length;
         group = {
-          key: `group-${groups.length}`,
+          key: `group-${n}`,
           category,
-          headingId: `group-title-${groups.length}`,
+          headingId: `group-title-${n}`,
           items: []
         };
         groups.push(group);
@@ -121,7 +159,8 @@ export default class AlumniResources extends LightningElement {
       const digits = phoneDigits(r.phone);
       const tel = digits ? `tel:${digits}` : null;
       group.items.push({
-        key: r.key || `resource-${index}`,
+        key: r.key || `resource-${offset}-${index}`,
+        liId: r.builtIn ? "crisis-988" : "resource",
         title: r.title,
         description: r.description,
         kind: url ? "open" : "call",
