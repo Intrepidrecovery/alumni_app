@@ -24,6 +24,7 @@
         <members>AlumniAuditServiceTest</members>
         <members>AlumniCtmSmsJob</members>
         <members>AlumniCtmSmsSender</members>
+        <members>AlumniCtmSmsSenderTest</members>
         <members>AlumniEmailSender</members>
         <members>AlumniInviteInvocable</members>
         <members>AlumniInviteInvocableTest</members>

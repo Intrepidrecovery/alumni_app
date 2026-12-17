@@ -67,7 +67,7 @@ Intrepid Alumni Hub network and site). Deploying those copies would overwrite pr
    changed. Dry-run first (`<prod-alias>` is the owner's production alias):
 
    ```
-   sf project deploy start --target-org <prod-alias> --manifest manifest/package-app.xml --dry-run --test-level RunSpecifiedTests --tests GuestAccessTest --tests AlumniAppControllerTest --tests AlumniAppEndToEndTest --tests AlumniSessionServiceTest --tests AlumniTokenServiceTest --tests AlumniInviteInvocableTest --tests AlumniRevokeAccessInvocableTest --tests AlumniAuditServiceTest --tests AlumniAppStatusRefreshTest
+   sf project deploy start --target-org <prod-alias> --manifest manifest/package-app.xml --dry-run --test-level RunSpecifiedTests --tests GuestAccessTest --tests AlumniAppControllerTest --tests AlumniAppEndToEndTest --tests AlumniSessionServiceTest --tests AlumniTokenServiceTest --tests AlumniInviteInvocableTest --tests AlumniRevokeAccessInvocableTest --tests AlumniAuditServiceTest --tests AlumniAppStatusRefreshTest --tests AlumniCtmSmsSenderTest
    ```
 
    Fix only what the dry run reports (see the guest-profile prerequisites above), then run the
