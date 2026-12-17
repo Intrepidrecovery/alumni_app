@@ -88,6 +88,7 @@
   line-height: 32px;
 }
 .mood__label {
+  overflow-wrap: break-word;
   font-size: 13px;
   line-height: 18px;
   font-weight: 500;
@@ -251,8 +252,30 @@
   align-self: center;
 }
 
-@media (max-width: 400px) {
+/* Five moods only fit in one row on wider screens; phones get 3 + 2. */
+@media (max-width: 560px) {
   .moods {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+/* Four cravings segments clip on small phones: use a 2 x 2 grid. */
+@media (max-width: 400px) {
+  .mood {
+    padding: 8px 2px;
+  }
+  .mood__label {
+    font-size: 12px;
+  }
+  .segments {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .segments .choice + .choice {
+    border-left: 1px solid var(--ir-border-strong);
+  }
+  .segments .choice:nth-child(odd) {
+    border-left: 0;
+  }
+  .segments .choice:nth-child(n + 3) {
+    border-top: 1px solid var(--ir-border-strong);
   }
 }

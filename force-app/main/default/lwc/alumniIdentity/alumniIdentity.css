@@ -24,6 +24,7 @@ form {
 }
 .dob__row {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
 }
 .dob__part {
@@ -35,6 +36,12 @@ form {
 }
 .dob__part--month {
   flex: 2 1 0;
+}
+/* Narrow phones: month on its own row so the year never clips. */
+@media (max-width: 480px) {
+  .dob__part--month {
+    flex: 1 1 100%;
+  }
 }
 .sub-label {
   font-size: 14px;

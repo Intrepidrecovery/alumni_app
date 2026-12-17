@@ -17,7 +17,15 @@
                   aria-disabled="true"
                   tabindex="-1"
                   title="Coming soon"
-                  ><span>{tab.label}</span></a
+                  ><svg
+                    class="tab__icon"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d={tab.icon}></path>
+                  </svg>
+                  <span class="tab__label">{tab.label}</span></a
                 >
               </template>
               <template lwc:else>
@@ -26,7 +34,15 @@
                   data-tab={tab.key}
                   href={tab.href}
                   aria-current={tab.ariaCurrent}
-                  ><span>{tab.label}</span></a
+                  ><svg
+                    class="tab__icon"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                    focusable="false"
+                  >
+                    <path d={tab.icon}></path>
+                  </svg>
+                  <span class="tab__label">{tab.label}</span></a
                 >
               </template>
             </li>
@@ -51,7 +67,15 @@
                 aria-disabled="true"
                 tabindex="-1"
                 title="Coming soon"
-                ><span>{tab.label}</span></a
+                ><svg
+                  class="tab__icon"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path d={tab.icon}></path>
+                </svg>
+                <span class="tab__label">{tab.label}</span></a
               >
             </template>
             <template lwc:else>
@@ -60,7 +84,15 @@
                 data-tab={tab.key}
                 href={tab.href}
                 aria-current={tab.ariaCurrent}
-                ><span>{tab.label}</span></a
+                ><svg
+                  class="tab__icon"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                  focusable="false"
+                >
+                  <path d={tab.icon}></path>
+                </svg>
+                <span class="tab__label">{tab.label}</span></a
               >
             </template>
           </li>
